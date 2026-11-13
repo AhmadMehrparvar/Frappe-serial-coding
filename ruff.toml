@@ -1,0 +1,8 @@
+target-version = "py312"
+line-length = 110
+extend-exclude = [".agents", "templates"]
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"] # Match Frappe's treatment of generated comments and translations.
+[format]
+indent-style = "tab"

@@ -1,0 +1,46 @@
+# @@APP_TITLE@@ agent instructions
+
+This is a Frappe Framework app. Package: `@@APP_NAME@@`. No business functionality is implied by this harness.
+
+## Startup Workflow and scope
+
+1. Read this file, `.harness/project.json`, and the relevant `.agents/skills/*/SKILL.md`.
+2. Read `docs/implementation-plan.md`, `progress.md`, `session-handoff.md`, and `feature_list.json`.
+3. Inspect Git status and preserve unrelated edits. Run `./init.sh` for safe baseline checks.
+4. Identify the environment with `docs/development.md`. Check the installed Frappe version when compatibility matters.
+5. Choose one feature at a time whose dependencies are verified. Set its status to `in_progress`.
+
+Use official `frappe-app-dev`, `code-style`, and `technical-writing` while implementing.
+Use `frappe-code-review` before handoff. Use `harness-creator` when changing the harness.
+`deep-app-audit` and `ship-it` require explicit invocation. Installing them does not authorize publishing or messaging.
+This project uses Frappe Manager/Bench. Translate the upstream skill's Pilot commands through the local adapter.
+Do not create a Pilot bench, change core, or weaken CSRF/security to follow an upstream example.
+
+## Frappe invariants
+
+- Prefer documented Frappe APIs and the installed version's source. Never invent unsupported APIs.
+- Extend this custom app. Do not edit Frappe or ERPNext core for app behavior.
+- Keep DocType JSON and controllers together. Create standard DocTypes with developer mode on a disposable site.
+- Use controller validation and server permissions. A whitelist decorator alone does not grant document access.
+- Validate external input types. Restrict whitelisted HTTP methods and guest access.
+- Use permission-aware ORM queries. `get_all` bypasses list permissions. Review query-builder permission defaults.
+- Avoid raw SQL, manual commits, validation bypasses and ad-hoc database updates. Preserve transactions.
+- Use native background jobs for long work. Make retries idempotent and enqueue after commit when needed.
+- Version fixtures and ordered patches in this app. Keep existing records and DocTypes migration-compatible.
+- Never store secrets in Git. Do not log credentials or dump site/manager configurations.
+- Use the real working site for read-only smoke checks. Back up before authorized migration.
+- Run mutation tests only on a marked disposable site. Never use working-site data for tests.
+- Keep framework upgrades separate. Check supported APIs and migrations before changing a version.
+
+See `docs/architecture.md`, `docs/security.md`, and `docs/testing.md` for details.
+
+## Definition of Done
+
+Run `./scripts/verify.sh fast` and the affected integration checks. Never claim tests passed unless run.
+Record exact commands, outcomes and limits. A structural harness score is not evidence of app behavior.
+Mark a feature `verified` only after its acceptance criteria pass and evidence is recorded.
+Use `pending`, `in_progress`, `blocked`, or `verified`. Do not delete unfinished criteria or features to hide failures.
+## End of Session
+
+Before ending, update `progress.md`, `feature_list.json`, and `session-handoff.md` with blockers and the next action.
+Inspect the final diff and Git status. Leave a clean restart path. Commit only when authorized by the task.

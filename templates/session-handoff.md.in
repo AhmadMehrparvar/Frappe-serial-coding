@@ -1,0 +1,17 @@
+# Session handoff
+
+## Current Objective
+
+Verify the `@@APP_NAME@@` foundation. No application feature is selected yet.
+
+## Verification
+
+Run `./init.sh`, then `./scripts/verify.sh integration`.
+Full tests require a marked disposable site. See `docs/testing.md`.
+
+## Blockers and Next Session
+
+Files: AGENTS.md, progress.md, feature_list.json, docs/implementation-plan.md.
+
+Read the feature list and implementation plan. Keep one active feature and preserve existing Git changes.
+Update this file with actual results and blockers before ending a session.

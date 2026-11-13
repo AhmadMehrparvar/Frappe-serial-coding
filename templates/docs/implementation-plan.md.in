@@ -1,0 +1,29 @@
+# Implementation plan
+
+## Scope and architecture
+
+Develop `@@APP_TITLE@@` in the Bench-scaffolded `@@APP_NAME@@` package.
+Use Frappe hooks, DocTypes, controllers, ORM, permissions, jobs and migrations.
+Use repository-local agent skills and persistent feature state. Keep one active feature.
+
+## Environment and execution
+
+Manager: `@@MANAGER@@`. Bench name: `@@BENCH_NAME@@`. Site name: `@@SITE_NAME@@`.
+The names are independent. The adapter discovers the running container and its host mount.
+Host tools run static checks. The bench Python and services run imports, migrations and Frappe tests.
+Record the actual Frappe, Python and Node versions in progress.md after discovery.
+
+## Order and acceptance
+
+1. Verify the scaffold and local skills with fast checks.
+2. Verify imports, hooks and installed module metadata against the requested working site.
+3. Prepare a separate disposable test site and run full validation.
+4. Record evidence and review the changes before selecting the first business feature.
+
+A feature is verified only after its acceptance criteria pass. Record blockers without removing criteria.
+
+## Risks and rollback
+
+Back up before working-site migration. Never reset, drop or reinstall a working site.
+Keep core unchanged. Use versioned patches for compatible schema/data changes.
+Keep database credentials and local paths outside Git. Bootstrap refuses conflicting files.

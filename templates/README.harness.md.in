@@ -1,0 +1,16 @@
+# @@APP_TITLE@@ development harness
+
+Package: `@@APP_NAME@@`. This repository contains a normal Frappe app with local agent skills and repeatable checks.
+Read AGENTS.md to start a session. Read docs/development.md for dependencies and Frappe Manager commands.
+Read docs/testing.md for fast, integration and disposable-site full checks.
+Read docs/skills.md for pinned skills, updates and command translation.
+
+```bash
+./init.sh
+./scripts/verify.sh integration
+```
+
+Use feature_list.json to track acceptance criteria and evidence. Resume through progress.md and session-handoff.md.
+Keep environment overrides in ignored `.harness/local.json`. Keep credentials in the site, outside this repository.
+See docs/architecture.md and docs/security.md before adding APIs, DocTypes, jobs or migrations.
+The supported and tested framework major is Frappe 16.

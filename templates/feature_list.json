@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "features": [
+    {
+      "id": "feat-001",
+      "name": "Foundation verification",
+      "description": "Confirm this scaffold, harness and site before adding application behavior",
+      "acceptance_criteria": [
+        "Fast checks pass",
+        "App import, hooks and installed module smoke checks pass",
+        "Disposable-site Frappe smoke test passes or remains explicitly blocked"
+      ],
+      "dependencies": [],
+      "verification_method": "./scripts/verify.sh fast; ./scripts/verify.sh integration; disposable-site full validation",
+      "status": "pending",
+      "evidence": ""
+    }
+  ]
+}

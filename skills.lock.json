@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "name": "frappe-app-dev",
+      "repository": "https://github.com/frappe/skills",
+      "revision": "d213dce39942c969293e9fe7feb96ab33cbba25c",
+      "source_path": "skills/frappe-app-dev",
+      "location": ".agents/skills/frappe-app-dev",
+      "sha256": "e0ec5de91d420b51f3b690242a5d883b1d591744ec5f6ad01689e8533d656613",
+      "installation_method": "skills CLI 1.8.1 --agent codex --copy --yes from inspected pinned checkout; restore with scripts/setup-skills.sh",
+      "purpose": "Framework APIs and testing, adapted to Frappe Manager",
+      "last_verified": {
+        "date": "2026-11-13",
+        "status": "PASS",
+        "method": "SKILL.md exists and whole-tree SHA256 matches pinned source"
+      }
+    },
+    {
+      "name": "frappe-code-review",
+      "repository": "https://github.com/frappe/skills",
+      "revision": "d213dce39942c969293e9fe7feb96ab33cbba25c",
+      "source_path": "skills/frappe-code-review",
+      "location": ".agents/skills/frappe-code-review",
+      "sha256": "2bd39ee49bc6c6dafc449ea49434ab3fe481dac6749a9747a5e5febc29266103",
+      "installation_method": "skills CLI 1.8.1 --agent codex --copy --yes from inspected pinned checkout; restore with scripts/setup-skills.sh",
+      "purpose": "Correctness and security review",
+      "last_verified": {
+        "date": "2026-11-13",
+        "status": "PASS",
+        "method": "SKILL.md exists and whole-tree SHA256 matches pinned source"
+      }
+    },
+    {
+      "name": "code-style",
+      "repository": "https://github.com/frappe/skills",
+      "revision": "d213dce39942c969293e9fe7feb96ab33cbba25c",
+      "source_path": "skills/code-style",
+      "location": ".agents/skills/code-style",
+      "sha256": "b0a3ff7f14056c274567bcd6420b5effc5361a757c9ffad2d77a359fa663fefd",
+      "installation_method": "skills CLI 1.8.1 --agent codex --copy --yes from inspected pinned checkout; restore with scripts/setup-skills.sh",
+      "purpose": "Maintainable code",
+      "last_verified": {
+        "date": "2026-11-13",
+        "status": "PASS",
+        "method": "SKILL.md exists and whole-tree SHA256 matches pinned source"
+      }
+    },
+    {
+      "name": "technical-writing",
+      "repository": "https://github.com/frappe/skills",
+      "revision": "d213dce39942c969293e9fe7feb96ab33cbba25c",
+      "source_path": "skills/technical-writing",
+      "location": ".agents/skills/technical-writing",
+      "sha256": "db4f09e303bd4c1026f2a26b43b8e973294add682b46f834ea1864737c5e04fc",
+      "installation_method": "skills CLI 1.8.1 --agent codex --copy --yes from inspected pinned checkout; restore with scripts/setup-skills.sh",
+      "purpose": "Practical documentation",
+      "last_verified": {
+        "date": "2026-11-13",
+        "status": "PASS",
+        "method": "SKILL.md exists and whole-tree SHA256 matches pinned source"
+      }
+    },
+    {
+      "name": "deep-app-audit",
+      "repository": "https://github.com/frappe/skills",
+      "revision": "d213dce39942c969293e9fe7feb96ab33cbba25c",
+      "source_path": "skills/deep-app-audit",
+      "location": ".agents/skills/deep-app-audit",
+      "sha256": "a3c3a889d5e63e42c4d13f873bdf52d5e14ef6bdfe2abd31b50f10fc91f98226",
+      "installation_method": "skills CLI 1.8.1 --agent codex --copy --yes from inspected pinned checkout; restore with scripts/setup-skills.sh",
+      "purpose": "Explicitly invoked deep audit",
+      "last_verified": {
+        "date": "2026-11-13",
+        "status": "PASS",
+        "method": "SKILL.md exists and whole-tree SHA256 matches pinned source"
+      }
+    },
+    {
+      "name": "ship-it",
+      "repository": "https://github.com/frappe/skills",
+      "revision": "d213dce39942c969293e9fe7feb96ab33cbba25c",
+      "source_path": "skills/ship-it",
+      "location": ".agents/skills/ship-it",
+      "sha256": "365b9aa561343cf01b12fdf206f64e7e1498dc0c3a28a30d52015ea99e3381ad",
+      "installation_method": "skills CLI 1.8.1 --agent codex --copy --yes from inspected pinned checkout; restore with scripts/setup-skills.sh",
+      "purpose": "Explicitly invoked shipping workflow",
+      "last_verified": {
+        "date": "2026-11-13",
+        "status": "PASS",
+        "method": "SKILL.md exists and whole-tree SHA256 matches pinned source"
+      }
+    },
+    {
+      "name": "harness-creator",
+      "repository": "https://github.com/walkinglabs/learn-harness-engineering",
+      "revision": "a9342ff471f2c0e60be0c08b9f4a7c502df4e442",
+      "source_path": "skills/harness-creator",
+      "location": ".agents/skills/harness-creator",
+      "sha256": "bac24114df382919f1e5775ed49be227daa0cf3878662df52cefadae42dbaf05",
+      "installation_method": "skills CLI 1.8.1 --agent codex --copy --yes from inspected pinned checkout; restore with scripts/setup-skills.sh; restored upstream metadata.json omitted by CLI",
+      "purpose": "Generate and validate the five harness subsystems",
+      "last_verified": {
+        "date": "2026-11-13",
+        "status": "PASS",
+        "method": "SKILL.md exists and whole-tree SHA256 matches pinned source"
+      }
+    }
+  ]
+}

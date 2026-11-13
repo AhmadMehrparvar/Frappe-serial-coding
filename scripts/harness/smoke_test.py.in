@@ -1,0 +1,17 @@
+"""Verify app installation and native metadata permissions on a disposable site."""
+
+import importlib
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+
+class TestFoundation(IntegrationTestCase):
+	def test_installed_module_and_hooks(self):
+		hooks = importlib.import_module("@@APP_NAME@@.hooks")
+		self.assertIn("@@APP_NAME@@", frappe.get_installed_apps())
+		self.assertEqual(hooks.app_name, "@@APP_NAME@@")
+		self.assertTrue(frappe.db.exists("Module Def", {"app_name": "@@APP_NAME@@"}))
+
+	def test_guest_cannot_edit_module_metadata(self):
+		self.assertFalse(frappe.has_permission("Module Def", ptype="write", user="Guest"))

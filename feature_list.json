@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "features": [
+    {
+      "id": "feat-001",
+      "name": "Harness subsystems",
+      "description": "Provide instructions, state, verification, scope and lifecycle",
+      "acceptance_criteria": [
+        "Fast checks and upstream structural validator pass"
+      ],
+      "dependencies": [],
+      "verification_method": "./scripts/verify.sh fast",
+      "status": "verified",
+      "evidence": "2026-11-13: docs/validation.md records passing acceptance checks, exact commands, real runtime tests and limits."
+    },
+    {
+      "id": "feat-002",
+      "name": "Safe bootstrap",
+      "description": "Discover existing environments and protect files/site data",
+      "acceptance_criteria": [
+        "Refusal, state and idempotency tests pass"
+      ],
+      "dependencies": [
+        "feat-001"
+      ],
+      "verification_method": "python3 -B -m unittest discover -s tests -v",
+      "status": "verified",
+      "evidence": "2026-11-13: docs/validation.md records passing acceptance checks, exact commands, real runtime tests and limits."
+    },
+    {
+      "id": "feat-003",
+      "name": "Independent reuse",
+      "description": "Apply a clean starter copy to a differently named real Frappe scaffold",
+      "acceptance_criteria": [
+        "Native scaffold, local skills, generated files and fast verification pass"
+      ],
+      "dependencies": [
+        "feat-002"
+      ],
+      "verification_method": "./scripts/test-reuse.sh --scaffold-root PATH",
+      "status": "verified",
+      "evidence": "2026-11-13: docs/validation.md records passing acceptance checks, exact commands, real runtime tests and limits."
+    },
+    {
+      "id": "feat-004",
+      "name": "Runtime verification",
+      "description": "Verify first app on a real site and disposable test site",
+      "acceptance_criteria": [
+        "Import, hooks and installed state pass",
+        "Real Frappe tests run on disposable site"
+      ],
+      "dependencies": [
+        "feat-003"
+      ],
+      "verification_method": "app verification integration and full",
+      "status": "verified",
+      "evidence": "2026-11-13: docs/validation.md records passing acceptance checks, exact commands, real runtime tests and limits."
+    },
+    {
+      "id": "feat-005",
+      "name": "Delivery",
+      "description": "Complete documentation, portability review and acceptance evidence",
+      "acceptance_criteria": [
+        "No app-specific generic identifiers, tracked credentials or broken symlinks",
+        "Final Git state and next actions recorded"
+      ],
+      "dependencies": [
+        "feat-004"
+      ],
+      "verification_method": "docs/validation.md",
+      "status": "verified",
+      "evidence": "2026-11-13: docs/validation.md records passing acceptance checks, exact commands, real runtime tests and limits."
+    }
+  ]
+}

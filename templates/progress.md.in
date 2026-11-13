@@ -1,0 +1,15 @@
+# Progress
+
+## Current State (Last Updated: record the session date)
+
+Harness applied to `@@APP_NAME@@`. Foundation verification is pending.
+Read the implementation plan and run fast and integration checks before starting business features.
+
+## Verification Evidence
+
+Record each verification command, result, date and limitation here or in a linked validation report.
+Do not infer passing tests from generated code.
+
+## Blockers and Recommended Next Step
+
+Verify the foundation. Record missing services or test-site access here.
