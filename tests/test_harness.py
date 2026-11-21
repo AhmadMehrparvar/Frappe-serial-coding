@@ -53,6 +53,9 @@ class HarnessTests(unittest.TestCase):
 		self.assertEqual(load(self.target / ".harness/project.json")["site_name"], "different-site.localhost")
 		self.assertTrue((self.target / "sample_tools/tests/test_foundation.py").is_file())
 		self.assertFalse((self.target / "scripts/bootstrap-new-app.sh").exists())
+		self.assertTrue((self.target / ".agents/skills/studio-app-building/SKILL.md").is_file())
+		self.assertTrue((self.target / "docs/studio-development.md").is_file())
+		self.assertIn("Frontend and Studio routing", (self.target / "AGENTS.md").read_text())
 		check_skills(self.target)
 		check_state(self.target)
 

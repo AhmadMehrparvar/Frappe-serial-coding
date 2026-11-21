@@ -16,6 +16,10 @@ Use `frappe-code-review` before handoff. Use `harness-creator` when changing the
 This project uses Frappe Manager/Bench. Translate the upstream skill's Pilot commands through the local adapter.
 Do not create a Pilot bench, change core, or weaken CSRF/security to follow an upstream example.
 
+## Frontend and Studio routing
+
+Use Desk for conventional internal administration, Studio for approved custom product experiences, and conventional Vue only for justified exceptions. This routing does not approve a product or site change. Studio work requires `.agents/skills/studio-app-building/SKILL.md`; read its RULES, DESIGN, ROUTING and BUILT_IN_COMPONENTS references as relevant. Do not apply Studio instructions to ordinary Desk or Vue work. See `docs/studio-development.md`.
+
 ## Frappe invariants
 
 - Prefer documented Frappe APIs and the installed version's source. Never invent unsupported APIs.

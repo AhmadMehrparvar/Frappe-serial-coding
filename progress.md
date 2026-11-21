@@ -1,23 +1,16 @@
 # Progress
 
-## Current State - Last Updated 2026-11-13
+## Current State - Last Updated 2026-11-21
 
-All foundation features are verified. See feature_list.json and docs/validation.md for criteria and evidence.
-The app foundation, seven pinned local skills, harness, environment adapters and reusable bootstrap are implemented.
-No business integration feature was started.
+Foundation features `feat-001` through `feat-005` remain verified. Studio harness support `feat-006` is verified. The official `studio-app-building` skill is pinned to Frappe 16.60.2 commit `2df0425571ebbaed878eabc3edc5b7e7c3327ae0`.
 
 ## Verification Evidence
 
-- Fast checks and upstream validator: PASS, 100/100 across all five subsystems.
-- Host harness tests: PASS, 8 tests. Clean-copy native-scaffold reuse and negative verification exit: PASS.
-- Fresh pinned skill restore: PASS. End-to-end probe bootstrap and retry: PASS.
-- Real-site read-only smoke and native Bench adapter: PASS.
-- Disposable MariaDB migration and real Frappe tests: PASS, 2 tests, OK.
-- Official Frappe Semgrep scan: PASS, 37 rules, 7 Python files, 0 findings.
-- Core unchanged, no known credentials in source, no broken links, and disposable resources cleaned.
+- `./scripts/setup-skills.sh --restore`: PASS, 8 pinned local skills.
+- Independent fetch of the official Frappe revision: PASS, whole-tree SHA256 matched.
+- `./scripts/verify.sh fast`: PASS, 100/100.
+- `python3 -B -m unittest discover -s tests -v`: PASS, 8/8. Overlay test checks Studio skill, guide, and routing policy.
 
-## Blockers and Recommended Next Step
+## Limits
 
-No remaining foundation blocker. SQLite setup failed in Frappe and is not a supported tested path.
-Use MariaDB for disposable tests. Other Frappe majors and a separate host remain unverified.
-Read session-handoff.md. Select a new scoped feature only when the user requests development work.
+The harness foundation was tested on Frappe 16.56.0. Studio runtime was not tested. Check the installed Framework release before Studio work. The skill and Studio guide target Frappe 16.60.2.

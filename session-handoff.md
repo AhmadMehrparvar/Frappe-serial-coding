@@ -2,22 +2,21 @@
 
 ## Current Objective
 
-Foundation delivery is complete. No active feature remains.
+Studio support is added to the reusable Frappe harness. Feature `feat-006` is verified.
 
-## Files and Verification
+## Changes
 
-Read AGENTS.md, docs/implementation-plan.md, docs/validation.md, progress.md and feature_list.json.
-Run ./init.sh with the documented host dependencies, then inspect Git status.
-All verification evidence is in docs/validation.md. The temporary database test sites and probe app were removed.
+The root harness and generated-app overlay route Desk, Studio, and Vue tasks separately. The official Frappe 16.60.2 Studio skill is pinned by commit and full-tree SHA256. Root and template guides cover app types, Git ownership, blocks, data, APIs, styling, sync, preview, build, deployment, rollback, UX checks, and site-backed verification.
 
-## Blockers
+## Verification
 
-No foundation blocker. Experimental SQLite setup failed upstream. MariaDB validation passed.
-Other Frappe major versions, separate host portability and remote CI execution are NOT VERIFIED.
+- `./scripts/setup-skills.sh --restore`: PASS, 8 skills.
+- Independent fetch at the pinned Frappe commit: PASS, exact SHA256.
+- `./scripts/verify.sh fast`: PASS, 100/100.
+- `python3 -B -m unittest discover -s tests -v`: PASS, 8/8.
+
+The harness was tested on Frappe 16.56.0. Studio runtime behavior was not tested. The new skill and guide target inspected Frappe 16.60.2. Check the installed release before Studio work. No push was made.
 
 ## Next Session
 
-Preserve the installed app and working site. Do not repeat completed scaffolding or create another bench.
-Choose one new scoped feature only from the next user request. Add acceptance criteria before implementation.
-Use native Frappe APIs, enforce server-side permissions, and test mutations only on a disposable site.
-Update feature state, progress and this handoff with exact evidence before ending the session.
+Start from the next user request. Preserve other changes and follow the approved scope.

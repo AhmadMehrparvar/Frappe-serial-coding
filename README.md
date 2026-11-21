@@ -25,9 +25,10 @@ export PATH="$PWD/.venv/bin:$PATH"
 python3 -B -m unittest discover -s tests -v
 ```
 
-Seven inspected skills are included locally. Setup checks their pinned hashes offline.
+Eight inspected skills are included locally. Setup checks their pinned hashes offline.
 Restore missing trees with `./scripts/setup-skills.sh --restore`.
 See [skills](docs/skills.md) for revisions, update procedures and the FM adaptation of upstream Pilot examples.
+The Studio skill is pinned to the Frappe 16.60.2 source release. It does not mean the harness's older tested Frappe 16.56.0 environment supports Studio.
 
 ## Create each new app
 
@@ -83,6 +84,7 @@ Run a reviewed migration separately with a native backup first. See [FM workflow
 ## Architecture and verification
 
 - Instructions: AGENTS.md routes to docs and `.agents/skills`.
+- Studio workflow: `docs/studio-development.md` records app types, source rules, and verification.
 - Persistent state: feature_list.json, progress.md and session-handoff.md.
 - Verification: init.sh and scripts/verify.sh with fast, integration and full modes.
 - Scope: acceptance criteria, dependencies and one active feature.

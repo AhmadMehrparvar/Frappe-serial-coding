@@ -70,6 +70,23 @@
       "verification_method": "docs/validation.md",
       "status": "verified",
       "evidence": "2026-11-13: docs/validation.md records passing acceptance checks, exact commands, real runtime tests and limits."
+    },
+    {
+      "id": "feat-006",
+      "name": "Frappe Studio harness support",
+      "description": "Route Studio work, pin the official skill, and document safe Studio development and verification.",
+      "acceptance_criteria": [
+        "Official Frappe 16.60.2 Studio skill restores from its pinned source and matches its whole-tree hash.",
+        "Root and generated-app instructions route Desk, Studio, and Vue work without applying Studio rules to other frontends.",
+        "Studio development guidance covers app types, source ownership, components, data and API boundaries, sync, build, deployment, and rollback.",
+        "Fast harness verification and host unit tests pass without a running Frappe site."
+      ],
+      "dependencies": [
+        "feat-001"
+      ],
+      "verification_method": "./scripts/setup-skills.sh --restore; ./scripts/verify.sh fast; python3 -B -m unittest discover -s tests -v",
+      "status": "verified",
+      "evidence": "2026-11-21: vendored Studio skill at official Frappe 16.60.2 commit 2df0425571ebbaed878eabc3edc5b7e7c3327ae0. Pinned-source whole-tree hash matched 401932979ff6b4c20e1302eda79cdddb38070ae279cd6c87e081b0b38c4390fe. ./scripts/setup-skills.sh --restore passed with 8 skills; ./scripts/verify.sh fast passed 100/100; host unit suite passed 8/8 including Studio overlay assertions. Studio runtime was not tested."
     }
   ]
 }

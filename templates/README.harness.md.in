@@ -4,6 +4,7 @@ Package: `@@APP_NAME@@`. This repository contains a normal Frappe app with local
 Read AGENTS.md to start a session. Read docs/development.md for dependencies and Frappe Manager commands.
 Read docs/testing.md for fast, integration and disposable-site full checks.
 Read docs/skills.md for pinned skills, updates and command translation.
+Read docs/studio-development.md before changing a Studio App or Studio Page.
 
 ```bash
 ./init.sh

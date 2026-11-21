@@ -101,3 +101,15 @@ Docker discovery precedes mutation. There is no mutating-command fallback retry.
 The overlay preflights file conflicts and symlink escapes. Bootstrap locks each app creation.
 Only a new native scaffold is formatted automatically. Existing source is never reformatted during bootstrap retries.
 Skill updates require reviewed commit and hash changes. Ordinary checks do not access remote skill repositories.
+
+
+## 2026-11-21 Studio harness integration
+
+| Check | Actual result |
+| --- | --- |
+| Official Studio skill source | PASS: Frappe 16.60.2 commit `2df0425571ebbaed878eabc3edc5b7e7c3327ae0`; independent fetch matched whole-tree SHA256 `401932979ff6b4c20e1302eda79cdddb38070ae279cd6c87e081b0b38c4390fe` |
+| `./scripts/setup-skills.sh --restore` | PASS: 8 pinned local skills |
+| `./scripts/verify.sh fast` | PASS: 100/100 structural checks, 6 features, 8 skills |
+| `python3 -B -m unittest discover -s tests -v` | PASS: 8/8 host tests, including Studio content in generated overlays |
+
+No Frappe site-backed Studio runtime test ran. The harness foundation was tested on Frappe 16.56.0, which does not establish Studio behavior for the pinned 16.60.2 release.

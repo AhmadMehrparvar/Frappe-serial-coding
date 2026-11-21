@@ -1,12 +1,13 @@
 # Skills
 
-Seven skills are vendored in `.agents/skills`. `skills.lock.json` pins repository revisions and whole-tree SHA256 hashes.
+Eight skills are vendored in `.agents/skills`. `skills.lock.json` pins repository revisions and whole-tree SHA256 hashes.
 The bootstrap copies these inspected trees. `./scripts/setup-skills.sh` verifies every installed tree without network access.
 Use `./scripts/setup-skills.sh --restore` to fetch missing skills at the pinned revisions.
 The installer refuses modified trees. Review changes before replacing a skill or changing a lock entry.
 
 Sources:
 
+- https://github.com/frappe/frappe: studio-app-building.
 - https://github.com/frappe/skills: frappe-app-dev, frappe-code-review, code-style, technical-writing, deep-app-audit, ship-it.
 - https://github.com/walkinglabs/learn-harness-engineering: harness-creator.
 
@@ -38,4 +39,6 @@ semgrep scan --config /path/to/pinned-rules/rules path/to/changed.py
 The pattern gate does not replace this scan. Store exact revision and results with the verification evidence.
 
 The skills CLI omitted harness-creator's upstream metadata.json. That file was restored unchanged from the pinned source.
-The lock covers the complete upstream skill tree. A fresh restore of all seven skills passed hash verification.
+The lock covers each complete upstream skill tree. The original seven-skill restore passed at foundation delivery. The Studio skill was added from the inspected Frappe 16.60.2 source at commit `2df0425571ebbaed878eabc3edc5b7e7c3327ae0`; its whole-tree hash is `401932979ff6b4c20e1302eda79cdddb38070ae279cd6c87e081b0b38c4390fe`.
+
+The Studio skill is mandatory for Studio App and Studio Page work. Use `frappe-app-dev` for framework APIs and testing, `frappe-code-review` for security and correctness review, and `harness-creator` when changing harness artifacts. `ui-design` remains optional and is not vendored. Do not apply Studio guidance to ordinary Desk or Vue tasks.

@@ -18,7 +18,7 @@ frappe-agent-harness/
   skills.lock.json
   requirements-dev.txt
   ruff.toml
-  .agents/skills/               # seven complete pinned skills
+  .agents/skills/               # eight complete pinned skills
   .harness/feature-list.schema.json
   .github/workflows/ci.yml
   docs/                       # plan, architecture, development, security, testing, skills, evidence
@@ -36,3 +36,7 @@ frappe-agent-harness/
 A generated app keeps its native scaffold and adds the harness runtime, local skills and two Frappe smoke tests.
 It does not copy the starter's bootstrap/apply commands because those belong in this separate reusable repository.
 No remotes, pushes or external publishing were configured. Delivery commit identifiers and final Git status are reported in chat.
+
+## Studio support added 2026-11-21
+
+The harness now includes the pinned Frappe Studio skill, separate Desk/Studio/Vue routing, and Studio development guidance in the root and generated-app template. The fast verifier and host tests passed. This adds instructions and skill files only. It does not add Studio runtime support to older Framework releases. See `docs/studio-development.md` and `docs/validation.md`.

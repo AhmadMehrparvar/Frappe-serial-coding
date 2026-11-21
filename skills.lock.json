@@ -105,6 +105,21 @@
         "status": "PASS",
         "method": "SKILL.md exists and whole-tree SHA256 matches pinned source"
       }
+    },
+    {
+      "name": "studio-app-building",
+      "repository": "https://github.com/frappe/frappe",
+      "revision": "2df0425571ebbaed878eabc3edc5b7e7c3327ae0",
+      "source_path": "skills/studio-app-building",
+      "location": ".agents/skills/studio-app-building",
+      "sha256": "401932979ff6b4c20e1302eda79cdddb38070ae279cd6c87e081b0b38c4390fe",
+      "installation_method": "Copied from inspected official Frappe checkout v16.60.2 at the pinned revision; verify with scripts/setup-skills.sh",
+      "purpose": "Mandatory workflow for Frappe Studio Apps and Pages",
+      "last_verified": {
+        "date": "2026-11-21",
+        "status": "PASS",
+        "method": "scripts/setup-skills.sh --restore and independent fetch of the pinned upstream revision; whole-tree SHA256 matched"
+      }
     }
   ]
 }

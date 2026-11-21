@@ -10,6 +10,10 @@ Read local code-style, technical-writing and harness-creator skills for harness 
 Read frappe-app-dev and frappe-code-review before changing framework adapters or app templates.
 Use FM/Bench instead of the upstream app-dev skill's Pilot commands. See docs/frappe-manager.md.
 
+## Frontend and Studio routing
+
+Use Desk for conventional internal administration, Studio for approved custom product experiences, and conventional Vue only for justified exceptions. This routing does not approve a product or site change. Studio work requires `.agents/skills/studio-app-building/SKILL.md`; read its RULES, DESIGN, ROUTING and BUILT_IN_COMPONENTS references as relevant. Do not apply Studio instructions to ordinary Desk or Vue work. See `docs/studio-development.md`.
+
 ## Scope: one feature at a time
 
 Keep one feature in_progress. Honor dependencies. Do not add business-specific names to generic templates.
