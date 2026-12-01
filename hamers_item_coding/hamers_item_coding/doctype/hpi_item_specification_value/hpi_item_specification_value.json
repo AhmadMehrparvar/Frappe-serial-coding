@@ -1,0 +1,87 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Item Specification Value",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "field_order": [
+    "attribute_label",
+    "unit",
+    "attribute_value",
+    "required_value",
+    "attribute_key",
+    "value_kind",
+    "choices",
+    "search_value",
+    "choose_value"
+  ],
+  "fields": [
+    {
+      "fieldname": "attribute_label",
+      "label": "Specification",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1,
+      "columns": 3
+    },
+    {
+      "fieldname": "unit",
+      "label": "Unit",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1,
+      "columns": 1
+    },
+    {
+      "fieldname": "attribute_value",
+      "label": "Value",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "in_import_template": 1,
+      "columns": 4
+    },
+    {
+      "fieldname": "required_value",
+      "label": "Required",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "in_list_view": 1,
+      "columns": 2
+    },
+    {
+      "fieldname": "attribute_key",
+      "label": "Specification Key",
+      "fieldtype": "Data",
+      "in_import_template": 1
+    },
+    {
+      "fieldname": "value_kind",
+      "label": "Value Type",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "choices",
+      "label": "Allowed Values",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "depends_on": "eval:doc.value_kind=='Choice'"
+    },
+    {
+      "fieldname": "search_value",
+      "label": "Search Value",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "read_only": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "choose_value",
+      "label": "Choose Value",
+      "fieldtype": "Button",
+      "depends_on": "eval:doc.value_kind=='Choice'"
+    }
+  ],
+  "istable": 1,
+  "editable_grid": 1,
+  "permissions": []
+}

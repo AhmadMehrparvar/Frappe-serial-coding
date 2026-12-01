@@ -1,0 +1,67 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Item Specification Definition",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "field_order": [
+    "attribute_key",
+    "attribute_label",
+    "value_kind",
+    "unit",
+    "required_value",
+    "choices"
+  ],
+  "fields": [
+    {
+      "fieldname": "attribute_key",
+      "label": "Key",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1,
+      "columns": 2
+    },
+    {
+      "fieldname": "attribute_label",
+      "label": "Specification",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1,
+      "columns": 3
+    },
+    {
+      "fieldname": "value_kind",
+      "label": "Value Type",
+      "fieldtype": "Select",
+      "options": "Text\nInteger\nDecimal\nChoice",
+      "default": "Text",
+      "reqd": 1,
+      "in_list_view": 1,
+      "columns": 2
+    },
+    {
+      "fieldname": "unit",
+      "label": "Unit",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "columns": 1
+    },
+    {
+      "fieldname": "required_value",
+      "label": "Required Value",
+      "fieldtype": "Check",
+      "default": "0",
+      "in_list_view": 1,
+      "columns": 2
+    },
+    {
+      "fieldname": "choices",
+      "label": "Choices",
+      "fieldtype": "Small Text",
+      "depends_on": "eval:doc.value_kind=='Choice'",
+      "description": "Enter one choice per line."
+    }
+  ],
+  "istable": 1,
+  "editable_grid": 1,
+  "permissions": []
+}
