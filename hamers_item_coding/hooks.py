@@ -16,5 +16,9 @@ doc_events = {
         "before_insert": "hamers_item_coding.item.prepare_insert",
         "before_validate": "hamers_item_coding.item.validate_item",
     },
+    "Item Group": {
+        "validate": "hamers_item_coding.catalog.protect_group_structure",
+        "before_rename": "hamers_item_coding.catalog.protect_group_rename",
+    },
     "Stock Settings": {"on_update": "hamers_item_coding.setup.sync_item_properties"},
 }

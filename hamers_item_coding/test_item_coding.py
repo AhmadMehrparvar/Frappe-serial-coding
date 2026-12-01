@@ -1,16 +1,19 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import frappe
+from frappe.core.doctype.data_import.importer import INSERT, Importer
 from frappe.tests.classes import IntegrationTestCase
 from frappe.utils.nestedset import get_root_of
 
+from hamers_item_coding.approved_prefixes import HISTORICAL_SERIALS
 from hamers_item_coding.catalog import import_existing_catalog
 from hamers_item_coding.search import find_items
 from hamers_item_coding.series import lock_series
-from hamers_item_coding.setup import TYPE_FIELD, VALUES_FIELD
-from hamers_item_coding.specifications import TYPE_DOCTYPE
+from hamers_item_coding.setup import LEGACY_CODE_FIELD, TYPE_FIELD, VALUES_FIELD
+from hamers_item_coding.specifications import TYPE_DOCTYPE, get_prefix
 
 
 class TestItemCoding(IntegrationTestCase):
@@ -25,6 +28,9 @@ class TestItemCoding(IntegrationTestCase):
         self.prefix = next(
             code for number in range(1, 1000) if not frappe.db.exists(TYPE_DOCTYPE, code := f"039{number:03}")
         )
+        prefix_entry = patch.dict(HISTORICAL_SERIALS, {self.prefix: 0})
+        prefix_entry.start()
+        self.addCleanup(prefix_entry.stop)
         self.group = self.make_group(f"{self.prefix} | HPI test group", family).name
 
     def make_group(self, name, parent, is_group=0):
@@ -37,7 +43,7 @@ class TestItemCoding(IntegrationTestCase):
             }
         ).insert()
 
-    def make_type(self):
+    def make_type(self, migration_status="Pending"):
         return frappe.get_doc(
             {
                 "doctype": TYPE_DOCTYPE,
@@ -45,6 +51,7 @@ class TestItemCoding(IntegrationTestCase):
                 "family_code": self.prefix[:3],
                 "subfamily_code": self.prefix[3:],
                 "item_group": self.group,
+                "migration_status": migration_status,
                 "specifications": [
                     {
                         "attribute_key": "size",
@@ -100,6 +107,25 @@ class TestItemCoding(IntegrationTestCase):
                 self.make_item(bad)
         self.assertEqual(lock_series(self.prefix), start)
 
+    def test_late_insert_failure_rolls_back_the_series(self):
+        self.make_type()
+        frappe.db.savepoint("failed_item_insert")
+        # Simulate a competing naming rule after the serial has been reserved.
+        with patch("frappe.model.naming.validate_name", return_value="OVERRIDDEN"):
+            with self.assertRaises(frappe.ValidationError):
+                self.make_item()
+        frappe.db.rollback(save_point="failed_item_insert")
+        self.assertEqual(lock_series(self.prefix), 0)
+        self.assertEqual(self.make_item().name, self.prefix + "0001")
+
+    def test_deleting_an_item_does_not_free_its_code(self):
+        self.make_type()
+        first = self.make_item()
+        frappe.delete_doc("Item", first.name)
+        self.assertEqual(self.make_item().name, self.prefix + "0002")
+        with self.assertRaises(frappe.ValidationError):
+            frappe.rename_doc("Item Group", self.group, self.prefix + " | Renamed group")
+
     def test_legacy_highest_suffix_sets_capacity(self):
         existing_code = self.prefix + "9998"
         # Seed an Item that already existed before this coding type was set up.
@@ -147,7 +173,7 @@ class TestItemCoding(IntegrationTestCase):
         self.assertFalse(result["has_more"])
 
     def test_initial_catalog_preserves_code_and_accepts_missing_historical_values(self):
-        self.make_type()
+        coding_type = self.make_type(migration_status="Open")
         code = self.prefix + "0042"
         with TemporaryDirectory() as working_dir:
             path = Path(working_dir) / "catalog.json"
@@ -167,4 +193,60 @@ class TestItemCoding(IntegrationTestCase):
             self.assertEqual(import_existing_catalog(path), {"created": 1, "existing": 0})
             self.assertEqual(import_existing_catalog(path), {"created": 0, "existing": 1})
         self.assertEqual(frappe.get_doc("Item", code).item_code, code)
+        coding_type.migration_status = "Complete"
+        coding_type.save()
         self.assertEqual(self.make_item().name, self.prefix + "0043")
+
+    def test_only_approved_prefixes_are_accepted(self):
+        self.assertEqual(get_prefix("040", "001"), "040001")
+        self.assertEqual(get_prefix("040", "002"), "040002")
+        for family, subfamily in (("026", "001"), ("016", "004"), ("019", "002")):
+            with self.subTest(family=family, subfamily=subfamily), self.assertRaises(frappe.ValidationError):
+                get_prefix(family, subfamily)
+
+    def test_reconciliation_applies_the_approved_floor_and_closes_migration(self):
+        with patch.dict(HISTORICAL_SERIALS, {self.prefix: 125}):
+            coding_type = self.make_type(migration_status="Open")
+            with self.assertRaises(frappe.ValidationError):
+                self.make_item()
+            coding_type.migration_status = "Complete"
+            coding_type.save()
+            self.assertEqual(self.make_item().name, self.prefix + "0126")
+            coding_type.migration_status = "Open"
+            with self.assertRaises(frappe.ValidationError):
+                coding_type.save()
+
+    def test_first_daily_issue_closes_legacy_import_for_a_new_prefix(self):
+        coding_type = self.make_type()
+        self.assertEqual(self.make_item().name, self.prefix + "0001")
+        self.assertEqual(coding_type.reload().migration_status, "Complete")
+
+    def test_legacy_field_requires_native_import(self):
+        self.make_type(migration_status="Open")
+        with self.assertRaises(frappe.ValidationError):
+            self.make_item(**{LEGACY_CODE_FIELD: self.prefix + "0042"})
+        self.assertEqual(lock_series(self.prefix), 0)
+
+    def test_native_import_can_use_an_approved_legacy_code(self):
+        self.make_type(migration_status="Open")
+        code = self.prefix + "0140"
+        with patch.dict(HISTORICAL_SERIALS, {self.prefix: 125}), TemporaryDirectory() as working_dir:
+            path = Path(working_dir) / "items.csv"
+            path.write_text("Item Name\nImported test Item\n", encoding="utf-8")
+            importer = Importer("Item", file_path=str(path), import_type=INSERT)
+            with patch.dict(frappe.flags, {"in_import": True}):
+                item = importer.insert_record(
+                    frappe._dict(
+                        item_name="Imported test Item",
+                        item_group=self.group,
+                        stock_uom=self.uom,
+                        is_stock_item=0,
+                        **{LEGACY_CODE_FIELD: code},
+                    )
+                )
+            self.assertEqual((item.name, item.item_code), (code, code))
+            self.assertFalse(item.reload().get(LEGACY_CODE_FIELD))
+            coding_type = frappe.get_doc(TYPE_DOCTYPE, self.prefix)
+            coding_type.migration_status = "Complete"
+            coding_type.save()
+            self.assertEqual(self.make_item().name, self.prefix + "0141")

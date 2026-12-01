@@ -14,6 +14,7 @@ from hamers_item_coding.specifications import (
 TYPE_FIELD = "custom_hpi_coding_type"
 VALUES_FIELD = "custom_hpi_specifications"
 SIGNATURE_FIELD = "custom_hpi_technical_signature"
+LEGACY_CODE_FIELD = "custom_hpi_legacy_item_code"
 
 
 def sync_item_metadata():
@@ -53,6 +54,15 @@ def sync_item_metadata():
                     "read_only": 1,
                     "no_copy": 1,
                     "unique": 1,
+                },
+                {
+                    "fieldname": LEGACY_CODE_FIELD,
+                    "fieldtype": "Data",
+                    "label": "Approved Legacy Item Code",
+                    "insert_after": SIGNATURE_FIELD,
+                    "in_import_template": 1,
+                    "no_copy": 1,
+                    "depends_on": "eval:false",
                 },
             ]
         }

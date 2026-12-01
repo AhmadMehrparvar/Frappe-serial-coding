@@ -2,8 +2,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from hamers_item_coding.approved_prefixes import HISTORICAL_SERIALS
 from hamers_item_coding.catalog import validate_group
-from hamers_item_coding.series import initialize_series
+from hamers_item_coding.series import initialize_series, reconcile_series
 from hamers_item_coding.setup import TYPE_FIELD
 from hamers_item_coding.specifications import (
     get_prefix,
@@ -22,6 +23,19 @@ class HPIItemCodingType(Document):
         validate_group(self.item_group, self.name)
         validate_definitions(self)
         self.validate_definition_changes()
+        self.validate_migration_status()
+
+    def validate_migration_status(self):
+        previous = self.get_doc_before_save()
+        old_status = previous.migration_status if previous else "Pending"
+        if old_status == "Complete" and self.migration_status != "Complete":
+            frappe.throw(_("A completed catalog migration cannot be reopened."))
+        if old_status == "Open" and self.migration_status == "Pending":
+            frappe.throw(_("Complete the open catalog migration before issuing new codes."))
+        if self.migration_status == "Complete" and old_status != "Complete":
+            if not previous:
+                frappe.throw(_("Save the coding type before completing its catalog migration."))
+            reconcile_series(self.name, HISTORICAL_SERIALS[self.name])
 
     def validate_definition_changes(self):
         previous = self.get_doc_before_save()

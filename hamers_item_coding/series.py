@@ -56,6 +56,14 @@ def initialize_series(prefix):
         frappe.qb.update(series).set(series.current, highest).where(series.name == key).run()
 
 
+def reconcile_series(prefix, historical_serial):
+    current = get_locked_current(prefix)
+    highest = max(historical_serial, highest_existing_serial(prefix))
+    if highest > current:
+        series = frappe.qb.DocType("Series")
+        frappe.qb.update(series).set(series.current, highest).where(series.name == series_key(prefix)).run()
+
+
 def get_locked_current(prefix):
     current = lock_series(prefix)
     if current is None:
@@ -63,8 +71,10 @@ def get_locked_current(prefix):
     return current
 
 
-def allocate_code(prefix):
+def allocate_code(prefix, minimum_current=0):
     current = get_locked_current(prefix)
+    if current < minimum_current:
+        frappe.throw(_("The counter for prefix {0} is below its approved historical serial.").format(prefix))
     while current < MAX_SERIAL:
         suffix = getseries(series_key(prefix), 4)
         code = prefix + suffix
@@ -79,6 +89,8 @@ def reserve_catalog_code(prefix, code):
     if not isinstance(code, str) or not CODE.fullmatch(code) or code[:6] != prefix:
         frappe.throw(_("The catalog Item Code must be a ten-digit code for prefix {0}.").format(prefix))
     suffix = int(code[6:])
+    if frappe.db.exists("Item", code) or frappe.db.exists("Item", {"item_code": code}):
+        frappe.throw(_("Catalog Item Code {0} already exists.").format(code))
     if suffix <= current:
         frappe.throw(
             _("Catalog code {0} is below or equal to the last issued serial for this prefix.").format(code)

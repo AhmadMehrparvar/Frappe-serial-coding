@@ -1,8 +1,15 @@
 import frappe
 from frappe import _
 
+from hamers_item_coding.approved_prefixes import (
+    HISTORICAL_SERIALS,
+    MOVED_PREFIXES,
+    RESERVED_FAMILIES,
+    RETIRED_PREFIXES,
+)
+from hamers_item_coding.catalog import validate_group
 from hamers_item_coding.series import CODE, allocate_code, reserve_catalog_code
-from hamers_item_coding.setup import SIGNATURE_FIELD, TYPE_FIELD, VALUES_FIELD
+from hamers_item_coding.setup import LEGACY_CODE_FIELD, SIGNATURE_FIELD, TYPE_FIELD, VALUES_FIELD
 from hamers_item_coding.specifications import (
     TYPE_DOCTYPE,
     get_specifications,
@@ -36,7 +43,10 @@ def prepare_insert(doc, method=None):
         type_name = frappe.db.get_value(TYPE_DOCTYPE, {"item_group": doc.item_group}, "name")
     if not type_name:
         frappe.throw(_("Select an Item Coding Type before saving."))
-    coding_type = frappe.get_doc(TYPE_DOCTYPE, type_name)
+    coding_type = frappe.get_doc(TYPE_DOCTYPE, type_name, for_update=True)
+    historical_serial = HISTORICAL_SERIALS.get(coding_type.name)
+    if historical_serial is None:
+        frappe.throw(_("This Item Coding Type is outside the approved coding catalog."))
     if coding_type.disabled:
         frappe.throw(_("This Item Coding Type is disabled for new Items."))
     if doc.item_group != coding_type.item_group:
@@ -45,10 +55,11 @@ def prepare_insert(doc, method=None):
                 frappe.utils.escape_html(coding_type.item_group)
             )
         )
+    validate_group(doc.item_group, coding_type.name)
 
     # Populate the child table before Frappe assigns child document names.
     doc.set(TYPE_FIELD, coding_type.name)
-    catalog_code = doc.flags.hpi_catalog_code
+    catalog_code = get_catalog_code(doc, coding_type, historical_serial)
     values = prepare_values(
         doc.get(VALUES_FIELD), get_specifications(coding_type), allow_missing=bool(catalog_code)
     )
@@ -66,11 +77,42 @@ def prepare_insert(doc, method=None):
     if catalog_code:
         code = reserve_catalog_code(coding_type.name, catalog_code)
     else:
-        code = allocate_code(coding_type.name)
+        code = allocate_code(coding_type.name, minimum_current=historical_serial)
+        if coding_type.migration_status != "Complete":
+            coding_type.db_set("migration_status", "Complete", update_modified=False)
     doc.flags.hpi_allocated_code = code
     doc.item_code = code
     # An imported name or a native variant preview code is not the final identifier.
     doc.name = None
+
+
+def get_catalog_code(doc, coding_type, historical_serial):
+    imported_code = doc.get(LEGACY_CODE_FIELD)
+    if imported_code:
+        reference = doc.flags.updater_reference or {}
+        if (
+            not frappe.flags.in_import
+            or reference.get("doctype") != "Data Import"
+            or not frappe.has_permission("Item", "import")
+        ):
+            frappe.throw(_("Approved Legacy Item Code is only available in Item Data Import."))
+        frappe.only_for("System Manager")
+        if doc.item_code and doc.item_code != imported_code:
+            frappe.throw(_("Item Code conflicts with Approved Legacy Item Code."))
+        doc.set(LEGACY_CODE_FIELD, None)
+
+    catalog_code = doc.flags.hpi_catalog_code or imported_code
+    if catalog_code:
+        if coding_type.migration_status != "Open":
+            frappe.throw(_("Open catalog migration for this coding type before importing a legacy code."))
+        return catalog_code
+
+    if coding_type.migration_status == "Open" or (
+        coding_type.migration_status != "Complete"
+        and (historical_serial or coding_type.name in MOVED_PREFIXES)
+    ):
+        frappe.throw(_("Complete catalog reconciliation before issuing new codes for prefix {0}.").format(coding_type.name))
+    return None
 
 
 def validate_item(doc, method=None):
@@ -80,6 +122,8 @@ def validate_item(doc, method=None):
             frappe.throw(_("Item naming was overridden. Check competing Item naming rules or integrations."))
         return
 
+    if doc.get(LEGACY_CODE_FIELD):
+        frappe.throw(_("Approved Legacy Item Code is only available when inserting new Items."))
     old = doc.get_doc_before_save()
     old_type = old.get(TYPE_FIELD)
     if doc.get(TYPE_FIELD) != old_type:
@@ -133,4 +177,12 @@ def set_technical_signature(doc, signature):
 
 def is_reserved_code(code):
     normalized = str(code or "").strip()
-    return bool(CODE.fullmatch(normalized) and frappe.db.exists(TYPE_DOCTYPE, normalized[:6]))
+    if not CODE.fullmatch(normalized):
+        return False
+    prefix = normalized[:6]
+    return (
+        prefix in HISTORICAL_SERIALS
+        or prefix in RETIRED_PREFIXES
+        or prefix[:3] in RESERVED_FAMILIES
+        or bool(frappe.db.exists(TYPE_DOCTYPE, prefix))
+    )

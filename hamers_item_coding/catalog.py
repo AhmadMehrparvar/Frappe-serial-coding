@@ -4,8 +4,10 @@ from pathlib import Path
 
 import frappe
 from frappe import _
+from frappe.utils import cint
 
-from hamers_item_coding.series import CODE
+from hamers_item_coding.approved_prefixes import HISTORICAL_SERIALS
+from hamers_item_coding.series import CODE, lock_series
 from hamers_item_coding.setup import TYPE_FIELD, VALUES_FIELD
 from hamers_item_coding.specifications import TYPE_DOCTYPE, get_prefix
 
@@ -25,6 +27,30 @@ def validate_group(item_group, prefix):
         )
 
 
+def protect_group_structure(doc, method=None):
+    previous = doc.get_doc_before_save()
+    if previous and (
+        (doc.parent_item_group or "") != (previous.parent_item_group or "")
+        or cint(doc.is_group) != cint(previous.is_group)
+    ):
+        protect_issued_group(doc.name)
+
+
+def protect_group_rename(doc, method, old_name, new_name, merge=False):
+    protect_issued_group(old_name)
+    if merge:
+        protect_issued_group(new_name)
+
+
+def protect_issued_group(group_name):
+    groups = [group_name]
+    groups.extend(frappe.get_all("Item Group", filters={"parent_item_group": group_name}, pluck="name"))
+    prefixes = frappe.get_all(TYPE_DOCTYPE, filters={"item_group": ["in", groups]}, pluck="name")
+    for prefix in sorted(prefixes):
+        if (lock_series(prefix) or 0) > 0 or frappe.db.exists("Item", {TYPE_FIELD: prefix}):
+            frappe.throw(_("Item Group for issued prefix {0} can only change through a formal migration.").format(prefix))
+
+
 def seed_types_from_item_groups():
     """Create types from the existing ERPNext family/subfamily tree."""
     counts = {"created": 0, "existing": 0}
@@ -37,6 +63,8 @@ def seed_types_from_item_groups():
         if not match or not parent:
             continue
         prefix, title = match.groups()
+        if prefix not in HISTORICAL_SERIALS:
+            continue
         if parent[1] != prefix[:3]:
             frappe.throw(
                 _("The family of Item Group {0} does not match its code.").format(

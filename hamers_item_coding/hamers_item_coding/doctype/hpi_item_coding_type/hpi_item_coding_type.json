@@ -3,12 +3,14 @@
   "name": "HPI Item Coding Type",
   "module": "Hamers Item Coding",
   "engine": "InnoDB",
+  "allow_import": 1,
   "field_order": [
     "type_title",
     "family_code",
     "subfamily_code",
     "item_group",
     "disabled",
+    "migration_status",
     "specifications"
   ],
   "fields": [
@@ -53,6 +55,15 @@
       "in_standard_filter": 1
     },
     {
+      "fieldname": "migration_status",
+      "label": "Catalog Migration Status",
+      "fieldtype": "Select",
+      "options": "Pending\nOpen\nComplete",
+      "default": "Pending",
+      "reqd": 1,
+      "description": "Open only during initial catalog import. Complete reconciles the counter and closes legacy import."
+    },
+    {
       "fieldname": "specifications",
       "label": "Specification Definitions",
       "fieldtype": "Table",
@@ -66,6 +77,7 @@
       "select": 1,
       "create": 1,
       "write": 1,
+      "import": 1,
       "export": 1
     },
     {
