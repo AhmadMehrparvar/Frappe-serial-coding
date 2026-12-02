@@ -2,7 +2,7 @@
 
 ## Current Objective
 
-Studio support is added to the reusable Frappe harness. Feature `feat-006` is verified.
+Feature `feat-007` is verified. Its changes require local Conventional Commits and keep generated project state independent from harness history.
 
 ## Changes
 
@@ -17,6 +17,8 @@ The root harness and generated-app overlay route Desk, Studio, and Vue tasks sep
 
 The harness was tested on Frappe 16.56.0. Studio runtime behavior was not tested. The new skill and guide target inspected Frappe 16.60.2. Check the installed release before Studio work. No push was made.
 
+For `feat-007`, `./scripts/verify.sh fast` passed at 100/100, host tests passed 10/10, `./init.sh` passed after changes, and `git diff --check` passed. The root `AGENTS.md` has 46 lines.
+
 ## Next Session
 
-Start from the next user request. Preserve other changes and follow the approved scope.
+The requested changes are complete and committed locally. No tracked temporary artifacts or unrelated edits remain. Run `./init.sh` when resuming harness development.

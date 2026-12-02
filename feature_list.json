@@ -87,6 +87,23 @@
       "verification_method": "./scripts/setup-skills.sh --restore; ./scripts/verify.sh fast; python3 -B -m unittest discover -s tests -v",
       "status": "verified",
       "evidence": "2026-11-21: vendored Studio skill at official Frappe 16.60.2 commit 2df0425571ebbaed878eabc3edc5b7e7c3327ae0. Pinned-source whole-tree hash matched 401932979ff6b4c20e1302eda79cdddb38070ae279cd6c87e081b0b38c4390fe. ./scripts/setup-skills.sh --restore passed with 8 skills; ./scripts/verify.sh fast passed 100/100; host unit suite passed 8/8 including Studio overlay assertions. Studio runtime was not tested."
+    },
+    {
+      "id": "feat-007",
+      "name": "Commit workflow and clean project state",
+      "description": "Require local Conventional Commits and give every generated app independent starter state.",
+      "acceptance_criteria": [
+        "Root and generated-app instructions require pre-authorized local Conventional Commits without conflicting commit approval rules.",
+        "New-project state contains only its pending foundation feature and does not inherit harness development history.",
+        "Root instructions stay between 40 and 60 lines.",
+        "Fast verification and host tests pass."
+      ],
+      "dependencies": [
+        "feat-001"
+      ],
+      "verification_method": "./scripts/verify.sh fast; python3 -B -m unittest discover -s tests -v",
+      "status": "verified",
+      "evidence": "2026-12-02: ./scripts/verify.sh fast passed at 100/100; python3 -B -m unittest discover -s tests -v passed 10/10; ./init.sh passed after the changes. Tests verify a generated project has only its pending feat-001 foundation state, inherits local commit rules, and preserves state on retries. Root AGENTS.md is 46 lines."
     }
   ]
 }

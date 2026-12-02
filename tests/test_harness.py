@@ -59,6 +59,27 @@ class HarnessTests(unittest.TestCase):
 		check_skills(self.target)
 		check_state(self.target)
 
+	def test_new_project_starts_with_independent_state_and_commit_rules(self):
+		self.apply()
+		features = load(self.target / "feature_list.json")["features"]
+		self.assertEqual([feature["id"] for feature in features], ["feat-001"])
+		self.assertEqual(features[0]["status"], "pending")
+		self.assertEqual(features[0]["evidence"], "")
+		progress = (self.target / "progress.md").read_text()
+		handoff = (self.target / "session-handoff.md").read_text()
+		self.assertIn("Foundation verification is pending", progress)
+		self.assertIn("Verify the `sample_tools` foundation", handoff)
+		self.assertNotIn("feat-006", progress + handoff)
+		instructions = (self.target / "AGENTS.md").read_text()
+		self.assertIn("Local commits are pre-authorized", instructions)
+		self.assertNotIn("Commit only when authorized", instructions)
+
+	def test_root_instructions_remain_concise(self):
+		root_instructions = Path(__file__).resolve().parents[1] / "AGENTS.md"
+		lines = root_instructions.read_text().splitlines()
+		self.assertGreaterEqual(len(lines), 40)
+		self.assertLessEqual(len(lines), 60)
+
 	def test_conflict_fails_before_any_file_is_written(self):
 		(self.target / "AGENTS.md").write_text("Existing user instructions\n")
 		before = snapshot(self.target)
