@@ -4,37 +4,43 @@ This repository builds a reusable development harness. It does not contain a Fra
 
 ## Startup Workflow
 
-- Read docs/implementation-plan.md, progress.md, session-handoff.md and feature_list.json.
-Inspect Git status and preserve existing edits. Run ./init.sh.
-Read local code-style, technical-writing and harness-creator skills for harness changes.
-Read frappe-app-dev and frappe-code-review before changing framework adapters or app templates.
-Use FM/Bench instead of the upstream app-dev skill's Pilot commands. See docs/frappe-manager.md.
+- Read `docs/implementation-plan.md`, `progress.md`, `session-handoff.md`, and `feature_list.json`.
+- Inspect Git status and recent history. Preserve existing edits, then run `./init.sh`.
+- Read the local `code-style`, `technical-writing`, and `harness-creator` skills for harness changes.
+- Read `frappe-app-dev` and `frappe-code-review` before changing framework adapters or app templates.
+- Use FM/Bench instead of upstream Pilot commands. See `docs/frappe-manager.md`.
 
-## Frontend and Studio routing
+## Scope: One feature at a time
 
-Use Desk for conventional internal administration, Studio for approved custom product experiences, and conventional Vue only for justified exceptions. This routing does not approve a product or site change. Studio work requires `.agents/skills/studio-app-building/SKILL.md`; read its RULES, DESIGN, ROUTING and BUILT_IN_COMPONENTS references as relevant. Do not apply Studio instructions to ordinary Desk or Vue work. See `docs/studio-development.md`.
+- Keep one feature `in_progress` and honor its dependencies.
+- Keep templates app-independent. Generate Python packages through Bench; never rename an existing package.
+- Never edit core, bypass permissions, expose credentials, or run mutation tests on a working site.
+- Bootstrap must refuse conflicting files. Never delete existing sites, databases, or apps.
+- Use Desk for internal administration, Studio for approved product experiences, and Vue only for justified exceptions.
+- Read `.agents/skills/studio-app-building/SKILL.md` for Studio work. Do not apply it to Desk or Vue work.
 
-## Scope: one feature at a time
+## Git workflow
 
-Keep one feature in_progress. Honor dependencies. Do not add business-specific names to generic templates.
-Keep templates app-independent. Generate Python packages through Bench, never by renaming an existing package.
-Never alter core, bypass permissions, dump site credentials or run mutation tests against a working site.
-Do not delete existing sites, databases or apps. Bootstrap must refuse conflicting files.
+- Create a local Conventional Commit for each completed feature, bug fix, and logical change.
+- Local commits are pre-authorized. Do not ask for commit approval.
+- Review the staged diff and run focused checks before each commit. Keep unrelated user changes out.
+- Never push, rewrite history, or use destructive Git operations.
 
-## Verification Commands
+## Verification
 
-- ./scripts/verify.sh fast (syntax, Ruff lint/format, state, skills and upstream structural validation)
-- python3 -B -m unittest discover -s tests -v (safe reuse, idempotency and failure gates)
-- ./scripts/test-reuse.sh --scaffold-root PATH (independent, real Bench-scaffolded app)
+- `./scripts/verify.sh fast` checks syntax, lint, formatting, state, skills, and harness structure.
+- `python3 -B -m unittest discover -s tests -v` checks safe reuse, idempotency, and failure gates.
+- `./scripts/test-reuse.sh --scaffold-root PATH` checks reuse with an independent Bench scaffold.
+- Run only checks relevant to the change. Never claim app tests from structural checks.
+- Mark a feature `verified` only with acceptance evidence. Preserve pending and blocked criteria.
+- Use `frappe-code-review` for permission, transaction, and filesystem boundaries.
+- Run audit and ship-it skills only when explicitly invoked. No remote publishing is part of harness work.
 
 ## Definition of Done
 
-Acceptance criteria pass with actual command and output evidence. Never claim app tests from structural checks.
-Set status to verified only with evidence. Preserve blocked and pending work without deleting criteria.
-Use frappe-code-review to review the permission, transaction and filesystem boundaries.
-Audit and ship-it skills run only by explicit invocation. No remote publishing is part of this task.
+- A feature is done only when its acceptance criteria pass and evidence is recorded.
 
 ## End of Session
 
-Update progress.md, session-handoff.md and feature_list.json. Record blockers and exact next action.
-Inspect diff and Git status. Leave a clean, restartable repository. Commit only when the user authorizes it.
+- Update `progress.md`, `session-handoff.md`, and `feature_list.json` with evidence, blockers, and next steps.
+- Commit completed agent-owned changes. Inspect the final diff and leave a clean restart path.

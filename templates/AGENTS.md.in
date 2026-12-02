@@ -16,6 +16,13 @@ Use `frappe-code-review` before handoff. Use `harness-creator` when changing the
 This project uses Frappe Manager/Bench. Translate the upstream skill's Pilot commands through the local adapter.
 Do not create a Pilot bench, change core, or weaken CSRF/security to follow an upstream example.
 
+## Git workflow
+
+- Commit each completed feature, bug fix, and logical change locally using Conventional Commits.
+- Local commits are pre-authorized. Do not ask for commit approval.
+- Review the staged diff and run focused checks. Keep unrelated user changes out of commits.
+- Do not push, rewrite history, or use destructive Git operations.
+
 ## Frontend and Studio routing
 
 Use Desk for conventional internal administration, Studio for approved custom product experiences, and conventional Vue only for justified exceptions. This routing does not approve a product or site change. Studio work requires `.agents/skills/studio-app-building/SKILL.md`; read its RULES, DESIGN, ROUTING and BUILT_IN_COMPONENTS references as relevant. Do not apply Studio instructions to ordinary Desk or Vue work. See `docs/studio-development.md`.
@@ -47,4 +54,4 @@ Use `pending`, `in_progress`, `blocked`, or `verified`. Do not delete unfinished
 ## End of Session
 
 Before ending, update `progress.md`, `feature_list.json`, and `session-handoff.md` with blockers and the next action.
-Inspect the final diff and Git status. Leave a clean restart path. Commit only when authorized by the task.
+Inspect the final diff and Git status. Commit completed agent-owned changes and leave a clean restart path.
