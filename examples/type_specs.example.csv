@@ -1,7 +1,0 @@
-item_group,attribute_key,attribute_label,value_kind,unit,required_value,choices
-001001 | پیچ‌ها,thread_size,قطر رزوه,Choice,,1,"M3
-M4
-M5
-M6"
-001001 | پیچ‌ها,length,طول,Decimal,mm,1,
-001001 | پیچ‌ها,head_style,فرم سر پیچ,Text,,0,

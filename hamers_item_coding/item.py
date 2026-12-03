@@ -4,7 +4,6 @@ from frappe import _
 from hamers_item_coding.approved_prefixes import (
     HISTORICAL_SERIALS,
     MOVED_PREFIXES,
-    RESERVED_FAMILIES,
     RETIRED_PREFIXES,
 )
 from hamers_item_coding.catalog import validate_group
@@ -183,6 +182,5 @@ def is_reserved_code(code):
     return (
         prefix in HISTORICAL_SERIALS
         or prefix in RETIRED_PREFIXES
-        or prefix[:3] in RESERVED_FAMILIES
         or bool(frappe.db.exists(TYPE_DOCTYPE, prefix))
     )
