@@ -8,8 +8,8 @@ from frappe.core.doctype.data_import.importer import INSERT, Importer
 from frappe.tests.classes import IntegrationTestCase
 from frappe.utils.nestedset import get_root_of
 
-from hamers_item_coding.approved_prefixes import HISTORICAL_SERIALS
-from hamers_item_coding.catalog import import_existing_catalog
+from hamers_item_coding.approved_prefixes import APPROVED_GROUPS, FAMILY_TITLES, HISTORICAL_SERIALS, MOVED_PREFIXES
+from hamers_item_coding.catalog import import_existing_catalog, validate_group
 from hamers_item_coding.search import find_items
 from hamers_item_coding.series import lock_series
 from hamers_item_coding.setup import LEGACY_CODE_FIELD, TYPE_FIELD, VALUES_FIELD
@@ -22,15 +22,19 @@ class TestItemCoding(IntegrationTestCase):
         self.uom = frappe.db.get_value("UOM", {"enabled": 1}, "name")
         root = get_root_of("Item Group")
         self.assertTrue(root and self.uom, "Load ERPNext Item Groups and UOMs on the test site.")
-        family = "039 | HPI test family"
+        family = "999 | HPI test family"
         if not frappe.db.exists("Item Group", family):
             self.make_group(family, root, is_group=1)
         self.prefix = next(
-            code for number in range(1, 1000) if not frappe.db.exists(TYPE_DOCTYPE, code := f"039{number:03}")
+            code for number in range(1, 1000) if not frappe.db.exists(TYPE_DOCTYPE, code := f"999{number:03}")
         )
-        prefix_entry = patch.dict(HISTORICAL_SERIALS, {self.prefix: 0})
-        prefix_entry.start()
-        self.addCleanup(prefix_entry.stop)
+        for catalog_patch in (
+            patch.dict(FAMILY_TITLES, {"999": "HPI test family"}),
+            patch.dict(APPROVED_GROUPS, {self.prefix: ("HPI test group", 0)}),
+            patch.dict(HISTORICAL_SERIALS, {self.prefix: 0}),
+        ):
+            catalog_patch.start()
+            self.addCleanup(catalog_patch.stop)
         self.group = self.make_group(f"{self.prefix} | HPI test group", family).name
 
     def make_group(self, name, parent, is_group=0):
@@ -198,11 +202,44 @@ class TestItemCoding(IntegrationTestCase):
         self.assertEqual(self.make_item().name, self.prefix + "0043")
 
     def test_only_approved_prefixes_are_accepted(self):
-        self.assertEqual(get_prefix("040", "001"), "040001")
-        self.assertEqual(get_prefix("040", "002"), "040002")
-        for family, subfamily in (("026", "001"), ("016", "004"), ("019", "002")):
+        for prefix in ("006001", "016004", "019002", "026001", "027001", "028001", "037004"):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(get_prefix(prefix[:3], prefix[3:]), prefix)
+        for family, subfamily in (("040", "001"), ("039", "001"), ("025", "004"), ("037", "005")):
             with self.subTest(family=family, subfamily=subfamily), self.assertRaises(frappe.ValidationError):
                 get_prefix(family, subfamily)
+
+    def test_reused_prefix_rejects_old_group_and_parent_names(self):
+        root = get_root_of("Item Group")
+        family = self.make_group("999 | Former HPI test family", root, is_group=1)
+        old_group = self.make_group(f"{self.prefix} | Former HPI test group", family.name)
+        with self.assertRaises(frappe.ValidationError):
+            validate_group(old_group.name, self.prefix)
+        with patch.dict(APPROVED_GROUPS, {self.prefix: ("Former HPI test group", 0)}):
+            with self.assertRaises(frappe.ValidationError):
+                validate_group(old_group.name, self.prefix)
+        validate_group(self.group, self.prefix)
+
+    def test_reassigned_item_group_cannot_replace_a_reconciled_type(self):
+        coding_type = self.make_type()
+        self.make_item()
+        family = frappe.db.get_value("Item Group", self.group, "parent_item_group")
+        replacement = self.make_group(f"{self.prefix} | Replacement HPI group", family)
+        coding_type.reload()
+        coding_type.item_group = replacement.name
+        with patch.dict(APPROVED_GROUPS, {self.prefix: ("Replacement HPI group", 0)}):
+            with self.assertRaises(frappe.ValidationError):
+                coding_type.save()
+
+    def test_moved_prefix_with_zero_floor_requires_reconciliation(self):
+        coding_type = self.make_type()
+        with patch("hamers_item_coding.item.MOVED_PREFIXES", MOVED_PREFIXES | {self.prefix}):
+            with self.assertRaises(frappe.ValidationError):
+                self.make_item()
+            self.assertEqual(lock_series(self.prefix), 0)
+            coding_type.migration_status = "Complete"
+            coding_type.save()
+            self.assertEqual(self.make_item().name, self.prefix + "0001")
 
     def test_reconciliation_applies_the_approved_floor_and_closes_migration(self):
         with patch.dict(HISTORICAL_SERIALS, {self.prefix: 125}):

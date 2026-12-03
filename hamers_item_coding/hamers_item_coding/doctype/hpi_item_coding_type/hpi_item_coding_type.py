@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from hamers_item_coding.approved_prefixes import HISTORICAL_SERIALS
-from hamers_item_coding.catalog import validate_group
+from hamers_item_coding.catalog import has_coding_history, validate_group
 from hamers_item_coding.series import initialize_series, reconcile_series
 from hamers_item_coding.setup import TYPE_FIELD
 from hamers_item_coding.specifications import (
@@ -20,6 +20,9 @@ class HPIItemCodingType(Document):
     def validate(self):
         if self.name != get_prefix(self.family_code, self.subfamily_code):
             frappe.throw(_("A coding type's family and subfamily codes cannot be changed."))
+        previous = self.get_doc_before_save()
+        if previous and previous.item_group != self.item_group and has_coding_history(previous):
+            frappe.throw(_("An Item Group linked to an issued or reconciled prefix requires a formal migration."))
         validate_group(self.item_group, self.name)
         validate_definitions(self)
         self.validate_definition_changes()
