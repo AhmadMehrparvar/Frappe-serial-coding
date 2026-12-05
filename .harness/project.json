@@ -1,0 +1,9 @@
+{
+  "app_name": "hamers_item_coding",
+  "app_title": "Hamers Item Coding",
+  "manager": "bench",
+  "site_name": "hamers.localhost",
+  "framework_version": "16.61.0",
+  "erpnext_version": "16.61.0",
+  "test_module": "hamers_item_coding.test_item_coding"
+}

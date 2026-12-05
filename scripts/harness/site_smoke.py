@@ -3,11 +3,12 @@
 import importlib
 import json
 import sys
+from importlib.metadata import version
 from pathlib import Path
 
 import frappe
 
-site, app = sys.argv[1:3]
+site, app, framework_version, erpnext_version = sys.argv[1:5]
 try:
 	frappe.init(site=site)
 	frappe.connect()
@@ -24,13 +25,20 @@ try:
 		raise RuntimeError("Frappe cannot resolve the app's hooks")
 	if not frappe.db.exists("Module Def", {"app_name": app}):
 		raise RuntimeError("No installed module metadata for app")
-	if int(frappe.__version__.split(".")[0]) != 16:
-		raise RuntimeError("This harness has been validated only on Frappe 16")
-	print(
-		json.dumps(
-			{"site": site, "app": app, "frappe": frappe.__version__, "app_version": package.__version__}
-		)
-	)
+	if framework_version and frappe.__version__ != framework_version:
+		raise RuntimeError(f"Expected Frappe {framework_version}, got {frappe.__version__}")
+	if not framework_version and frappe.__version__.split(".")[0] != "16":
+		raise RuntimeError("The generic harness requires Frappe 16")
+	versions = {"site": site, "app": app, "frappe": frappe.__version__, "app_version": version(app)}
+	if erpnext_version:
+		if "erpnext" not in frappe.get_installed_apps():
+			raise RuntimeError("ERPNext is not installed on requested site")
+		erpnext = importlib.import_module("erpnext")
+		versions["erpnext"] = erpnext.__version__
+		if versions["erpnext"] != erpnext_version:
+			raise RuntimeError(f"Expected ERPNext {erpnext_version}, got {versions['erpnext']}")
+	print(json.dumps(versions))
+
 finally:
 	if getattr(frappe.local, "db", None):
 		frappe.db.rollback()

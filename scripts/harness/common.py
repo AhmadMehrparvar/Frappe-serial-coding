@@ -41,7 +41,12 @@ def project(root=ROOT):
 	config = load(root / ".harness/project.json")
 	local = root / ".harness/local.json"
 	if local.exists():
-		config.update(load(local))
+		overrides = load(local)
+		if "framework_version" in config:
+			runtime_fields = {"manager", "bench_path", "bench_name", "site_name"}
+			if set(overrides) - runtime_fields:
+				raise ValueError("Local configuration may only select a Bench and site")
+		config.update(overrides)
 	return config
 
 

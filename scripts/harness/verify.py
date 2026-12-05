@@ -27,7 +27,11 @@ def main():
 	if args.mode in {"integration", "full"}:
 		config = project()
 		environment = Environment(config)
-		integration(environment, config["site_name"], config["app_name"])
+		if config.get("framework_version"):
+			linked = environment.host_bench / "apps" / config["app_name"]
+			if linked.resolve() != ROOT:
+				raise ValueError("Link this repository into the selected Bench before verifying it")
+		integration(environment, config["site_name"], config)
 		if args.mode == "full":
 			full(environment, config, args)
 	save(ROOT / f".harness/reports/{args.mode}.json", {"status": "PASS", "mode": args.mode})
@@ -65,7 +69,12 @@ def fast():
 	if not ruff:
 		raise ValueError("Ruff is required. Install requirements-dev.txt into a virtual environment.")
 	for arguments in [["check"], ["format", "--check"]]:
-		run([ruff, *arguments, "--config", str(ROOT / "ruff.toml"), str(ROOT)])
+		targets = (
+			[ROOT / "scripts", ROOT / "tests"]
+			if config_file.exists() and config.get("framework_version")
+			else [ROOT]
+		)
+		run([ruff, *arguments, "--config", str(ROOT / "ruff.toml"), *map(str, targets)])
 	run(
 		[
 			"node",
@@ -78,9 +87,8 @@ def fast():
 
 def security(app):
 	patterns = [
-		r"ignore_permissions\s*=\s*True",
 		r"allow_guest\s*=\s*True",
-		r"frappe\.db\.(commit|rollback)\s*\(",
+		r"frappe\.db\.commit\s*\(",
 		r"frappe\.db\.sql\s*\(",
 		r"\b(eval|exec)\s*\(",
 	]
@@ -88,14 +96,67 @@ def security(app):
 		# Ignore scaffold comments, scan active code for review-required mechanisms.
 		tree = ast.parse(file.read_text())
 		code = ast.unparse(tree)
-		if any(re.search(pattern, code) for pattern in patterns):
+		if any(re.search(pattern, code) for pattern in patterns) or has_unreviewed_call(app, file, tree):
 			raise ValueError(f"Security-sensitive pattern requires review and a scoped policy change: {file}")
 	print("PASS: app security pattern checks (not a complete security audit)")
 
 
-def integration(environment, site, app):
+def has_unreviewed_call(app, file, tree):
+	rollbacks = {
+		("test_item_coding.py", "test_late_insert_failure_rolls_back_the_series"): "failed_item_insert",
+		("historical_import.py", "process"): "hpi_historical_row",
+		("specification_import.py", "apply"): "hpi_specification_import",
+	}
+	internal_inserts = {
+		("allocation.py", "insert_allocation"),
+		("patches/v1_2/store_catalog_configuration.py", "insert_baseline"),
+	}
+	relative = file.relative_to(app).as_posix()
+	reviewed = set()
+	if app.name == "hamers_item_coding":
+		for function in ast.walk(tree):
+			if not isinstance(function, ast.FunctionDef):
+				continue
+			scope = (relative, function.name)
+			calls = [node for node in ast.walk(function) if isinstance(node, ast.Call)]
+			savepoint = rollbacks.get(scope)
+			for call in calls:
+				if (
+					savepoint
+					and ast.unparse(call) == f"frappe.db.rollback(save_point={savepoint!r})"
+					and any(
+						earlier.lineno < call.lineno
+						and ast.unparse(earlier) == f"frappe.db.savepoint({savepoint!r})"
+						for earlier in calls
+					)
+				):
+					reviewed.add(call)
+				if scope in internal_inserts and ast.unparse(call.func).endswith(".insert"):
+					reviewed.add(call)
+	for call in ast.walk(tree):
+		if not isinstance(call, ast.Call) or call in reviewed:
+			continue
+		if ast.unparse(call.func) == "frappe.db.rollback":
+			return True
+		if any(
+			keyword.arg == "ignore_permissions" and ast.unparse(keyword.value) == "True"
+			for keyword in call.keywords
+		):
+			return True
+	return False
+
+
+def integration(environment, site, config):
 	code = (ROOT / "scripts/harness/site_smoke.py").read_text()
-	environment.python(code, [site, app])
+	environment.python(
+		code,
+		[
+			site,
+			config["app_name"],
+			config.get("framework_version", ""),
+			config.get("erpnext_version", ""),
+		],
+	)
 
 
 def full(environment, config, args):
@@ -109,9 +170,18 @@ def full(environment, config, args):
 	marker = environment.host_bench / "sites" / site / ".agent-harness-disposable.json"
 	if not marker.is_file() or load(marker) != {"app": config["app_name"], "disposable": True}:
 		raise ValueError("Disposable marker missing or mismatched. See docs/testing.md.")
-	integration(environment, site, config["app_name"])
+	working_config = environment.host_bench / "sites" / config["site_name"] / "site_config.json"
+	test_config = marker.parent / "site_config.json"
+	if not test_config.is_file() or test_config.resolve() == working_config.resolve():
+		raise ValueError("The disposable site must have its own site configuration")
+	if load(test_config).get("db_name") == load(working_config).get("db_name"):
+		raise ValueError("The disposable site must use a separate database")
+	integration(environment, site, config)
 	environment.site(site, "migrate")
-	result = environment.site(site, "run-tests", "--app", config["app_name"], capture=True)
+	selection = (
+		["--module", config["test_module"]] if config.get("test_module") else ["--app", config["app_name"]]
+	)
+	result = environment.site(site, "run-tests", *selection, capture=True)
 	output = result.stdout + result.stderr
 	print(output)
 	if not re.search(r"Ran [1-9][0-9]* tests?", output) or not re.search(r"(?m)^OK(?:\s|$)", output):

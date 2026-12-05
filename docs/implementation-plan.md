@@ -42,3 +42,7 @@ Manager mounts differ. Discover and validate them before executing. Do not assum
 Backup and installation use native commands. Full mode never migrates the configured working site.
 A failed bootstrap keeps the scaffold and explains the completed stage. Retry without overwriting changed files.
 No reset, uninstall, database deletion, publishing or pushes are part of bootstrap.
+
+## Hamers Item Coding integration
+
+See [Hamers development](hamers-development.md) for the phase two workflow and exact runtime pins. The plan above records the reusable foundation.

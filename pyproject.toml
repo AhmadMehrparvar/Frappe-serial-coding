@@ -1,0 +1,13 @@
+[build-system]
+requires = ["flit_core >=3.11,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "hamers_item_coding"
+description = "Ten-digit item coding and technical specifications for ERPNext"
+version = "1.1.0"
+requires-python = ">=3.14,<3.15"
+
+[tool.bench.frappe-dependencies]
+frappe = ">=16.61.0,<17.0.0"
+erpnext = ">=16.61.0,<17.0.0"

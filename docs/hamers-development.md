@@ -1,0 +1,57 @@
+# Develop Hamers Item Coding
+
+Use the tracked app and the existing Bench discovery, skill verification, and session state.
+Read the [operator guide](operator-guide.fa.md) for phase one behavior.
+Phase two combines the source and harness and verifies the development workflow.
+
+## Bench and site
+
+1. Select an existing Bench with Frappe and ERPNext at `v16.61.0`.
+2. From Bench, link this checkout using `bench get-app --soft-link /absolute/path/to/Frappe-serial-coding --skip-assets`.
+3. On a disposable site, install ERPNext first. Install `hamers_item_coding` next and complete standard ERPNext setup to load Item Groups and UOMs.
+4. Set `FRAPPE_BENCH` to the native Bench path. If your working site differs from `hamers.localhost`, set `site_name` in the ignored `.harness/local.json`. The FM adapter accepts `manager`, `bench_name`, and `site_name` there.
+
+If Bench already links another app checkout with the same package name, use a separate Bench for this checkout.
+Use the app's normal Bench build and migration commands when needed.
+The generic bootstrap and overlay remain available for independent apps.
+
+## Read-only and disposable-site checks
+
+```bash
+./scripts/verify.sh integration
+# From Bench, on the separate disposable site:
+bench --site test_hamers_integration set-config -p allow_tests True
+printf '%s\n' '{"app":"hamers_item_coding","disposable":true}' \
+  > sites/test_hamers_integration/.agent-harness-disposable.json
+# From this repository:
+./scripts/verify.sh full --test-site test_hamers_integration --allow-test-site-mutations
+```
+
+Integration checks the linked app, installed module metadata, and exact framework versions without modifying the site.
+Full checks the marker and database separation before migration and runs the app's integration module.
+Host checks validate the Harness and the imported source structure.
+
+## Catalog and transaction rules
+
+Use the [approved Google Sheet](https://docs.google.com/spreadsheets/d/1RY4jyjiP1445aa7v7fSPUeHFEpEZqw-rnDo9krVpnmA/edit) for catalog decisions. Check it again before changing catalog data.
+Use ERPNext records for routine changes. Preserve existing Item identifiers, permissions, and per-prefix counters.
+Use the tagged [Frappe database](https://github.com/frappe/frappe/blob/v16.61.0/frappe/database/database.py), [Data Import](https://github.com/frappe/frappe/blob/v16.61.0/frappe/core/doctype/data_import/importer.py), and [ERPNext Item](https://github.com/frappe/erpnext/tree/v16.61.0/erpnext/stock/doctype/item) source.
+
+The static guard rejects application commits and full rollbacks. It permits the named rollback in the failed-insert test.
+Two existing app import workflows may roll back to their own named savepoints to reject failed work within the transaction.
+The allocation writer and catalog seed patch may insert their internal records with explicit permission bypass.
+Each exception is scoped to its exact file and function.
+
+The source app and its Git history come from `832ba87787bd21b6d24348418eb5f529a919249f`.
+The original skill pins and third-party notices stay in the repository. No vendor trees were added.
+
+## Integration evidence
+
+- `./init.sh` and fast checks passed. The structural validator scored 100/100.
+- `python3 -B -m unittest discover -s tests -v` passed 13 host tests.
+- `./scripts/verify.sh integration` passed using the linked combined repository.
+- `./scripts/verify.sh full --test-site test_hamers_integration --allow-test-site-mutations` migrated a separate MariaDB site and passed 28 app tests.
+- Both runtime checks reported Frappe 16.61.0, ERPNext 16.61.0, and Hamers Item Coding 1.1.0.
+
+The phase one performance comparison used synthetic records and in-process timing. HTTP and production-size performance were outside this integration run.
+The FM and Studio workflows remain available for other tasks. This run used native Bench.

@@ -18,3 +18,4 @@ common_site_config.json
 *.sqlite
 *.sqlite3
 .DS_Store
+dist/

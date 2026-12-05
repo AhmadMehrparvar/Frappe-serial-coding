@@ -5,6 +5,7 @@ import contextlib
 import io
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -17,7 +18,7 @@ from bootstrap import validate
 from common import load, save
 from skills import check as check_skills
 from state import check as check_state
-from verify import full
+from verify import full, security
 
 CONFIG = {
 	"app_name": "sample_tools",
@@ -127,6 +128,19 @@ class HarnessTests(unittest.TestCase):
 			full(environment, CONFIG, args)
 		environment.site.assert_not_called()
 
+	def test_full_rejects_marker_with_working_database(self):
+		bench = Path(self.temporary.name)
+		working = bench / "sites" / CONFIG["site_name"]
+		disposable = bench / "sites/test_disposable"
+		save(working / "site_config.json", {"db_name": "same_database"})
+		save(disposable / "site_config.json", {"db_name": "same_database"})
+		save(disposable / ".agent-harness-disposable.json", {"app": CONFIG["app_name"], "disposable": True})
+		environment = Mock(host_bench=bench)
+		args = argparse.Namespace(test_site=disposable.name, allow_test_site_mutations=True)
+		with self.assertRaisesRegex(ValueError, "separate database"):
+			full(environment, CONFIG, args)
+		environment.site.assert_not_called()
+
 	def test_invalid_arguments_are_rejected_before_environment_access(self):
 		for app in ["../escape", "frappe", "class", "bad-name"]:
 			args = argparse.Namespace(**(CONFIG | {"app_name": app}), bench_path=None)
@@ -159,6 +173,52 @@ class HarnessTests(unittest.TestCase):
 		environment.site.assert_not_called()
 		environment.execute.assert_not_called()
 		self.assertEqual(snapshot(Path(self.temporary.name)), before)
+
+	def test_static_policy_allows_only_the_reviewed_test_savepoint(self):
+		app = self.target / "hamers_item_coding"
+		app.mkdir()
+		test_file = app / "test_item_coding.py"
+		test_file.write_text(
+			"def test_late_insert_failure_rolls_back_the_series():\n"
+			"    frappe.db.savepoint('failed_item_insert')\n"
+			"    frappe.db.rollback(save_point='failed_item_insert')\n"
+		)
+		security(app)
+		with test_file.open("a") as output:
+			output.write("    frappe.db.rollback()\n")
+		with self.assertRaisesRegex(ValueError, "Security-sensitive"):
+			security(app)
+		test_file.unlink()
+		(app / "production.py").write_text("frappe.db.rollback(save_point='failed_item_insert')\n")
+		with self.assertRaisesRegex(ValueError, "Security-sensitive"):
+			security(app)
+
+	def test_site_smoke_uses_installed_metadata_without_package_version(self):
+		root = Path(__file__).resolve().parents[1]
+		smoke = root / "scripts/harness/site_smoke.py"
+		bench = Path(self.temporary.name)
+		app = CONFIG["app_name"]
+		package = types.ModuleType(app)
+		package.__file__ = str(bench / "apps" / app / app / "__init__.py")
+		hooks = types.SimpleNamespace(app_name=app, app_title=CONFIG["app_title"])
+		frappe = Mock(__version__="16.61.0")
+		frappe.get_installed_apps.return_value = [app, "erpnext"]
+		frappe.get_hooks.return_value = [app]
+		frappe.db.exists.return_value = True
+		erpnext = types.SimpleNamespace(__version__="16.61.0")
+		output = io.StringIO()
+		with (
+			patch.dict(
+				sys.modules, {"frappe": frappe, app: package, app + ".hooks": hooks, "erpnext": erpnext}
+			),
+			patch.object(sys, "argv", [str(smoke), "site", app, "16.61.0", "16.61.0"]),
+			patch("pathlib.Path.cwd", return_value=bench / "sites"),
+			patch("importlib.metadata.version", return_value="1.1.0") as metadata,
+			contextlib.redirect_stdout(output),
+		):
+			exec(compile(smoke.read_text(), str(smoke), "exec"), {})
+		metadata.assert_called_once_with(app)
+		self.assertIn('"app_version": "1.1.0"', output.getvalue())
 
 
 def snapshot(root):

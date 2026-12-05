@@ -24,3 +24,9 @@ The harness foundation was tested on Frappe 16.56.0. Studio runtime was not test
 ## Current Change
 
 Feature `feat-007` is verified. The generated `AGENTS.md` previously required task authorization before commits. Root and generated instructions now require local Conventional Commits. The app overlay already uses independent starter templates; new tests verify they do not inherit harness feature history. No tracked obsolete artifacts or additional ignore rules were needed.
+
+## 2026-12-05 integration
+
+Feature `feat-008` is verified locally. The adopted app source is `832ba87787bd21b6d24348418eb5f529a919249f`.
+Fast validation, 13 host tests, read-only integration, and 28 app tests on a marked disposable site passed.
+See [Hamers development](docs/hamers-development.md) for runtime evidence and limits.
