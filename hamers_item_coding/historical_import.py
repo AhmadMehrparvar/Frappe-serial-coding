@@ -9,11 +9,13 @@ from frappe.utils import cint
 
 from hamers_item_coding.allocation import DOCTYPE, insert_allocation
 from hamers_item_coding.catalog import validate_approved_group
+from hamers_item_coding.import_staging import save_result
 from hamers_item_coding.series import CODE, code_taken, get_locked_current, series_key
 from hamers_item_coding.setup import TYPE_FIELD, VALUES_FIELD
-from hamers_item_coding.specifications import TYPE_DOCTYPE, get_specifications, prepare_values
+from hamers_item_coding.specifications import TYPE_DOCTYPE, active_specifications, prepare_values
 
 BATCH = "HPI Historical Import"
+ROW = "HPI Historical Import Row"
 FIELDS = ("code", "item_group", "source_reference", "item_name", "stock_uom", "specifications")
 
 
@@ -26,7 +28,16 @@ def load_batch(name, lock=False):
     frappe.has_permission("Item", "import", throw=True)
     batch = frappe.get_doc(BATCH, name, for_update=lock)
     batch.check_permission("write")
-    records = frappe.parse_json(batch.records)
+    staged = frappe.get_list(
+        ROW, filters={"batch": name}, fields=["name as staging_row", *FIELDS],
+        order_by="creation asc, name asc", limit=101,
+    )
+    if staged and (batch.records or "").strip():
+        frappe.throw(_("Use either imported staging rows or legacy JSON for this batch."))
+    if lock:
+        for record in staged:
+            frappe.get_doc(ROW, record.staging_row, for_update=True).check_permission("write")
+    records = staged or frappe.parse_json(batch.records or "[]")
     if not isinstance(records, list) or not records or len(records) > 100:
         frappe.throw(_("Provide between 1 and 100 historical records per batch."))
     return batch, records
@@ -43,7 +54,10 @@ def parse_row(raw):
         row[field] = value.strip()
     if not CODE.fullmatch(row["code"]) or row["code"][6:] == "0000":
         frappe.throw(_("Enter a ten-digit code with a nonzero suffix."))
-    row["specifications"] = row["specifications"] or []
+    try:
+        row["specifications"] = frappe.parse_json(row["specifications"]) or []
+    except (TypeError, ValueError):
+        frappe.throw(_("Specifications must contain valid JSON."))
     if not isinstance(row["specifications"], list) or any(
         not isinstance(value, dict) for value in row["specifications"]
     ):
@@ -84,7 +98,7 @@ def inspect_row(row, lock=False):
         frappe.throw(_("This code has already been used or reserved."))
     if not frappe.db.exists("UOM", row["stock_uom"]):
         frappe.throw(_("Select an existing stock unit."))
-    prepare_values(row["specifications"], get_specifications(coding_type), allow_missing=True)
+    prepare_values(row["specifications"], active_specifications(coding_type), allow_missing=True)
     if int(code[6:]) <= max(current, coding_type.historical_floor) and not source:
         return "Needs evidence", source_id, payload_hash
     return "Ready", source_id, payload_hash
@@ -122,6 +136,12 @@ def apply(batch, revision):
     if revision != digest(records):
         frappe.throw(_("The batch changed. Preview it again."))
     results = process(records, apply_rows=True)
+    for raw, result in zip(records, results, strict=True):
+        if isinstance(raw, dict) and (name := raw.get("staging_row")) and not (doc.records or "").strip():
+            status = result["status"]
+            if status in ("Imported", "Already imported"):
+                status = "Applied"
+            save_result(ROW, name, status, result.get("message") or result.get("code"))
     frappe.db.set_value(BATCH, doc.name, "results", frappe.as_json(results))
     return {"rows": results}
 

@@ -10,7 +10,7 @@ from hamers_item_coding.setup import TYPE_FIELD, VALUES_FIELD
 from hamers_item_coding.specifications import (
     TYPE_DOCTYPE,
     canonical_value,
-    get_specifications,
+    active_specifications,
     validate_value,
 )
 
@@ -50,7 +50,7 @@ def find_items(
         frappe.has_permission(target, ptype="create", throw=True)
     type_doc = frappe.get_doc(TYPE_DOCTYPE, coding_type)
     type_doc.check_permission("read")
-    definitions = {row["attribute_key"]: row for row in get_specifications(type_doc)}
+    definitions = {row["attribute_key"]: row for row in active_specifications(type_doc)}
 
     terms = frappe.parse_json(specs)
     if not isinstance(terms, list) or len(terms) > len(definitions):

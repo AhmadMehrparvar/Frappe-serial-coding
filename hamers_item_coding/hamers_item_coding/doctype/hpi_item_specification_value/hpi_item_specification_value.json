@@ -12,7 +12,8 @@
     "value_kind",
     "choices",
     "search_value",
-    "choose_value"
+    "choose_value",
+    "retired"
   ],
   "fields": [
     {
@@ -79,6 +80,13 @@
       "label": "Choose Value",
       "fieldtype": "Button",
       "depends_on": "eval:doc.value_kind=='Choice'"
+    },
+    {
+      "fieldname": "retired",
+      "label": "Retired",
+      "fieldtype": "Check",
+      "default": "0",
+      "read_only": 1
     }
   ],
   "istable": 1,

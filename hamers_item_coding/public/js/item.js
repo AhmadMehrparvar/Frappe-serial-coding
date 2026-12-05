@@ -49,7 +49,7 @@
 		frm._hpiSpecifications = { doc, type };
 		frm.clear_table(valuesField);
 
-		for (const definition of codingType.specifications || []) {
+		for (const definition of (codingType.specifications || []).filter(row => !Number(row.retired))) {
 			frm.add_child(valuesField, {
 				attribute_key: definition.attribute_key,
 				attribute_label: definition.attribute_label,

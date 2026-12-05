@@ -28,7 +28,7 @@ def apply(coding_type, definitions, revision, factors=None):
     return migrate(coding_type, definitions, factors, revision)
 
 
-def migrate(coding_type, definitions, factors, revision=None):
+def migrate(coding_type, definitions, factors, revision=None, *, allow_retirement=False):
     frappe.only_for("System Manager")
     template = frappe.get_doc(TYPE_DOCTYPE, coding_type, for_update=bool(revision))
     template.check_permission("write")
@@ -36,6 +36,9 @@ def migrate(coding_type, definitions, factors, revision=None):
     definitions = frappe.parse_json(definitions)
     if not isinstance(definitions, list) or any(not isinstance(row, dict) for row in definitions):
         frappe.throw(_("Provide a list of specification definitions."))
+    if not allow_retirement:
+        for row in definitions:
+            row["retired"] = original.get(str(row.get("attribute_key")), {}).get("retired", 0)
     template.set("specifications", [
         {**original.get(str(row.get("attribute_key")), {}), **{key: row.get(key) for key in SPEC_FIELDS}, "idx": idx}
         for idx, row in enumerate(definitions, 1)
@@ -133,7 +136,9 @@ def plan_rows(item, definitions, factors):
             if "." in value:
                 value = value.rstrip("0").rstrip(".")
         incoming.append({"attribute_key": key, "attribute_value": value})
-    return prepare_values(incoming, definitions, allow_missing=True)
+    existing_keys = {row["attribute_key"] for row in incoming}
+    applicable = [row for row in definitions if not row["retired"] or row["attribute_key"] in existing_keys]
+    return prepare_values(incoming, applicable, allow_missing=True)
 
 
 def update_item_rows(item, rows, signature):

@@ -21,7 +21,7 @@
       "label": "Records",
       "fieldtype": "Code",
       "options": "JSON",
-      "reqd": 1
+      "description": "Optional legacy JSON input. Use either JSON or imported Historical Import Rows."
     },
     {
       "fieldname": "results",
