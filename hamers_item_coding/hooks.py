@@ -12,6 +12,7 @@ doctype_js = {
     "Item": "public/js/item.js",
     "HPI Item Coding Type": "public/js/specification_migration.js",
     "HPI Historical Import": "public/js/historical_import.js",
+    "HPI Specification Import": "public/js/specification_import.js",
 }
 app_include_js = ["/assets/hamers_item_coding/js/technical_search.js"]
 extend_doctype_class = {"Item": ["hamers_item_coding.item.CodedItem"]}

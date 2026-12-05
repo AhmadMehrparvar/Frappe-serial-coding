@@ -1,0 +1,79 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Specification Import",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "autoname": "hash",
+  "allow_import": 1,
+  "field_order": [
+    "coding_type",
+    "operation",
+    "attribute_key",
+    "changes",
+    "conversion_factor",
+    "status",
+    "result"
+  ],
+  "fields": [
+    {
+      "fieldname": "coding_type",
+      "label": "Coding Type",
+      "fieldtype": "Link",
+      "options": "HPI Item Coding Type",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "operation",
+      "label": "Operation",
+      "fieldtype": "Select",
+      "options": "Add\nChange\nRetire",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "attribute_key",
+      "label": "Attribute Key",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "changes",
+      "label": "Changes",
+      "fieldtype": "Code",
+      "options": "JSON"
+    },
+    {
+      "fieldname": "conversion_factor",
+      "label": "Conversion Factor",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Pending\nApplied\nRejected\nNeeds evidence",
+      "default": "Pending",
+      "read_only": 1,
+      "in_list_view": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "result",
+      "label": "Result",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "no_copy": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "import": 1
+    }
+  ]
+}

@@ -113,6 +113,15 @@ class HPIItemCodingType(Document):
 
     def validate_definition_changes(self):
         previous = self.get_doc_before_save()
+        if not self.flags.hpi_specification_migration:
+            retired = {row.attribute_key for row in self.specifications if row.retired}
+            before = {row.attribute_key for row in previous.specifications if row.retired} if previous else set()
+            if retired != before:
+                frappe.throw(_("Retire specifications through the specification import workflow."))
+        if previous and frappe.flags.in_import:
+            existing_keys = {row.attribute_key for row in previous.specifications}
+            if existing_keys - {row.attribute_key for row in self.specifications}:
+                frappe.throw(_("Use specification staging for sparse changes to existing definitions."))
         if self.flags.hpi_specification_migration or not previous or not frappe.db.exists("Item", {TYPE_FIELD: self.name}):
             return
         current = {row["attribute_key"]: row for row in get_specifications(self)}

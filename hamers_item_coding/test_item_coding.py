@@ -480,3 +480,56 @@ class TestItemCoding(IntegrationTestCase):
         self.assertFalse(frappe.db.exists(DOCTYPE, row["code"]))
         self.assertEqual(lock_series(self.prefix), 1)
         self.assertEqual(apply(batch.name, revision)["rows"][0]["status"], "Imported")
+
+    def test_native_historical_staging_persists_outcomes_and_retries_only_rejected(self):
+        from hamers_item_coding.historical_import import BATCH, ROW, apply, preview
+
+        self.make_type()
+        batch = frappe.get_doc(doctype=BATCH, title="Native staging test").insert()
+        fields = {
+            "batch": batch.name, "item_group": self.group, "item_name": "Imported from a staging template",
+            "stock_uom": self.uom, "source_reference": self.prefix + "/desk/one", "code": self.prefix + "0002",
+        }
+        with TemporaryDirectory() as working_dir:
+            directory = Path(working_dir)
+            first = self.import_record(directory, ROW, fields)
+            second = self.import_record(directory, ROW, {
+                **fields, "code": self.prefix + "0003",
+                "source_reference": self.prefix + "/desk/two", "specifications": '{"invalid": true}',
+            })
+        result = preview(batch.name)
+        self.assertEqual([row["status"] for row in result["rows"]], ["Ready", "Rejected"])
+        apply(batch.name, result["revision"])
+        self.assertEqual(first.reload().status, "Applied")
+        self.assertEqual(second.reload().status, "Rejected")
+        second.specifications = "[]"
+        second.save()
+        self.assertEqual(second.status, "Pending")
+        result = apply(batch.name, preview(batch.name)["revision"])
+        self.assertEqual([row["status"] for row in result["rows"]], ["Already imported", "Imported"])
+        self.assertEqual(second.reload().status, "Applied")
+
+    def test_native_specification_staging_preserves_untargeted_rows_and_retired_values(self):
+        from hamers_item_coding.specification_import import DOCTYPE, apply, preview
+
+        self.make_type()
+        item = self.make_item("25")
+        row_name = item.get(VALUES_FIELD)[0].name
+        with TemporaryDirectory() as working_dir:
+            directory = Path(working_dir)
+            change = self.import_record(directory, DOCTYPE, {
+                "coding_type": self.prefix, "operation": "Add", "attribute_key": "finish",
+                "changes": '{"attribute_label": "Finish", "value_kind": "Text"}',
+            })
+            retire = self.import_record(directory, DOCTYPE, {
+                "coding_type": self.prefix, "operation": "Retire", "attribute_key": "size",
+            })
+        self.assertEqual(apply(change.name, preview(change.name)["revision"])["status"], "Applied")
+        self.assertEqual([row.attribute_key for row in item.reload().get(VALUES_FIELD)], ["size", "finish"])
+        self.assertEqual(apply(retire.name, preview(retire.name)["revision"])["status"], "Applied")
+        archived, active = item.reload().get(VALUES_FIELD)
+        self.assertEqual((archived.name, archived.attribute_value, archived.retired), (row_name, "25", 1))
+        self.assertEqual(active.attribute_key, "finish")
+        self.assertEqual(apply(retire.name, "replay")["status"], "Applied")
+        new_item = self.make_item(**{VALUES_FIELD: [{"attribute_key": "finish", "attribute_value": "Matte"}]})
+        self.assertEqual([row.attribute_key for row in new_item.get(VALUES_FIELD)], ["finish"])

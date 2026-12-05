@@ -7,7 +7,7 @@ from hamers_item_coding.series import CODE, allocate_code, reserve_catalog_code
 from hamers_item_coding.setup import LEGACY_CODE_FIELD, SIGNATURE_FIELD, TYPE_FIELD, VALUES_FIELD
 from hamers_item_coding.specifications import (
     TYPE_DOCTYPE,
-    get_specifications,
+    active_specifications,
     missing_required,
     prepare_values,
     technical_signature,
@@ -58,7 +58,7 @@ def prepare_insert(doc, method=None):
     doc.set(TYPE_FIELD, coding_type.name)
     catalog_code = get_catalog_code(doc, coding_type, historical_serial)
     values = prepare_values(
-        doc.get(VALUES_FIELD), get_specifications(coding_type), allow_missing=bool(catalog_code)
+        doc.get(VALUES_FIELD), active_specifications(coding_type), allow_missing=bool(catalog_code)
     )
     if catalog_code and any(not row["attribute_value"] for row in values):
         doc.set(SIGNATURE_FIELD, None)
@@ -139,7 +139,11 @@ def validate_item(doc, method=None):
     if doc.item_code != old.item_code or doc.item_group != old.item_group:
         frappe.throw(_("Item Code and Item Group cannot be changed on a coded Item."))
     old_rows = old.get(VALUES_FIELD)
-    values = prepare_values(doc.get(VALUES_FIELD), old_rows, allow_missing=missing_required(old_rows))
+    incoming = doc.get(VALUES_FIELD)
+    if frappe.flags.in_import and (doc.flags.updater_reference or {}).get("doctype") == "Data Import":
+        supplied = {row.attribute_key for row in incoming}
+        incoming = [*incoming, *(row for row in old_rows if row.attribute_key not in supplied)]
+    values = prepare_values(incoming, old_rows, allow_missing=missing_required(old_rows))
     for old_row, fields in zip(old_rows, values, strict=True):
         if old_row.required_value and old_row.attribute_value and not fields["attribute_value"]:
             frappe.throw(_("A required technical specification cannot be cleared."))

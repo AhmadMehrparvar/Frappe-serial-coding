@@ -1,6 +1,17 @@
 frappe.ui.form.on("HPI Historical Import", {
     refresh(frm) {
         if (frm.is_new() || frm.is_dirty() || !frappe.user.has_role("System Manager")) return;
+        if (!(frm.doc.records || "").trim()) {
+            frm.add_custom_button(__("View Staged Rows"), () => {
+                frappe.set_route("List", "HPI Historical Import Row", {batch: frm.doc.name});
+            });
+            frm.add_custom_button(__("Import Staging CSV"), () => {
+                frappe.new_doc("Data Import", {
+                    reference_doctype: "HPI Historical Import Row",
+                    import_type: "Insert New Records",
+                });
+            });
+        }
         const endpoint = "hamers_item_coding.historical_import.";
         const request = async (method, args = {}) => (await frappe.call({
             method: endpoint + method,
