@@ -11,6 +11,11 @@
     "item_group",
     "disabled",
     "migration_status",
+    "approved_parent_group",
+    "historical_floor",
+    "requires_reconciliation",
+    "ownership_conflict",
+    "ownership_evidence",
     "specifications"
   ],
   "fields": [
@@ -62,6 +67,39 @@
       "default": "Pending",
       "reqd": 1,
       "description": "Open only during initial catalog import. Complete reconciles the counter and closes legacy import."
+    },
+    {
+      "fieldname": "approved_parent_group",
+      "label": "Approved Parent Item Group",
+      "fieldtype": "Link",
+      "options": "Item Group",
+      "read_only": 1
+    },
+    {
+      "fieldname": "historical_floor",
+      "label": "Approved Historical Serial Floor",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "requires_reconciliation",
+      "label": "Requires Initial Reconciliation",
+      "fieldtype": "Check",
+      "read_only": 1
+    },
+    {
+      "fieldname": "ownership_conflict",
+      "label": "Prefix Ownership Conflict",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "depends_on": "eval:!!doc.ownership_conflict"
+    },
+    {
+      "fieldname": "ownership_evidence",
+      "label": "Ownership Reconciliation Evidence",
+      "fieldtype": "Small Text",
+      "description": "For a blocked prefix, record the approved evidence that the current leaf owns its historical codes.",
+      "depends_on": "eval:!!doc.ownership_conflict || !!doc.ownership_evidence"
     },
     {
       "fieldname": "specifications",
@@ -126,5 +164,6 @@
   "show_title_field_in_link": 1,
   "search_fields": "type_title,item_group",
   "sort_field": "type_title",
-  "sort_order": "ASC"
+  "sort_order": "ASC",
+  "track_changes": 1
 }

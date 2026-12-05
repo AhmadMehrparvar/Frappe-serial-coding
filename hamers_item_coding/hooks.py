@@ -22,3 +22,5 @@ doc_events = {
     },
     "Stock Settings": {"on_update": "hamers_item_coding.setup.sync_item_properties"},
 }
+
+after_sync = "hamers_item_coding.patches.v1_2.store_catalog_configuration.seed_prefix_baseline"

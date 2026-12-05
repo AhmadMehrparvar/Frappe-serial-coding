@@ -1,0 +1,55 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Catalog Prefix",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "autoname": "field:prefix",
+  "field_order": [
+    "prefix",
+    "expected_leaf",
+    "expected_parent",
+    "historical_floor",
+    "retired"
+  ],
+  "fields": [
+    {
+      "fieldname": "prefix",
+      "label": "Prefix",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "expected_leaf",
+      "label": "Baseline Leaf",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "expected_parent",
+      "label": "Baseline Parent",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "historical_floor",
+      "label": "Baseline Historical Serial Floor",
+      "fieldtype": "Int"
+    },
+    {
+      "fieldname": "retired",
+      "label": "Retired Prefix",
+      "fieldtype": "Check",
+      "in_list_view": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "export": 1
+    }
+  ],
+  "sort_field": "name",
+  "sort_order": "ASC"
+}

@@ -1,34 +1,77 @@
 import json
-import re
 from pathlib import Path
 
 import frappe
 from frappe import _
 from frappe.utils import cint
 
-from hamers_item_coding.approved_prefixes import APPROVED_GROUPS, FAMILY_TITLES
-from hamers_item_coding.series import CODE, lock_series
+from hamers_item_coding.series import CODE
 from hamers_item_coding.setup import TYPE_FIELD, VALUES_FIELD
 from hamers_item_coding.specifications import TYPE_DOCTYPE, get_prefix
 
-SUBFAMILY = re.compile(r"([0-9]{6})(?:\s*\|\s*(\S.*))?")
+PREFIX_DOCTYPE = "HPI Catalog Prefix"
+
+
+def get_leaf(item_group, *, for_update=False):
+    group = frappe.db.get_value(
+        "Item Group", item_group, ["name", "is_group", "parent_item_group"], as_dict=True,
+        for_update=for_update,
+    )
+    if not group or group.is_group or not group.parent_item_group:
+        frappe.throw(_("Select a leaf Item Group with a parent group."))
+    return group
 
 
 def validate_group(item_group, prefix):
-    validate_approved_group(frappe.get_doc("Item Group", item_group), prefix)
+    coding_type = frappe.get_doc(TYPE_DOCTYPE, prefix)
+    if item_group != coding_type.item_group:
+        frappe.throw(_("Select the Item Group approved for prefix {0}.").format(prefix))
+    validate_approved_group(coding_type)
 
 
-def validate_approved_group(group, prefix):
-    title, _serial = APPROVED_GROUPS[prefix]
-    family = prefix[:3]
-    expected_group = f"{prefix} | {title}"
-    expected_parent = f"{family} | {FAMILY_TITLES[family]}"
-    if group.is_group or group.name != expected_group or group.parent_item_group != expected_parent:
-        frappe.throw(
-            _("Select the approved leaf Item Group {0} under {1}.").format(
-                frappe.utils.escape_html(expected_group), frappe.utils.escape_html(expected_parent)
-            )
+def validate_approved_group(coding_type):
+    group = get_leaf(coding_type.item_group)
+    if group.parent_item_group != coding_type.approved_parent_group:
+        frappe.throw(_("The approved parent of prefix {0} has changed. Reconcile ownership first.").format(
+            coding_type.name
+        ))
+
+
+def get_prefix_baseline(prefix):
+    return frappe.db.get_value(
+        PREFIX_DOCTYPE, prefix,
+        ["expected_leaf", "expected_parent", "historical_floor", "retired"],
+        as_dict=True,
+    )
+
+
+def matches_baseline(group, baseline):
+    return (
+        group and not group.is_group and group.name == baseline.expected_leaf
+        and group.parent_item_group == baseline.expected_parent
+    )
+
+
+def find_conflicting_item(prefix, item_group):
+    item = frappe.qb.DocType("Item")
+    records = (
+        frappe.qb.from_(item)
+        .select(item.name, item.item_code, item.item_group, item[TYPE_FIELD])
+        .where(
+            item.name.like(f"{prefix}%") | item.item_code.like(f"{prefix}%") | (item[TYPE_FIELD] == prefix)
         )
+        .run(as_dict=True)
+    )
+    for record in records:
+        belongs = any(
+            code and CODE.fullmatch(code) and code.startswith(prefix)
+            for code in (record.name, record.item_code)
+        )
+        recorded_type = record.get(TYPE_FIELD)
+        if (belongs or recorded_type == prefix) and (
+            record.item_group != item_group or (recorded_type and recorded_type != prefix)
+        ):
+            return record.name
 
 
 def protect_group_structure(doc, method=None):
@@ -37,67 +80,53 @@ def protect_group_structure(doc, method=None):
         (doc.parent_item_group or "") != (previous.parent_item_group or "")
         or cint(doc.is_group) != cint(previous.is_group)
     ):
-        protect_issued_group(doc.name)
+        protect_approved_group(doc.name)
 
 
 def protect_group_rename(doc, method, old_name, new_name, merge=False):
-    protect_issued_group(old_name)
+    protect_approved_group(old_name)
     if merge:
-        protect_issued_group(new_name)
+        protect_approved_group(new_name)
 
 
-def protect_issued_group(group_name):
-    groups = [group_name]
-    groups.extend(frappe.get_all("Item Group", filters={"parent_item_group": group_name}, pluck="name"))
-    coding_types = frappe.get_all(
-        TYPE_DOCTYPE, filters={"item_group": ["in", groups]}, fields=["name", "migration_status"], order_by="name"
-    )
-    for coding_type in coding_types:
-        if has_coding_history(coding_type):
-            frappe.throw(
-                _("Item Group for issued or reconciled prefix {0} requires a formal migration.").format(
-                    coding_type.name
-                )
-            )
-
-
-def has_coding_history(coding_type):
-    return (
-        coding_type.migration_status == "Complete"
-        or (lock_series(coding_type.name) or 0) > 0
-        or bool(frappe.db.exists("Item", {TYPE_FIELD: coding_type.name}))
-    )
+def protect_approved_group(group_name):
+    if (frappe.db.exists(TYPE_DOCTYPE, {"item_group": group_name})
+        or frappe.db.exists(TYPE_DOCTYPE, {"approved_parent_group": group_name})):
+        frappe.throw(_("An approved Item Group or its parent requires a formal migration."))
 
 
 def seed_types_from_item_groups():
-    """Create types from the existing ERPNext family/subfamily tree."""
-    counts = {"created": 0, "existing": 0}
-    groups = frappe.get_all(
-        "Item Group", filters={"is_group": 0}, fields=["name", "parent_item_group", "is_group"], order_by="name"
-    )
-    for group in groups:
-        match = SUBFAMILY.fullmatch(group.name)
-        if not match:
-            continue
-        prefix = match[1]
-        if prefix not in APPROVED_GROUPS:
-            continue
-        validate_approved_group(group, prefix)
-        if frappe.db.exists(TYPE_DOCTYPE, prefix):
-            if frappe.db.get_value(TYPE_DOCTYPE, prefix, "item_group") != group.name:
-                frappe.throw(_("More than one Item Group uses prefix {0}.").format(prefix))
+    """Create missing types for the stored baseline where the exact tree already exists."""
+    counts = {"created": 0, "existing": 0, "conflicts": []}
+    for baseline in frappe.get_all(
+        PREFIX_DOCTYPE, filters={"retired": 0},
+        fields=["name", "expected_leaf", "expected_parent", "historical_floor"], order_by="name",
+    ):
+        if current := frappe.db.get_value(
+            TYPE_DOCTYPE, baseline.name, ["item_group", "ownership_conflict"], as_dict=True
+        ):
             counts["existing"] += 1
+            if current.ownership_conflict:
+                counts["conflicts"].append(baseline.name)
             continue
-        frappe.get_doc(
-            {
-                "doctype": TYPE_DOCTYPE,
-                "type_title": APPROVED_GROUPS[prefix][0],
-                "family_code": prefix[:3],
-                "subfamily_code": prefix[3:],
-                "item_group": group.name,
-            }
-        ).insert()
+        group = frappe.db.get_value(
+            "Item Group", baseline.expected_leaf, ["name", "parent_item_group", "is_group"], as_dict=True
+        )
+        if not group:
+            continue
+        if not matches_baseline(group, baseline):
+            counts["conflicts"].append(baseline.name)
+            continue
+        coding_type = frappe.get_doc({
+            "doctype": TYPE_DOCTYPE,
+            "type_title": group.name.split(" | ", 1)[1],
+            "family_code": baseline.name[:3],
+            "subfamily_code": baseline.name[3:],
+            "item_group": group.name,
+        }).insert()
         counts["created"] += 1
+        if coding_type.ownership_conflict:
+            counts["conflicts"].append(baseline.name)
     return counts
 
 

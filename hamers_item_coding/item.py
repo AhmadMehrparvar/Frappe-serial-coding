@@ -1,12 +1,7 @@
 import frappe
 from frappe import _
 
-from hamers_item_coding.approved_prefixes import (
-    HISTORICAL_SERIALS,
-    MOVED_PREFIXES,
-    RETIRED_PREFIXES,
-)
-from hamers_item_coding.catalog import validate_group
+from hamers_item_coding.catalog import PREFIX_DOCTYPE, validate_approved_group
 from hamers_item_coding.series import CODE, allocate_code, reserve_catalog_code
 from hamers_item_coding.setup import LEGACY_CODE_FIELD, SIGNATURE_FIELD, TYPE_FIELD, VALUES_FIELD
 from hamers_item_coding.specifications import (
@@ -43,9 +38,11 @@ def prepare_insert(doc, method=None):
     if not type_name:
         frappe.throw(_("Select an Item Coding Type before saving."))
     coding_type = frappe.get_doc(TYPE_DOCTYPE, type_name, for_update=True)
-    historical_serial = HISTORICAL_SERIALS.get(coding_type.name)
-    if historical_serial is None:
-        frappe.throw(_("This Item Coding Type is outside the approved coding catalog."))
+    if coding_type.ownership_conflict:
+        frappe.throw(_("Resolve the prefix ownership conflict before issuing or importing codes for {0}.").format(
+            coding_type.name
+        ))
+    historical_serial = coding_type.historical_floor
     if coding_type.disabled:
         frappe.throw(_("This Item Coding Type is disabled for new Items."))
     if doc.item_group != coding_type.item_group:
@@ -54,7 +51,7 @@ def prepare_insert(doc, method=None):
                 frappe.utils.escape_html(coding_type.item_group)
             )
         )
-    validate_group(doc.item_group, coding_type.name)
+    validate_approved_group(coding_type)
 
     # Populate the child table before Frappe assigns child document names.
     doc.set(TYPE_FIELD, coding_type.name)
@@ -78,7 +75,7 @@ def prepare_insert(doc, method=None):
     else:
         code = allocate_code(coding_type.name, minimum_current=historical_serial)
         if coding_type.migration_status != "Complete":
-            coding_type.db_set("migration_status", "Complete", update_modified=False)
+            coding_type.db_set("migration_status", "Complete")
     doc.flags.hpi_allocated_code = code
     doc.item_code = code
     # An imported name or a native variant preview code is not the final identifier.
@@ -108,7 +105,7 @@ def get_catalog_code(doc, coding_type, historical_serial):
 
     if coding_type.migration_status == "Open" or (
         coding_type.migration_status != "Complete"
-        and (historical_serial or coding_type.name in MOVED_PREFIXES)
+        and (historical_serial or coding_type.requires_reconciliation)
     ):
         frappe.throw(_("Complete catalog reconciliation before issuing new codes for prefix {0}.").format(coding_type.name))
     return None
@@ -180,7 +177,6 @@ def is_reserved_code(code):
         return False
     prefix = normalized[:6]
     return (
-        prefix in HISTORICAL_SERIALS
-        or prefix in RETIRED_PREFIXES
+        bool(frappe.db.exists(PREFIX_DOCTYPE, prefix))
         or bool(frappe.db.exists(TYPE_DOCTYPE, prefix))
     )
