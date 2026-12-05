@@ -104,6 +104,21 @@
       "verification_method": "./scripts/verify.sh fast; python3 -B -m unittest discover -s tests -v",
       "status": "verified",
       "evidence": "2026-12-02: ./scripts/verify.sh fast passed at 100/100; python3 -B -m unittest discover -s tests -v passed 10/10; ./init.sh passed after the changes. Tests verify a generated project has only its pending feat-001 foundation state, inherits local commit rules, and preserves state on retries. Root AGENTS.md is 46 lines."
+    },
+    {
+      "id": "feat-008",
+      "name": "Hamers Item Coding integration",
+      "description": "Develop and verify the accepted Hamers Item Coding source in this Harness.",
+      "acceptance_criteria": [
+        "Preserve the accepted source tree and Git ancestry.",
+        "Run host checks and real app tests on Frappe and ERPNext 16.61.0."
+      ],
+      "dependencies": [
+        "feat-007"
+      ],
+      "verification_method": "./scripts/verify.sh full --test-site test_hamers_integration --allow-test-site-mutations",
+      "status": "verified",
+      "evidence": "Fast validation 100/100, 13 host tests, read-only integration and 28 real app tests passed. See docs/hamers-development.md."
     }
   ]
 }

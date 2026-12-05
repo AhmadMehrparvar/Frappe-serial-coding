@@ -1,6 +1,7 @@
 """Discover FM mounts or use an explicit native Bench directory."""
 
 import json
+import os
 import shlex
 from pathlib import Path
 
@@ -15,7 +16,10 @@ class Environment:
 		self.transport = "bench"
 		self.container = None
 		if self.manager == "bench":
-			self.host_bench = Path(config["bench_path"]).expanduser().resolve()
+			bench_path = config.get("bench_path") or os.environ.get("FRAPPE_BENCH")
+			if not bench_path:
+				raise ValueError("Set bench_path in .harness/local.json or set FRAPPE_BENCH")
+			self.host_bench = Path(bench_path).expanduser().resolve()
 			self.bench = str(self.host_bench)
 		elif self.manager == "fm":
 			self._discover_fm()
@@ -57,7 +61,13 @@ class Environment:
 		if self.transport == "docker":
 			argv = ["docker", "exec", "-i", "--user", "frappe", self.container, "bash", "-lc", command]
 		else:
-			argv = ["bash", "-lc", command]
+			return run(
+				args,
+				cwd=cwd,
+				input=input,
+				capture_output=capture,
+				env={**os.environ, "FRAPPE_DOCKER_BUILD": "1"},
+			)
 		return run(argv, input=input, capture_output=capture)
 
 	def python(self, code, args=(), *, capture=False):

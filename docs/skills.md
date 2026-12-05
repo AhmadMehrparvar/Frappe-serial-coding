@@ -42,3 +42,11 @@ The skills CLI omitted harness-creator's upstream metadata.json. That file was r
 The lock covers each complete upstream skill tree. The original seven-skill restore passed at foundation delivery. The Studio skill was added from the inspected Frappe 16.60.2 source at commit `2df0425571ebbaed878eabc3edc5b7e7c3327ae0`; its whole-tree hash is `401932979ff6b4c20e1302eda79cdddb38070ae279cd6c87e081b0b38c4390fe`.
 
 The Studio skill is mandatory for Studio App and Studio Page work. Use `frappe-app-dev` for framework APIs and testing, `frappe-code-review` for security and correctness review, and `harness-creator` when changing harness artifacts. `ui-design` remains optional and is not vendored. Do not apply Studio guidance to ordinary Desk or Vue tasks.
+
+## Hamers Item Coding workflow
+
+Use `frappe-app-dev` and `frappe-code-review` for DocTypes, imports, permissions, and transactions.
+Use `code-style` for changes and `technical-writing` for guides.
+Use `harness-creator` when changing verification or handoff state.
+Studio, deep audit, and shipping skills are available for their own workflows.
+Keep the generic overlay and its eight skill pins together so a new scaffold can use it independently.

@@ -1,0 +1,31 @@
+app_name = "hamers_item_coding"
+app_title = "Hamers Item Coding"
+app_publisher = "Hamers Plasma"
+app_description = "Ten-digit item coding and technical specifications"
+app_email = ""
+required_apps = ["erpnext"]
+
+after_install = "hamers_item_coding.setup.sync_item_metadata"
+after_migrate = "hamers_item_coding.setup.sync_item_metadata"
+
+doctype_js = {
+    "Item": "public/js/item.js",
+    "HPI Item Coding Type": "public/js/specification_migration.js",
+    "HPI Historical Import": "public/js/historical_import.js",
+    "HPI Specification Import": "public/js/specification_import.js",
+}
+app_include_js = ["/assets/hamers_item_coding/js/technical_search.js"]
+extend_doctype_class = {"Item": ["hamers_item_coding.item.CodedItem"]}
+doc_events = {
+    "Item": {
+        "before_insert": "hamers_item_coding.item.prepare_insert",
+        "before_validate": "hamers_item_coding.item.validate_item",
+    },
+    "Item Group": {
+        "validate": "hamers_item_coding.catalog.protect_group_structure",
+        "before_rename": "hamers_item_coding.catalog.protect_group_rename",
+    },
+    "Stock Settings": {"on_update": "hamers_item_coding.setup.sync_item_properties"},
+}
+
+after_sync = "hamers_item_coding.patches.v1_2.store_catalog_configuration.seed_prefix_baseline"

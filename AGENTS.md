@@ -1,10 +1,11 @@
-# Frappe agent harness maintainer instructions
+# Hamers Item Coding development instructions
 
-This repository builds a reusable development harness. It does not contain a Frappe app.
+This repository develops the Hamers Item Coding app on Frappe and ERPNext v16.61.0.
 
 ## Startup Workflow
 
-- Read `docs/implementation-plan.md`, `progress.md`, `session-handoff.md`, and `feature_list.json`.
+- Read `docs/hamers-development.md`, `docs/implementation-plan.md`, `progress.md`, and `session-handoff.md`.
+- Check `feature_list.json` for current acceptance status.
 - Inspect Git status and recent history. Preserve existing edits, then run `./init.sh`.
 - Read the local `code-style`, `technical-writing`, and `harness-creator` skills for harness changes.
 - Read `frappe-app-dev` and `frappe-code-review` before changing framework adapters or app templates.
@@ -13,7 +14,10 @@ This repository builds a reusable development harness. It does not contain a Fra
 ## Scope: One feature at a time
 
 - Keep one feature `in_progress` and honor its dependencies.
-- Keep templates app-independent. Generate Python packages through Bench; never rename an existing package.
+- Preserve the `hamers_item_coding` package, Bench identity, and existing DocTypes and APIs.
+- The Google Sheet linked in the development guide is the authority for approved catalog data. Reopen it before catalog changes.
+- Keep groups, choices, and coding configuration in ERPNext. Preserve leading zeros, allocation history, permissions, and row locks.
+- Keep generic overlays independent of the installed app.
 - Never edit core, bypass permissions, expose credentials, or run mutation tests on a working site.
 - Bootstrap must refuse conflicting files. Never delete existing sites, databases, or apps.
 - Use Desk for internal administration, Studio for approved product experiences, and Vue only for justified exceptions.
@@ -24,7 +28,7 @@ This repository builds a reusable development harness. It does not contain a Fra
 - Create a local Conventional Commit for each completed feature, bug fix, and logical change.
 - Local commits are pre-authorized. Do not ask for commit approval.
 - Review the staged diff and run focused checks before each commit. Keep unrelated user changes out.
-- Never push, rewrite history, or use destructive Git operations.
+- Publish review branches when requested. Use the normal PR review and merge policy. Preserve Git history.
 
 ## Verification
 
@@ -34,7 +38,7 @@ This repository builds a reusable development harness. It does not contain a Fra
 - Run only checks relevant to the change. Never claim app tests from structural checks.
 - Mark a feature `verified` only with acceptance evidence. Preserve pending and blocked criteria.
 - Use `frappe-code-review` for permission, transaction, and filesystem boundaries.
-- Run audit and ship-it skills only when explicitly invoked. No remote publishing is part of harness work.
+- Run audit and ship-it skills only when explicitly invoked.
 
 ## Definition of Done
 

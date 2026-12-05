@@ -1,0 +1,11 @@
+{
+  "item_name": "پیچ نمونه M6 × 20",
+  "item_group": "001001 | پیچ‌ها",
+  "stock_uom": "Nos",
+  "custom_item_nature": "مواد اولیه",
+  "custom_hpi_coding_type": "001001",
+  "custom_hpi_specifications": [
+    {"attribute_key": "thread_size", "attribute_value": "M6"},
+    {"attribute_key": "length", "attribute_value": "20"}
+  ]
+}

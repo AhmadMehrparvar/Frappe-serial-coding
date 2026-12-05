@@ -22,3 +22,10 @@ For `feat-007`, `./scripts/verify.sh fast` passed at 100/100, host tests passed 
 ## Next Session
 
 The requested changes are complete and committed locally. No tracked temporary artifacts or unrelated edits remain. Run `./init.sh` when resuming harness development.
+
+## Hamers Item Coding integration
+
+The combined checkout targets Hamers Item Coding 1.1.0 with Frappe and ERPNext v16.61.0.
+Run `./init.sh`, then follow [Hamers development](docs/hamers-development.md) for Bench checks.
+The source app is identical to `832ba87787bd21b6d24348418eb5f529a919249f`.
+Local host and disposable-site checks passed. Review and merge through the integration PR.
