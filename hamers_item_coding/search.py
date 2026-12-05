@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.query_builder.functions import IfNull
+from pypika.functions import Cast
 from frappe.utils import flt, today
 
 from erpnext.selling.doctype.party_specific_item.party_specific_item import get_allowed_items_condition
@@ -14,7 +15,6 @@ from hamers_item_coding.specifications import (
     validate_value,
 )
 
-VALUE_DOCTYPE = "HPI Item Specification Value"
 SEARCH_LIMIT = 50
 ITEM_FILTERS = {
     "Material Request": {},
@@ -55,38 +55,20 @@ def find_items(
     terms = frappe.parse_json(specs)
     if not isinstance(terms, list) or len(terms) > len(definitions):
         frappe.throw(_("Select valid technical specifications to filter by."))
-    names = None
-    used = set()
+    filters_by_key = {}
     for term in terms:
         key = term.get("attribute_key") if isinstance(term, dict) else None
-        if not isinstance(key, str) or key not in definitions or key in used:
+        if not isinstance(key, str) or key not in definitions or key in filters_by_key:
             frappe.throw(_("Use each configured technical specification at most once."))
         definition = definitions[key]
         value = validate_value(definition, term.get("value"), allow_missing=True)
         if not value:
             frappe.throw(_("Enter a value for each selected technical specification."))
-        used.add(key)
-        value = canonical_value(definition["value_kind"], value)
-        rows = frappe.get_all(
-            VALUE_DOCTYPE,
-            filters={
-                "parenttype": "Item",
-                "parentfield": VALUES_FIELD,
-                "attribute_key": key,
-                "search_value": value,
-            },
-            fields=["parent", "search_value"],
-        )
-        matches = {row.parent for row in rows if row.search_value == value}
-        names = matches if names is None else names & matches
-        if not names:
-            return {"items": [], "has_more": False}
+        filters_by_key[key] = canonical_value(definition["value_kind"], value)
 
     filters = {TYPE_FIELD: coding_type, "disabled": 0, "has_variants": 0, **ITEM_FILTERS[target]}
     if target == "Material Request":
         filters.update(MATERIAL_REQUEST_FILTERS.get(material_request_type, {"is_stock_item": 1}))
-    if names is not None:
-        filters["name"] = ["in", sorted(names)]
     item_table = frappe.qb.DocType("Item")
     query = frappe.qb.get_query(
         "Item",
@@ -97,6 +79,23 @@ def find_items(
         ignore_permissions=False,
     )
     query = query.where(IfNull(item_table.end_of_life, "3099-12-31") > today())
+    specification = frappe.qb.DocType("HPI Item Specification Value")
+    for key, value in filters_by_key.items():
+        matches = (
+            frappe.qb.from_(specification)
+            .select(specification.parent)
+            .where(
+                (specification.parenttype == "Item")
+                & (specification.parentfield == VALUES_FIELD)
+                & (specification.attribute_key == key)
+                & (specification.search_value == value)
+            )
+        )
+        if frappe.db.db_type == "mariadb":
+            # Use the normal comparison for the index and keep exact case/accents.
+            matches = matches.where(Cast(specification.search_value, "BINARY") == Cast(value, "BINARY"))
+        query = query.where(item_table.name.isin(matches))
+
     if company:
         query = query.where(get_restriction_criterion("Item", [company]))
     if target == "Material Request" and material_request_type == "Customer Provided" and customer:

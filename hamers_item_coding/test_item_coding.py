@@ -533,3 +533,29 @@ class TestItemCoding(IntegrationTestCase):
         self.assertEqual(apply(retire.name, "replay")["status"], "Applied")
         new_item = self.make_item(**{VALUES_FIELD: [{"attribute_key": "finish", "attribute_value": "Matte"}]})
         self.assertEqual([row.attribute_key for row in new_item.get(VALUES_FIELD)], ["finish"])
+
+    def test_search_combines_filters_with_exact_text_values(self):
+        coding_type = self.make_type()
+        coding_type.append("specifications", {
+            "attribute_key": "finish", "attribute_label": "Finish", "value_kind": "Text",
+        })
+        coding_type.save()
+
+        def item(size, finish):
+            return self.make_item(is_purchase_item=1, **{VALUES_FIELD: [
+                {"attribute_key": "size", "attribute_value": size},
+                {"attribute_key": "finish", "attribute_value": finish},
+            ]})
+
+        exact = item("25", "Matte")
+        item("25", "matte")
+        item("25", "Matté")
+        item("26", "Matte")
+        result = find_items(
+            coding_type=self.prefix, target="Material Request", material_request_type="Purchase",
+            specs=frappe.as_json([
+                {"attribute_key": "size", "value": "25.00"},
+                {"attribute_key": "finish", "value": "Matte"},
+            ]),
+        )
+        self.assertEqual([row.name for row in result["items"]], [exact.name])
