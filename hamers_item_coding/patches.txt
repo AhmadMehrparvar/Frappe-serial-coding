@@ -1,0 +1,5 @@
+[pre_model_sync]
+
+[post_model_sync]
+hamers_item_coding.patches.v1_2.store_catalog_configuration
+hamers_item_coding.patches.v1_2.seed_code_allocations

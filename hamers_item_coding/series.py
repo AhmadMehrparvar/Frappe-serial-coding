@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.model.naming import getseries
 
+from hamers_item_coding.allocation import DOCTYPE as ALLOCATION_DOCTYPE
+
 CODE = re.compile(r"[0-9]{10}")
 MAX_SERIAL = 9999
 
@@ -78,24 +80,38 @@ def allocate_code(prefix, minimum_current=0):
     while current < MAX_SERIAL:
         suffix = getseries(series_key(prefix), 4)
         code = prefix + suffix
-        if not (frappe.db.exists("Item", code) or frappe.db.exists("Item", {"item_code": code})):
+        if not code_taken(code) and not frappe.db.exists(ALLOCATION_DOCTYPE, code):
             return code
         current = int(suffix)
     frappe.throw(_("Item code capacity for prefix {0} has been exhausted (9999).").format(prefix))
 
 
-def reserve_catalog_code(prefix, code):
+def code_taken(code):
+    return frappe.db.exists("Item", code) or frappe.db.exists("Item", {"item_code": code})
+
+
+def reserve_catalog_code(prefix, code, historical=None):
     current = get_locked_current(prefix)
     if not isinstance(code, str) or not CODE.fullmatch(code) or code[:6] != prefix:
         frappe.throw(_("The catalog Item Code must be a ten-digit code for prefix {0}.").format(prefix))
     suffix = int(code[6:])
-    if frappe.db.exists("Item", code) or frappe.db.exists("Item", {"item_code": code}):
+    if code_taken(code):
         frappe.throw(_("Catalog Item Code {0} already exists.").format(code))
-    if suffix <= current:
+    allocation = frappe.db.get_value(
+        ALLOCATION_DOCTYPE, code, ["state", "source_id"], as_dict=True, for_update=True
+    )
+    verified = (
+        allocation and historical and allocation.state == "Reserved"
+        and allocation.source_id == historical["source_id"]
+    )
+    if suffix == 0 or (allocation and not verified):
+        frappe.throw(_("This historical code is invalid or already allocated."))
+    if suffix <= current and not verified:
         frappe.throw(
             _("Catalog code {0} is below or equal to the last issued serial for this prefix.").format(code)
         )
 
-    series = frappe.qb.DocType("Series")
-    frappe.qb.update(series).set(series.current, suffix).where(series.name == series_key(prefix)).run()
+    if suffix > current:
+        series = frappe.qb.DocType("Series")
+        frappe.qb.update(series).set(series.current, suffix).where(series.name == series_key(prefix)).run()
     return code

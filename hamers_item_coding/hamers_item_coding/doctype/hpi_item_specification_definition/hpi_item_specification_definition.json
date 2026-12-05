@@ -9,7 +9,8 @@
     "value_kind",
     "unit",
     "required_value",
-    "choices"
+    "choices",
+    "retired"
   ],
   "fields": [
     {
@@ -59,6 +60,13 @@
       "fieldtype": "Small Text",
       "depends_on": "eval:doc.value_kind=='Choice'",
       "description": "Enter one choice per line."
+    },
+    {
+      "fieldname": "retired",
+      "label": "Retired",
+      "fieldtype": "Check",
+      "default": "0",
+      "read_only": 1
     }
   ],
   "istable": 1,

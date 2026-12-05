@@ -1,0 +1,95 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Historical Import Row",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "autoname": "hash",
+  "allow_import": 1,
+  "field_order": [
+    "batch",
+    "code",
+    "item_group",
+    "source_reference",
+    "item_name",
+    "stock_uom",
+    "specifications",
+    "status",
+    "result"
+  ],
+  "fields": [
+    {
+      "fieldname": "batch",
+      "label": "Batch",
+      "fieldtype": "Link",
+      "options": "HPI Historical Import",
+      "reqd": 1,
+      "in_list_view": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "code",
+      "label": "Code",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "item_group",
+      "label": "Item Group",
+      "fieldtype": "Link",
+      "options": "Item Group",
+      "reqd": 1
+    },
+    {
+      "fieldname": "source_reference",
+      "label": "Source Reference",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "item_name",
+      "label": "Item Name",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "stock_uom",
+      "label": "Stock Uom",
+      "fieldtype": "Link",
+      "options": "UOM",
+      "reqd": 1
+    },
+    {
+      "fieldname": "specifications",
+      "label": "Specifications",
+      "fieldtype": "Code",
+      "options": "JSON"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Pending\nApplied\nRejected\nNeeds evidence",
+      "default": "Pending",
+      "read_only": 1,
+      "in_list_view": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "result",
+      "label": "Result",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "no_copy": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "import": 1
+    }
+  ]
+}

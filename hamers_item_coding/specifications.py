@@ -7,8 +7,6 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from hamers_item_coding.approved_prefixes import HISTORICAL_SERIALS
-
 TYPE_DOCTYPE = "HPI Item Coding Type"
 KINDS = {"Text", "Integer", "Decimal", "Choice"}
 KEY = re.compile(r"[a-z][a-z0-9_]{0,39}")
@@ -16,26 +14,28 @@ NUMBER_PATTERNS = {
     "Integer": re.compile(r"[+-]?[0-9]+"),
     "Decimal": re.compile(r"[+-]?[0-9]+(?:\.[0-9]+)?"),
 }
-SPEC_FIELDS = ("attribute_key", "attribute_label", "value_kind", "unit", "required_value", "choices")
+SPEC_FIELDS = ("attribute_key", "attribute_label", "value_kind", "unit", "required_value", "choices", "retired")
 
 
 def get_prefix(family_code, subfamily_code):
     for label, code in ((_("Family code"), family_code), (_("Subfamily code"), subfamily_code)):
         if not isinstance(code, str) or not re.fullmatch(r"[0-9]{3}", code):
             frappe.throw(_("{0} must contain exactly three ASCII digits.").format(label))
-    prefix = family_code + subfamily_code
-    if prefix not in HISTORICAL_SERIALS:
-        frappe.throw(_("Item Group prefix {0} is not in the approved coding catalog.").format(prefix))
-    return prefix
+    return family_code + subfamily_code
 
 
 def get_specifications(coding_type):
     return [normalize_definition(row) for row in coding_type.specifications]
 
 
+def active_specifications(coding_type):
+    return [row for row in get_specifications(coding_type) if not row["retired"]]
+
+
 def normalize_definition(row):
-    definition = {field: (row.get(field) or "").strip() for field in SPEC_FIELDS if field != "required_value"}
-    definition["required_value"] = cint(row.required_value)
+    definition = {field: (row.get(field) or "").strip() for field in SPEC_FIELDS if field not in ("required_value", "retired")}
+    definition["retired"] = cint(row.get("retired"))
+    definition["required_value"] = 0 if definition["retired"] else cint(row.required_value)
     options = [option.strip() for option in definition["choices"].splitlines() if option.strip()]
     definition["choices"] = "\n".join(options)
     return definition
@@ -130,7 +130,7 @@ def technical_signature(doc, type_name, rows):
     values = sorted(
         (row.get("attribute_key"), canonical_value(row.get("value_kind"), row.get("attribute_value")))
         for row in rows
-        if row.get("attribute_value")
+        if row.get("attribute_value") and not row.get("retired")
     )
     if not values:
         return None

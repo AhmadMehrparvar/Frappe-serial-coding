@@ -51,7 +51,7 @@
 			dialog.fields_dict.results.$wrapper.empty();
 			const doc = type ? await frappe.db.get_doc(typeDoctype, type) : null;
 			if (version !== optionsVersion) return;
-			const options = (doc?.specifications || []).map((row) => `${row.attribute_key} | ${row.attribute_label}`);
+			const options = (doc?.specifications || []).filter(row => !Number(row.retired)).map((row) => `${row.attribute_key} | ${row.attribute_label}`);
 			grid.update_docfield_property("attribute_key", "options", ["", ...options].join("\n"));
 		}
 
