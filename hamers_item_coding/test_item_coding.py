@@ -434,3 +434,49 @@ class TestItemCoding(IntegrationTestCase):
         row.attribute_value = "11"
         item.save()
         self.assertEqual(self.make_item("10").get(VALUES_FIELD)[0].attribute_value, "10")
+
+    def test_staged_historical_import_requires_evidence_and_preserves_history(self):
+        from hamers_item_coding.historical_import import apply, approve_reservation, preview
+
+        coding_type = self.make_type(historical_floor=140)
+        coding_type.migration_status = "Complete"
+        coding_type.save()
+        row = {
+            "code": self.prefix + "0098", "item_group": self.group, "source_reference": self.prefix + "/archive/98",
+            "item_name": "Archived item", "stock_uom": self.uom,
+        }
+        higher = {**row, "code": self.prefix + "0180", "source_reference": self.prefix + "/archive/180"}
+        batch = frappe.get_doc(doctype="HPI Historical Import", title="Historical integration test",
+                               records=frappe.as_json([row, higher])).insert()
+        result = preview(batch.name)
+        revision = result["revision"]
+        self.assertEqual([r["status"] for r in result["rows"]], ["Needs evidence", "Ready"])
+        approve_reservation(batch.name, 1, revision, "Verified original warehouse register, entry 98")
+        self.assertEqual([r["status"] for r in apply(batch.name, revision)["rows"]], ["Imported", "Imported"])
+        self.assertEqual(lock_series(self.prefix), 180)
+        self.assertEqual(self.make_item("8").name, self.prefix + "0181")
+        frappe.delete_doc("Item", row["code"])
+        self.assertEqual(apply(batch.name, revision)["rows"][0]["status"], "Already imported")
+        self.assertFalse(frappe.db.exists("Item", row["code"]))
+        batch.reload().records = frappe.as_json([{**row, "item_name": "Different item"}])
+        batch.save()
+        self.assertEqual(preview(batch.name)["rows"][0]["status"], "Rejected")
+
+    def test_staged_historical_import_rolls_back_rejected_row(self):
+        from hamers_item_coding.allocation import DOCTYPE
+        from hamers_item_coding.historical_import import apply, preview
+
+        self.make_type()
+        self.make_item("42")
+        row = {
+            "code": self.prefix + "0009", "item_group": self.group, "source_reference": self.prefix + "/rejected",
+            "item_name": "Archived item", "stock_uom": self.uom,
+        }
+        batch = frappe.get_doc(doctype="HPI Historical Import", title="Rejected integration test",
+                               records=frappe.as_json([row])).insert()
+        revision = preview(batch.name)["revision"]
+        with patch("frappe.model.naming.validate_name", return_value="OVERRIDDEN"):
+            self.assertEqual(apply(batch.name, revision)["rows"][0]["status"], "Rejected")
+        self.assertFalse(frappe.db.exists(DOCTYPE, row["code"]))
+        self.assertEqual(lock_series(self.prefix), 1)
+        self.assertEqual(apply(batch.name, revision)["rows"][0]["status"], "Imported")

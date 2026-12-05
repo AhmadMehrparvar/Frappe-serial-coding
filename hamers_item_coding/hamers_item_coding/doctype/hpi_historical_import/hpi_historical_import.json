@@ -1,0 +1,43 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Historical Import",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "autoname": "hash",
+  "field_order": [
+    "title",
+    "records",
+    "results"
+  ],
+  "fields": [
+    {
+      "fieldname": "title",
+      "label": "Title",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "records",
+      "label": "Records",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "reqd": 1
+    },
+    {
+      "fieldname": "results",
+      "label": "Results",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "read_only": 1,
+      "no_copy": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1
+    }
+  ]
+}

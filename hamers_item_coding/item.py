@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 
+from hamers_item_coding.allocation import record_issue
 from hamers_item_coding.catalog import PREFIX_DOCTYPE, validate_approved_group
 from hamers_item_coding.series import CODE, allocate_code, reserve_catalog_code
 from hamers_item_coding.setup import LEGACY_CODE_FIELD, SIGNATURE_FIELD, TYPE_FIELD, VALUES_FIELD
@@ -71,11 +72,14 @@ def prepare_insert(doc, method=None):
         row.modified_by = doc.modified_by
 
     if catalog_code:
-        code = reserve_catalog_code(coding_type.name, catalog_code)
+        code = reserve_catalog_code(
+            coding_type.name, catalog_code, historical=doc.flags.hpi_historical_source
+        )
     else:
         code = allocate_code(coding_type.name, minimum_current=historical_serial)
         if coding_type.migration_status != "Complete":
             coding_type.db_set("migration_status", "Complete")
+    record_issue(code, coding_type.item_group, doc.flags.hpi_historical_source)
     doc.flags.hpi_allocated_code = code
     doc.item_code = code
     # An imported name or a native variant preview code is not the final identifier.
@@ -99,7 +103,7 @@ def get_catalog_code(doc, coding_type, historical_serial):
 
     catalog_code = doc.flags.hpi_catalog_code or imported_code
     if catalog_code:
-        if coding_type.migration_status != "Open":
+        if not doc.flags.hpi_historical_source and coding_type.migration_status != "Open":
             frappe.throw(_("Open catalog migration for this coding type before importing a legacy code."))
         return catalog_code
 

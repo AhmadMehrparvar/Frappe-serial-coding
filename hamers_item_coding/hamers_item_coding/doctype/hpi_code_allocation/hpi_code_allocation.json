@@ -1,0 +1,61 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Code Allocation",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "autoname": "field:code",
+  "field_order": [
+    "code",
+    "item_group",
+    "source_id",
+    "payload_hash",
+    "evidence",
+    "state",
+    "source_reference"
+  ],
+  "fields": [
+    {
+      "fieldname": "code",
+      "label": "Code",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "item_group",
+      "label": "Item Group",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "source_id",
+      "label": "Source Id",
+      "fieldtype": "Data",
+      "unique": 1
+    },
+    {
+      "fieldname": "payload_hash",
+      "label": "Payload Hash",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "evidence",
+      "label": "Evidence",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "state",
+      "label": "State",
+      "fieldtype": "Select",
+      "options": "Reserved\nIssued"
+    },
+    {
+      "fieldname": "source_reference",
+      "label": "Source Reference",
+      "fieldtype": "Data"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1
+    }
+  ]
+}
