@@ -361,3 +361,76 @@ class TestItemCoding(IntegrationTestCase):
         coding_type.migration_status = "Complete"
         coding_type.save()
         self.assertEqual(self.make_item().name, self.prefix + "0141")
+
+    def test_explicit_specification_migration_updates_existing_item(self):
+        from hamers_item_coding.specification_migration import apply, preview
+        from hamers_item_coding.specifications import get_specifications
+
+        coding_type = self.make_type()
+        item = self.make_item("25")
+        row_name = item.get(VALUES_FIELD)[0].name
+        definitions = get_specifications(coding_type)
+        definitions[0]["unit"] = "cm"
+        definitions.append({
+            "attribute_key": "finish", "attribute_label": "Finish", "value_kind": "Choice",
+            "required_value": 1, "choices": "A\nB",
+        })
+        report = preview(self.prefix, definitions, {"size": "0.1"})
+        self.assertFalse(report["errors"])
+        self.assertEqual(report["incomplete"], [{"item": item.name, "keys": ["finish"]}])
+        self.assertEqual(item.reload().get(VALUES_FIELD)[0].attribute_value, "25")
+        apply(self.prefix, definitions, report["revision"], {"size": "0.1"})
+        size, finish = item.reload().get(VALUES_FIELD)
+        self.assertEqual((size.name, size.unit, size.attribute_value, size.search_value), (row_name, "cm", "2.5", "2.5"))
+        self.assertFalse(finish.attribute_value)
+        self.assertEqual(item.stock_uom, self.uom)
+        item.description = "Routine edit before technical data is complete"
+        item.save()
+        self.assertEqual(find_items(
+            coding_type=self.prefix, specs='[{"attribute_key":"size","value":"2.5"}]',
+            target="Material Request", material_request_type="Purchase",
+        )["items"][0].name, item.name)
+
+    def test_specification_preview_blocks_duplicates_and_stale_apply(self):
+        from hamers_item_coding.specification_migration import apply, preview
+        from hamers_item_coding.specifications import get_specifications
+
+        coding_type = self.make_type()
+        item = self.make_item("25")
+        self.make_item("2.5")
+        definitions = get_specifications(coding_type)
+        report = preview(self.prefix, definitions)
+        item.description = "Changed after preview"
+        item.save()
+        with self.assertRaises(frappe.ValidationError):
+            apply(self.prefix, definitions, report["revision"])
+
+        # Represent an older snapshot whose units differ from the current template.
+        frappe.db.set_value(item.get(VALUES_FIELD)[0].doctype, item.get(VALUES_FIELD)[0].name, "unit", "m")
+        report = preview(self.prefix, definitions, {"size": "0.1"})
+        self.assertTrue(report["errors"])
+        with self.assertRaises(frappe.ValidationError):
+            apply(self.prefix, definitions, report["revision"], {"size": "0.1"})
+
+    def test_synchronization_expands_five_choices_to_eleven_without_creating_items(self):
+        from hamers_item_coding.specification_migration import apply, preview
+        from hamers_item_coding.specifications import get_specifications
+
+        coding_type = self.make_type()
+        definition = coding_type.specifications[0]
+        definition.value_kind = "Choice"
+        definition.choices = "\n".join(str(index) for index in range(1, 6))
+        coding_type.save()
+        item = self.make_item("2")
+        before = frappe.db.count("Item", {TYPE_FIELD: self.prefix})
+        definitions = get_specifications(coding_type.reload())
+        definitions[0]["choices"] = "\n".join(str(index) for index in range(1, 12))
+        report = preview(self.prefix, definitions)
+        apply(self.prefix, definitions, report["revision"])
+        self.assertEqual(frappe.db.count("Item", {TYPE_FIELD: self.prefix}), before)
+        row = item.reload().get(VALUES_FIELD)[0]
+        self.assertEqual(row.attribute_value, "2")
+        self.assertEqual(len(row.choices.splitlines()), 11)
+        row.attribute_value = "11"
+        item.save()
+        self.assertEqual(self.make_item("10").get(VALUES_FIELD)[0].attribute_value, "10")

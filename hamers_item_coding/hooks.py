@@ -8,7 +8,10 @@ required_apps = ["erpnext"]
 after_install = "hamers_item_coding.setup.sync_item_metadata"
 after_migrate = "hamers_item_coding.setup.sync_item_metadata"
 
-doctype_js = {"Item": "public/js/item.js"}
+doctype_js = {
+    "Item": "public/js/item.js",
+    "HPI Item Coding Type": "public/js/specification_migration.js",
+}
 app_include_js = ["/assets/hamers_item_coding/js/technical_search.js"]
 extend_doctype_class = {"Item": ["hamers_item_coding.item.CodedItem"]}
 doc_events = {

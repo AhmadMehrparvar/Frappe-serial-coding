@@ -113,7 +113,7 @@ class HPIItemCodingType(Document):
 
     def validate_definition_changes(self):
         previous = self.get_doc_before_save()
-        if not previous or not frappe.db.exists("Item", {TYPE_FIELD: self.name}):
+        if self.flags.hpi_specification_migration or not previous or not frappe.db.exists("Item", {TYPE_FIELD: self.name}):
             return
         current = {row["attribute_key"]: row for row in get_specifications(self)}
         for old in get_specifications(previous):
