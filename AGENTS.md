@@ -7,8 +7,9 @@ This repository develops the Hamers Item Coding app on Frappe and ERPNext v16.61
 - Read `docs/hamers-development.md`, `docs/implementation-plan.md`, `progress.md`, and `session-handoff.md`.
 - Check `feature_list.json` for current acceptance status.
 - Inspect Git status and recent history. Preserve existing edits, then run `./init.sh`.
-- Read the local `code-style`, `technical-writing`, and `harness-creator` skills for harness changes.
-- Read `frappe-app-dev` and `frappe-code-review` before changing framework adapters or app templates.
+- Use `harness-creator` for Harness structure, verification, or session state. Use `technical-writing` for guides and handoffs.
+- Use `code-style` when writing code. Use `frappe-app-dev` for Hamers app code, Frappe APIs, migrations, or site tests.
+- Use `frappe-code-review` for changes to permissions, transactions, filesystem access, or framework adapters.
 - Use FM/Bench instead of upstream Pilot commands. See `docs/frappe-manager.md`.
 
 ## Scope: One feature at a time
@@ -32,12 +33,11 @@ This repository develops the Hamers Item Coding app on Frappe and ERPNext v16.61
 
 ## Verification
 
-- `./scripts/verify.sh fast` checks syntax, lint, formatting, state, skills, and harness structure.
-- `python3 -B -m unittest discover -s tests -v` checks safe reuse, idempotency, and failure gates.
-- `./scripts/test-reuse.sh --scaffold-root PATH` checks reuse with an independent Bench scaffold.
-- Run only checks relevant to the change. Never claim app tests from structural checks.
+- Run `./scripts/verify.sh fast` for static checks. Run `python3 -B -m unittest discover -s tests -v` for Harness changes.
+- For app behavior changes, run the manual integration and disposable-site checks in [docs/testing.md](docs/testing.md).
+- For overlay changes, use `./scripts/test-reuse.sh --scaffold-root PATH` when an independent Bench scaffold is available.
+- If a check cannot run, report its command and missing prerequisite. Keep its status unverified.
 - Mark a feature `verified` only with acceptance evidence. Preserve pending and blocked criteria.
-- Use `frappe-code-review` for permission, transaction, and filesystem boundaries.
 - Run audit and ship-it skills only when explicitly invoked.
 
 ## Definition of Done

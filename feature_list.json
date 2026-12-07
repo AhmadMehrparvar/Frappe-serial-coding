@@ -118,7 +118,7 @@
       ],
       "verification_method": "./scripts/verify.sh full --test-site test_hamers_integration --allow-test-site-mutations",
       "status": "verified",
-      "evidence": "Fast validation 100/100, 13 host tests, read-only integration and 28 real app tests passed. See docs/hamers-development.md."
+      "evidence": "2026-12-05: PR #1 merged at de31acb. Both CI runs passed. Fast validation 100/100, 13 host tests, read-only integration, and 28 disposable-site app tests passed. See docs/hamers-development.md."
     }
   ]
 }

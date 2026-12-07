@@ -2,7 +2,7 @@
 
 Use the tracked app and the existing Bench discovery, skill verification, and session state.
 Read the [operator guide](operator-guide.fa.md) for phase one behavior.
-Phase two combines the source and harness and verifies the development workflow.
+Phase two integrated the source and Harness into `main` through [PR #1](https://github.com/AhmadMehrparvar/Frappe-serial-coding/pull/1) at `de31acb`.
 
 ## Bench and site
 
@@ -15,7 +15,7 @@ If Bench already links another app checkout with the same package name, use a se
 Use the app's normal Bench build and migration commands when needed.
 The generic bootstrap and overlay remain available for independent apps.
 
-## Read-only and disposable-site checks
+## Prepare the manual verification gate
 
 ```bash
 ./scripts/verify.sh integration
@@ -27,9 +27,7 @@ printf '%s\n' '{"app":"hamers_item_coding","disposable":true}' \
 ./scripts/verify.sh full --test-site test_hamers_integration --allow-test-site-mutations
 ```
 
-Integration checks the linked app, installed module metadata, and exact framework versions without modifying the site.
-Full checks the marker and database separation before migration and runs the app's integration module.
-Host checks validate the Harness and the imported source structure.
+See [testing](testing.md) for what each check covers and when to run it.
 
 ## Catalog and transaction rules
 
@@ -45,7 +43,7 @@ Each exception is scoped to its exact file and function.
 The source app and its Git history come from `832ba87787bd21b6d24348418eb5f529a919249f`.
 The original skill pins and third-party notices stay in the repository. No vendor trees were added.
 
-## Integration evidence
+## Integration evidence, 2026-12-05
 
 - `./init.sh` and fast checks passed. The structural validator scored 100/100.
 - `python3 -B -m unittest discover -s tests -v` passed 13 host tests.

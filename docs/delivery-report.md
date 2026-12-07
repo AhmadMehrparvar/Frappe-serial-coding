@@ -1,9 +1,8 @@
-# Delivery report
+# Historical delivery report for the reusable Harness
 
-The starter is a separate Git repository outside managed bench directories.
-Read README.md for first-time setup and each subsequent app bootstrap.
-Read docs/validation.md for the full acceptance table and actual test evidence.
-Read docs/skills.md and skills.lock.json for skill sources, commits and integrity hashes.
+This report records the original reusable Harness and its Studio follow-up before the Hamers app integration.
+See [Hamers development](hamers-development.md) for the current combined repository and [validation evidence](validation.md) for the foundation tests.
+Read [skills](skills.md) and `skills.lock.json` for skill sources and integrity hashes.
 
 ## Starter directory structure
 
@@ -35,7 +34,7 @@ frappe-agent-harness/
 
 A generated app keeps its native scaffold and adds the harness runtime, local skills and two Frappe smoke tests.
 It does not copy the starter's bootstrap/apply commands because those belong in this separate reusable repository.
-No remotes, pushes or external publishing were configured. Delivery commit identifiers and final Git status are reported in chat.
+The original foundation delivery used a local repository. The Hamers integration later merged through PR #1.
 
 ## Studio support added 2026-11-21
 

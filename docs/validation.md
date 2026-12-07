@@ -1,6 +1,6 @@
-# Validation evidence
+# Historical Harness validation evidence
 
-Verified 2026-11-13. These are observed results, not inferred from generated files.
+This report records the reusable foundation checked on 2026-11-13 and the later Studio follow-up. See [Hamers development](hamers-development.md) for the combined app results.
 
 ## Results
 
@@ -55,7 +55,7 @@ From a generated app, integration and full validation ran with:
 ```
 
 The disposable test site was newly created, marked and configured for tests. It has now been removed.
-Prepare another disposable site using docs/testing.md before rerunning full mode.
+See [reusable harness tools](reusable-harness.md) for generated-app verification.
 Do not point full mode at a working site.
 
 ## Limits and failures preserved

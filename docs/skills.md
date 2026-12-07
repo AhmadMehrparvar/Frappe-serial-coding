@@ -19,7 +19,7 @@ The upstream app-dev skill uses Pilot. This harness uses the user's chosen FM/Be
 Preserve its framework guidance but translate execution commands through the environment adapter.
 Do not copy its examples that weaken security settings. Site tests belong on disposable sites.
 Deep audit and ship-it are explicitly invoked workflows. Their installation does not invoke agents, publishing or external messages.
-UI design is not installed because this foundation adds no UI. Add it when actual UI work starts.
+The optional UI design skill is outside the pinned set.
 
 Harness-creator's generator created the original five artifacts. The overlay adds Frappe guidance and stronger state checks.
 Its feature shape is retained with explicit acceptance_criteria and verification_method fields.
@@ -45,8 +45,5 @@ The Studio skill is mandatory for Studio App and Studio Page work. Use `frappe-a
 
 ## Hamers Item Coding workflow
 
-Use `frappe-app-dev` and `frappe-code-review` for DocTypes, imports, permissions, and transactions.
-Use `code-style` for changes and `technical-writing` for guides.
-Use `harness-creator` when changing verification or handoff state.
-Studio, deep audit, and shipping skills are available for their own workflows.
+Use [AGENTS.md](../AGENTS.md) to choose skills by task. Follow [Hamers development](hamers-development.md) for the tagged runtime and local Bench workflow.
 Keep the generic overlay and its eight skill pins together so a new scaffold can use it independently.
