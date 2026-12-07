@@ -5,9 +5,17 @@
 Hamers Item Coding 1.1.0 is integrated into `main` through PR #1 at `de31acb`.
 The imported app source is `832ba87787bd21b6d24348418eb5f529a919249f`.
 
-Sprint 1 verified the stable pair Frappe v16.63.1 and ERPNext v16.62.0.
-The [baseline](docs/hamers-sprint1-baseline.md) records the source trace and constraints for both planned operations.
+Sprint 2 implements the permission-checked **Correct Title** action on the native Item Group form. It preserves tree structure, numeric identities, existing Item Codes, and counters. The [handoff](session-handoff.md) records the verified release pair and acceptance results.
+
 The tracked v16.61.0 Harness integration gate remains available for the original pair.
+
+## Sprint 2 verification, 2026-12-07
+
+- Initialization and the fast verifier scored 100/100. All 13 host tests passed.
+- The tagged Frappe v16.63.1 and ERPNext v16.62.0 pair remains the newest compatible stable v16 pair.
+- The smoke check, migration, and all 35 Bench tests passed on the marked disposable site. The new tests cover family and leaf correction, native display names and Links, allocator continuity, permissions, collisions, structural guards, rollback, and historical replay.
+- The Bench asset build passed. A Desk operator corrected a family and leaf and verified the audit, unchanged Item Code, and tree.
+- Next is `feat-011` for controlled Item reclassification.
 
 ## Sprint 1 verification, 2026-12-07
 
@@ -15,7 +23,7 @@ The tracked v16.61.0 Harness integration gate remains available for the original
 - Read-only smoke, migration, and all 31 app tests passed on a new matching disposable MariaDB site. Three tests cover save and Data Import guards, native rename and merge guards, and allocation past a reservation.
 - Frappe's Semgrep rules reported zero findings on the changed test file. See the [handoff](session-handoff.md) for commands, tags, commits, and coverage limits.
 
-Next, start `feat-010` for the controlled title correction. Both planned operations are pending in the [feature tracker](feature_list.json).
+Sprint 1's app suite and title-correction design are documented in the [baseline](docs/hamers-sprint1-baseline.md).
 
 ## Handoff verification, 2026-12-07
 

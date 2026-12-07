@@ -77,13 +77,18 @@ def find_conflicting_item(prefix, item_group):
 def protect_group_structure(doc, method=None):
     previous = doc.get_doc_before_save()
     if previous and (
-        (doc.parent_item_group or "") != (previous.parent_item_group or "")
+        doc.item_group_name != previous.item_group_name
+        or (doc.parent_item_group or "") != (previous.parent_item_group or "")
         or cint(doc.is_group) != cint(previous.is_group)
     ):
         protect_approved_group(doc.name)
 
 
 def protect_group_rename(doc, method, old_name, new_name, merge=False):
+    from hamers_item_coding.group_titles import rename_is_authorized
+
+    if rename_is_authorized(doc, old_name, new_name, merge):
+        return
     protect_approved_group(old_name)
     if merge:
         protect_approved_group(new_name)
@@ -91,7 +96,9 @@ def protect_group_rename(doc, method, old_name, new_name, merge=False):
 
 def protect_approved_group(group_name):
     if (frappe.db.exists(TYPE_DOCTYPE, {"item_group": group_name})
-        or frappe.db.exists(TYPE_DOCTYPE, {"approved_parent_group": group_name})):
+        or frappe.db.exists(TYPE_DOCTYPE, {"approved_parent_group": group_name})
+        or frappe.db.exists(PREFIX_DOCTYPE, {"expected_leaf": group_name, "retired": 0})
+        or frappe.db.exists(PREFIX_DOCTYPE, {"expected_parent": group_name, "retired": 0})):
         frappe.throw(_("An approved Item Group or its parent requires a formal migration."))
 
 

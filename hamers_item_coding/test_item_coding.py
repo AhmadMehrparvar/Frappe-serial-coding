@@ -31,6 +31,7 @@ class TestItemCoding(IntegrationTestCase):
         self.prefix = next(
             prefix for prefix in prefixes
             if not frappe.db.exists("Item Group", f"{prefix} | HPI test group")
+            and not frappe.db.exists(TYPE_DOCTYPE, prefix)
         )
         self.group = self.make_group(f"{self.prefix} | HPI test group", family).name
 
@@ -166,6 +167,177 @@ class TestItemCoding(IntegrationTestCase):
         self.assertEqual(second.reload().item_code, second.name)
         self.assertEqual(coding_type.reload().item_group, self.group)
         self.assertEqual(lock_series(self.prefix), 2)
+
+    def test_group_title_corrections_preserve_tree_codes_and_counters(self):
+        from frappe.desk.treeview import get_children
+        from frappe.tests.classes.context_managers import set_user
+
+        from hamers_item_coding.group_titles import AUDIT_DOCTYPE, correct_title
+        from hamers_item_coding.patches.v1_2.store_catalog_configuration import insert_baseline
+
+        family_code = next(
+            str(code) for code in range(997, 900, -1)
+            if not frappe.db.exists("Item Group", {"name": ("like", f"{code} | %")})
+        )
+        self.prefix = family_code + "001"
+        family = self.make_group(f"{family_code} | Sprint 2 family", get_root_of("Item Group"), is_group=1).name
+        self.group = self.make_group(f"{self.prefix} | Sprint 2 leaf", family).name
+        coding_type = self.make_type()
+        item = self.make_item("2")
+        old_leaf = self.group
+        sibling_prefix = family_code + "002"
+        sibling = self.make_group(f"{sibling_prefix} | Sibling leaf", family)
+        before = {
+            name: frappe.db.get_value("Item Group", name, ["lft", "rgt", "is_group", "parent_item_group"])
+            for name in (family, old_leaf)
+        }
+        insert_baseline(self.prefix, expected_leaf=old_leaf, expected_parent=family, historical_floor=0)
+        insert_baseline(sibling_prefix, expected_leaf=sibling.name, expected_parent=family, historical_floor=5)
+        allocation = frappe.get_doc(ALLOCATION_DOCTYPE, item.name).as_dict()
+        start = lock_series(self.prefix)
+        manager = self.make_title_correction_user("System Manager", "Item Manager")
+        with set_user(manager.name):
+            new_family = correct_title(family, "Corrected family", "Confirmed family spelling")
+            new_leaf = correct_title(old_leaf, "Corrected leaf", "Confirmed leaf spelling")
+        self.group = new_leaf["item_group"]
+        family_name = new_family["item_group"]
+        self.assertEqual(family_name, f"{family_code} | Corrected family")
+        self.assertEqual(self.group, self.prefix + " | Corrected leaf")
+
+        for old, new, parent in ((family, family_name, before[family][3]), (old_leaf, self.group, family_name)):
+            self.assertFalse(frappe.db.exists("Item Group", old))
+            doc = frappe.get_doc("Item Group", new)
+            self.assertEqual((doc.item_group_name, doc.lft, doc.rgt, doc.is_group, doc.parent_item_group),
+                             (new, *before[old][:3], parent))
+            self.assertIn(new, [row.title for row in get_children("Item Group", parent)])
+        self.assertEqual(sibling.reload().parent_item_group, family_name)
+        self.assertEqual(sibling.old_parent, family_name)
+        self.assertEqual((coding_type.reload().item_group, coding_type.approved_parent_group), (self.group, family_name))
+        baseline = frappe.get_doc(PREFIX_DOCTYPE, self.prefix)
+        self.assertEqual((baseline.expected_leaf, baseline.expected_parent, baseline.historical_floor),
+                         (self.group, family_name, 0))
+        sibling_baseline = frappe.get_doc(PREFIX_DOCTYPE, sibling_prefix)
+        self.assertEqual((sibling_baseline.expected_leaf, sibling_baseline.expected_parent, sibling_baseline.historical_floor),
+                         (sibling.name, family_name, 5))
+        self.assertEqual((item.reload().item_code, item.item_group), (item.name, self.group))
+        self.assertEqual(frappe.get_doc(ALLOCATION_DOCTYPE, item.name).as_dict(), allocation)
+        self.assertEqual(lock_series(self.prefix), start)
+        self.assertEqual(self.make_item("3").name, self.prefix + f"{start + 1:04}")
+
+        for correction, old, reason in (
+            (new_family, family, "Confirmed family spelling"), (new_leaf, old_leaf, "Confirmed leaf spelling")
+        ):
+            audit = frappe.get_doc(AUDIT_DOCTYPE, correction["audit"])
+            self.assertEqual((audit.old_name, audit.new_name, audit.actor, audit.reason),
+                             (old, correction["item_group"], manager.name, reason))
+
+    def make_title_correction_user(self, *roles):
+        return frappe.get_doc(
+            doctype="User", email=f"hpi-{frappe.generate_hash(length=10)}@example.com",
+            first_name="HPI Test User", send_welcome_email=0, roles=[{"role": role} for role in roles],
+        ).insert()
+
+    def test_title_correction_rejects_denied_permissions_collision_and_structure(self):
+        from frappe.tests.classes.context_managers import set_user
+
+        from hamers_item_coding.group_titles import correct_title
+
+        coding_type = self.make_type()
+        family = coding_type.approved_parent_group
+        for roles in (("Item Manager",), ("System Manager",)):
+            with set_user(self.make_title_correction_user(*roles).name):
+                with self.assertRaises(frappe.PermissionError):
+                    correct_title(self.group, "Corrected", "Check permissions")
+
+        target = self.make_group(self.prefix + " | Existing", family)
+        with self.assertRaisesRegex(frappe.ValidationError, "already has that name or title"):
+            correct_title(self.group, "Existing", "Check collision")
+        with self.assertRaisesRegex(frappe.ValidationError, "numeric code is kept"):
+            correct_title(self.group, "111111 | Renumbered", "Change identity")
+        with self.assertRaises(TypeError):
+            correct_title(self.group, "Corrected", "Attempt move", parent_item_group=target.name)
+
+        group = frappe.get_doc("Item Group", self.group)
+        for field, value in (("item_group_name", "Different title"), ("is_group", 1),
+                             ("parent_item_group", get_root_of("Item Group"))):
+            group.reload().set(field, value)
+            with self.assertRaisesRegex(frappe.ValidationError, "requires a formal migration"):
+                group.save()
+        with self.assertRaisesRegex(frappe.ValidationError, "requires a formal migration"):
+            frappe.rename_doc("Item Group", self.group, target.name, merge=True)
+        self.assertTrue(frappe.db.exists("Item Group", self.group))
+
+    def test_group_title_correction_rolls_back_after_native_rename(self):
+        from hamers_item_coding.group_titles import AUDIT_DOCTYPE, correct_title
+        from hamers_item_coding.patches.v1_2.store_catalog_configuration import insert_baseline
+
+        coding_type = self.make_type()
+        item = self.make_item()
+        new_name = self.prefix + " | Simulated failure"
+        insert_baseline(self.prefix, expected_leaf=self.group, expected_parent=coding_type.approved_parent_group)
+        frappe.db.savepoint("failed_group_title")
+        with patch(
+            "hamers_item_coding.hamers_item_coding.doctype.hpi_group_title_correction."
+            "hpi_group_title_correction.HPIGroupTitleCorrection.validate",
+            side_effect=RuntimeError("Simulated audit failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Simulated audit failure"):
+                correct_title(self.group, "Simulated failure", "Check rollback")
+            self.assertEqual(item.reload().item_group, new_name)
+            self.assertEqual(frappe.db.get_value(PREFIX_DOCTYPE, self.prefix, "expected_leaf"), new_name)
+        frappe.db.rollback(save_point="failed_group_title")
+
+        self.assertFalse(frappe.db.exists("Item Group", new_name))
+        self.assertFalse(frappe.db.exists(AUDIT_DOCTYPE, {"old_name": self.group}))
+        self.assertEqual(item.reload().item_group, self.group)
+        self.assertEqual(coding_type.reload().item_group, self.group)
+        self.assertEqual(frappe.db.get_value(PREFIX_DOCTYPE, self.prefix, "expected_leaf"), self.group)
+        self.assertEqual(lock_series(self.prefix), 1)
+        with self.assertRaisesRegex(frappe.ValidationError, "requires a formal migration"):
+            frappe.rename_doc("Item Group", self.group, new_name)
+
+    def test_title_correction_preserves_reserved_and_issued_historical_replay(self):
+        from hamers_item_coding.group_titles import correct_title
+        from hamers_item_coding.historical_import import BATCH, ROW, apply, approve_reservation, preview
+        from hamers_item_coding.series import reconcile_series
+
+        self.make_type()
+        self.make_item("10")
+        reconcile_series(self.prefix, 5)
+        batch = frappe.get_doc(doctype=BATCH, title="Staged reservation across title correction").insert()
+        row = {
+            "code": self.prefix + "0004", "item_group": self.group,
+            "source_reference": self.prefix + "/title-correction/reserved",
+            "item_name": "Archived title correction Item", "stock_uom": self.uom,
+        }
+        staged = frappe.get_doc(doctype=ROW, batch=batch.name, **row).insert()
+        revision = preview(batch.name)["revision"]
+        approve_reservation(batch.name, 1, revision, "Verified archive reservation")
+        original = frappe.get_doc(ALLOCATION_DOCTYPE, row["code"]).as_dict()
+        legacy_row = {**row, "code": self.prefix + "0006", "source_reference": self.prefix + "/title-correction/issued"}
+        legacy = frappe.get_doc(doctype=BATCH, title="Archived JSON", records=frappe.as_json([legacy_row])).insert()
+        self.assertEqual(apply(legacy.name, preview(legacy.name)["revision"])["rows"][0]["status"], "Imported")
+        before_legacy = frappe.get_doc(ALLOCATION_DOCTYPE, legacy_row["code"]).as_dict()
+
+        correct_title(self.group, "First correction", "Verified title")
+        intermediate = self.prefix + " | First correction"
+        new_name = correct_title(intermediate, "Final correction", "Verified second title")["item_group"]
+        self.assertEqual(staged.reload().item_group, new_name)
+        with self.assertRaisesRegex(frappe.ValidationError, "Preview it again"):
+            apply(batch.name, revision)
+        self.assertEqual(apply(batch.name, preview(batch.name)["revision"])["rows"][0]["status"], "Imported")
+        self.assertEqual(apply(batch.name, preview(batch.name)["revision"])["rows"][0]["status"], "Already imported")
+        reserved = frappe.get_doc(ALLOCATION_DOCTYPE, row["code"])
+        self.assertEqual((reserved.state, reserved.item_group, reserved.payload_hash, reserved.evidence),
+                         ("Issued", original.item_group, original.payload_hash, original.evidence))
+        self.assertEqual(frappe.db.get_value("Item", row["code"], "item_group"), new_name)
+        self.assertEqual(apply(legacy.name, preview(legacy.name)["revision"])["rows"][0]["status"], "Already imported")
+        self.assertEqual(frappe.get_doc(ALLOCATION_DOCTYPE, legacy_row["code"]).as_dict(), before_legacy)
+        legacy.reload()
+        self.assertEqual(frappe.parse_json(legacy.records)[0], legacy_row)
+        legacy.records = frappe.as_json([{**legacy_row, "item_name": "Changed archive content"}])
+        legacy.save()
+        self.assertEqual(preview(legacy.name)["rows"][0]["status"], "Rejected")
 
     def test_daily_allocator_skips_a_reserved_code(self):
         self.make_type()

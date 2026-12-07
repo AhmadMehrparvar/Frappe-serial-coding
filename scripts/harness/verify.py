@@ -104,6 +104,10 @@ def security(app):
 def has_unreviewed_call(app, file, tree):
 	rollbacks = {
 		("test_item_coding.py", "test_late_insert_failure_rolls_back_the_series"): "failed_item_insert",
+		(
+			"test_item_coding.py",
+			"test_group_title_correction_rolls_back_after_native_rename",
+		): "failed_group_title",
 		("historical_import.py", "process"): "hpi_historical_row",
 		("specification_import.py", "apply"): "hpi_specification_import",
 	}

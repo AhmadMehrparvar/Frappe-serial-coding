@@ -9,6 +9,7 @@ from frappe.utils import cint
 
 from hamers_item_coding.allocation import DOCTYPE, insert_allocation
 from hamers_item_coding.catalog import validate_approved_group
+from hamers_item_coding.group_titles import matches_historical_title
 from hamers_item_coding.import_staging import save_result
 from hamers_item_coding.series import CODE, code_taken, get_locked_current, series_key
 from hamers_item_coding.setup import TYPE_FIELD, VALUES_FIELD
@@ -35,8 +36,12 @@ def load_batch(name, lock=False):
     if staged and (batch.records or "").strip():
         frappe.throw(_("Use either imported staging rows or legacy JSON for this batch."))
     if lock:
+        locked_rows = []
         for record in staged:
-            frappe.get_doc(ROW, record.staging_row, for_update=True).check_permission("write")
+            staged_doc = frappe.get_doc(ROW, record.staging_row, for_update=True)
+            staged_doc.check_permission("write")
+            locked_rows.append({"staging_row": staged_doc.name, **{field: staged_doc.get(field) for field in FIELDS}})
+        staged = locked_rows
     records = staged or frappe.parse_json(batch.records or "[]")
     if not isinstance(records, list) or not records or len(records) > 100:
         frappe.throw(_("Provide between 1 and 100 historical records per batch."))
@@ -77,20 +82,33 @@ def inspect_row(row, lock=False):
     if not frappe.db.exists(TYPE_DOCTYPE, prefix):
         frappe.throw(_("There is no approved mapping for this prefix."))
     coding_type = frappe.get_doc(TYPE_DOCTYPE, prefix, for_update=lock)
-    if row["item_group"] != coding_type.item_group:
+    if not matches_historical_title(coding_type.item_group, row["item_group"]):
         frappe.throw(_("The historical row must name the approved leaf group."))
     current = (get_locked_current(prefix) if lock else
                frappe.db.get_value("Series", series_key(prefix), "current", order_by=None))
     if current is None:
         frappe.throw(_("The counter has not been initialized."))
     source = frappe.db.get_value(
-        DOCTYPE, {"source_id": source_id}, ["name", "state", "payload_hash"], as_dict=True,
+        DOCTYPE, {"source_id": source_id}, ["name", "state", "payload_hash", "item_group"], as_dict=True,
         for_update=lock,
     )
-    if source and (source.name != code or source.payload_hash != payload_hash):
-        frappe.throw(_("This source reference already identifies a different historical record."))
+    original_group = row["item_group"]
+    if source:
+        original_group = source.item_group
+        original_payload = {**row, "item_group": original_group}
+        if (
+            source.name != code
+            or not matches_historical_title(coding_type.item_group, original_group)
+            or source.payload_hash != digest(original_payload)
+        ):
+            frappe.throw(_("This source reference already identifies a different historical record."))
+        payload_hash = source.payload_hash
+    historical = {
+        "source_id": source_id, "payload_hash": payload_hash,
+        "source_reference": row["source_reference"], "item_group": original_group,
+    }
     if source and source.state == "Issued":
-        return "Already imported", source_id, payload_hash
+        return "Already imported", coding_type.item_group, historical
     if coding_type.disabled or coding_type.ownership_conflict:
         frappe.throw(_("This prefix is disabled or has an ownership conflict."))
     validate_approved_group(coding_type)
@@ -100,8 +118,8 @@ def inspect_row(row, lock=False):
         frappe.throw(_("Select an existing stock unit."))
     prepare_values(row["specifications"], active_specifications(coding_type), allow_missing=True)
     if int(code[6:]) <= max(current, coding_type.historical_floor) and not source:
-        return "Needs evidence", source_id, payload_hash
-    return "Ready", source_id, payload_hash
+        return "Needs evidence", coding_type.item_group, historical
+    return "Ready", coding_type.item_group, historical
 
 
 @frappe.whitelist(methods=["POST"])
@@ -113,13 +131,11 @@ def approve_reservation(batch, row_number, revision, evidence):
     if not 0 <= index < len(records) or not isinstance(evidence, str) or not evidence.strip():
         frappe.throw(_("Select a row and record the verified evidence."))
     row = parse_row(records[index])
-    status, source_id, payload_hash = inspect_row(row, lock=True)
+    status, _, historical = inspect_row(row, lock=True)
     if status != "Needs evidence":
         frappe.throw(_("Only rows that require evidence can be reserved here."))
     insert_allocation(
-        code=row["code"], item_group=row["item_group"], source_id=source_id,
-        payload_hash=payload_hash, state="Reserved", evidence=evidence.strip(),
-        source_reference=row["source_reference"],
+        code=row["code"], state="Reserved", evidence=evidence.strip(), **historical,
     )
     return {"status": "Reserved", "code": row["code"]}
 
@@ -158,9 +174,9 @@ def process(records, apply_rows=False):
             frappe.db.savepoint("hpi_historical_row")
         try:
             row = parse_row(records[index])
-            status, source_id, payload_hash = inspect_row(row, lock=apply_rows)
+            status, current_group, historical = inspect_row(row, lock=apply_rows)
             if apply_rows and status == "Ready":
-                insert_item(row, source_id, payload_hash)
+                insert_item(row, current_group, historical)
                 status = "Imported"
             results[index] = {"row": index + 1, "code": row["code"], "status": status}
         except (frappe.ValidationError, frappe.DuplicateEntryError, frappe.UniqueValidationError) as exc:
@@ -171,11 +187,11 @@ def process(records, apply_rows=False):
     return [results[index] for index in range(len(records))]
 
 
-def insert_item(row, source_id, payload_hash):
+def insert_item(row, current_group, historical):
     item = frappe.get_doc(
-        doctype="Item", item_name=row["item_name"], item_group=row["item_group"],
+        doctype="Item", item_name=row["item_name"], item_group=current_group,
         stock_uom=row["stock_uom"], **{TYPE_FIELD: row["code"][:6], VALUES_FIELD: row["specifications"]},
     )
     item.flags.hpi_catalog_code = row["code"]
-    item.flags.hpi_historical_source = {"source_id": source_id, "payload_hash": payload_hash, "source_reference": row["source_reference"]}
+    item.flags.hpi_historical_source = historical
     item.insert()

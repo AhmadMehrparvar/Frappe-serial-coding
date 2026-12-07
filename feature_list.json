@@ -148,8 +148,8 @@
         "feat-009"
       ],
       "verification_method": "See the Sprint 2 gate in docs/hamers-sprint1-baseline.md.",
-      "status": "pending",
-      "evidence": ""
+      "status": "verified",
+      "evidence": "2026-12-07: Frappe v16.63.1 and ERPNext v16.62.0. Fast verifier 100/100, 13 host tests, read-only smoke, migration, asset build, and 35 Bench tests passed. A Desk operator corrected both group titles and verified the audit, Item Code, and tree. See session-handoff.md."
     },
     {
       "id": "feat-011",

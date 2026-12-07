@@ -9,6 +9,7 @@ after_install = "hamers_item_coding.setup.sync_item_metadata"
 after_migrate = "hamers_item_coding.setup.sync_item_metadata"
 
 doctype_js = {
+    "Item Group": "public/js/item_group.js",
     "Item": "public/js/item.js",
     "HPI Item Coding Type": "public/js/specification_migration.js",
     "HPI Historical Import": "public/js/historical_import.js",

@@ -1,0 +1,18 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Group Title Correction",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "autoname": "hash",
+  "field_order": ["item_group", "old_name", "new_name", "reason", "actor"],
+  "fields": [
+    {"fieldname": "item_group", "label": "Current Item Group", "fieldtype": "Link", "options": "Item Group", "reqd": 1, "read_only": 1},
+    {"fieldname": "old_name", "label": "Previous Item Group Name", "fieldtype": "Data", "reqd": 1, "read_only": 1, "in_list_view": 1, "search_index": 1},
+    {"fieldname": "new_name", "label": "Corrected Item Group Name", "fieldtype": "Data", "reqd": 1, "read_only": 1, "in_list_view": 1},
+    {"fieldname": "reason", "label": "Reason", "fieldtype": "Small Text", "reqd": 1, "read_only": 1},
+    {"fieldname": "actor", "label": "Corrected By", "fieldtype": "Link", "options": "User", "reqd": 1, "read_only": 1}
+  ],
+  "permissions": [{"role": "System Manager", "read": 1, "create": 1}],
+  "sort_field": "creation",
+  "sort_order": "DESC"
+}

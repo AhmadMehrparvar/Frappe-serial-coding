@@ -35,13 +35,23 @@ printf '%s\n' '{"app":"hamers_item_coding","disposable":true}' \
 
 See [testing](testing.md) for what each check covers and when to run it.
 
+## Correct an Item Group title
+
+Open the existing family or leaf in Desk and select **Correct Title**. Enter the new title text and the reason. The action keeps the numeric prefix and opens the corrected Item Group.
+
+The operator needs **System Manager** and write access to the Item Group, such as **Item Manager**. The action changes the native group name with Frappe's rename API. It keeps the tree, Item Codes, and Series counters. Standard rename, merge, and structural edits remain guarded.
+
+The action updates the live catalog baseline and records the actor, reason, and old and new names in **HPI Group Title Correction**. It updates a leaf's coding-type label when that label matched the previous leaf title. Existing allocation data and legacy JSON stay intact. Historical imports use audited prior names to validate the original payload hash. Refresh a staged import preview after a title correction.
+
+The POST request commits the rename, live baseline updates, and audit together. If a lock conflict interrupts the request, reload the group and try again from its current name.
+
 ## Catalog and transaction rules
 
 Use the [approved Google Sheet](https://docs.google.com/spreadsheets/d/1RY4jyjiP1445aa7v7fSPUeHFEpEZqw-rnDo9krVpnmA/edit) for catalog decisions. Check it again before changing catalog data.
 Use ERPNext records for routine changes. Preserve existing Item identifiers, permissions, and per-prefix counters.
 Use the tagged [Frappe database](https://github.com/frappe/frappe/blob/v16.61.0/frappe/database/database.py), [Data Import](https://github.com/frappe/frappe/blob/v16.61.0/frappe/core/doctype/data_import/importer.py), and [ERPNext Item](https://github.com/frappe/erpnext/tree/v16.61.0/erpnext/stock/doctype/item) source.
 
-The static guard rejects application commits and full rollbacks. It permits the named rollback in the failed-insert test.
+The static guard rejects application commits and full rollbacks. It permits the named rollbacks in the failed-insert and failed-title-correction tests.
 Two existing app import workflows may roll back to their own named savepoints to reject failed work within the transaction.
 The allocation writer and catalog seed patch may insert their internal records with explicit permission bypass.
 Each exception is scoped to its exact file and function.
