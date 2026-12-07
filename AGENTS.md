@@ -1,6 +1,6 @@
 # Hamers Item Coding development instructions
 
-This repository develops the Hamers Item Coding app on Frappe and ERPNext v16.61.0.
+This repository develops Hamers Item Coding on Frappe and ERPNext v16. Use the development guide for release selection.
 
 ## Startup Workflow
 

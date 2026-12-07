@@ -5,10 +5,12 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import frappe
-from frappe.core.doctype.data_import.importer import INSERT, Importer
+from frappe.core.doctype.data_import.importer import INSERT, UPDATE, Importer
 from frappe.tests.classes import IntegrationTestCase
 from frappe.utils.nestedset import get_root_of
 
+from hamers_item_coding.allocation import DOCTYPE as ALLOCATION_DOCTYPE
+from hamers_item_coding.allocation import insert_allocation
 from hamers_item_coding.catalog import PREFIX_DOCTYPE, import_existing_catalog, validate_group
 from hamers_item_coding.search import find_items
 from hamers_item_coding.series import lock_series, series_key
@@ -107,6 +109,81 @@ class TestItemCoding(IntegrationTestCase):
             with self.subTest(value=bad), self.assertRaises(frappe.ValidationError):
                 self.make_item(bad)
         self.assertEqual(lock_series(self.prefix), start)
+
+    def test_managed_item_rejects_reclassification_on_save_and_data_import(self):
+        coding_type = self.make_type()
+        item = self.make_item()
+        source_group = self.group
+        self.prefix = "998" + self.prefix[3:]
+        parent = self.make_group("998 | HPI destination family", get_root_of("Item Group"), is_group=1)
+        self.group = self.make_group(f"{self.prefix} | HPI destination leaf", parent.name).name
+        destination = self.make_type()
+
+        for field, value, message in (
+            ("item_group", self.group, "Item Code and Item Group cannot be changed"),
+            (TYPE_FIELD, destination.name, "Item Coding Type cannot be changed"),
+            ("item_code", destination.name + "0001", "Item Code and Item Group cannot be changed"),
+        ):
+            with self.subTest(field=field):
+                item.reload().set(field, value)
+                with self.assertRaisesRegex(frappe.ValidationError, message):
+                    item.save()
+
+        with TemporaryDirectory() as working_dir:
+            with self.assertRaisesRegex(frappe.ValidationError, "Item Code and Item Group cannot be changed"):
+                self.import_record(
+                    Path(working_dir), "Item", {"item_code": item.name, "item_group": self.group}, import_type=UPDATE
+                )
+        item.reload()
+        self.assertEqual((item.item_group, item.get(TYPE_FIELD), item.item_code), (source_group, coding_type.name, item.name))
+        self.assertEqual(lock_series(coding_type.name), 1)
+        self.assertEqual(lock_series(destination.name), 0)
+
+    def test_managed_item_and_approved_groups_reject_native_rename_and_merge(self):
+        coding_type = self.make_type()
+        first = self.make_item()
+        second = self.make_item("2")
+        for target, merge in (("SPRINT1-RENAME-TARGET", False), (second.name, True)):
+            with self.subTest(doctype="Item", merge=merge):
+                with self.assertRaisesRegex(frappe.ValidationError, "cannot be renamed or merged"):
+                    frappe.rename_doc("Item", first.name, target, merge=merge)
+
+        root = get_root_of("Item Group")
+        for source, parent, is_group in (
+            (self.group, coding_type.approved_parent_group, 0),
+            (coding_type.approved_parent_group, root, 1),
+        ):
+            target = self.make_group("Unapproved " + source, parent, is_group=is_group).name
+            with self.subTest(doctype="Item Group", source=source):
+                with self.assertRaisesRegex(frappe.ValidationError, "requires a formal migration"):
+                    frappe.rename_doc("Item Group", source, source + " corrected")
+                with self.assertRaisesRegex(frappe.ValidationError, "requires a formal migration"):
+                    frappe.rename_doc("Item Group", source, target, merge=True)
+                with self.assertRaisesRegex(frappe.ValidationError, "requires a formal migration"):
+                    frappe.rename_doc("Item Group", target, source, merge=True)
+
+        self.assertEqual(first.reload().item_code, first.name)
+        self.assertEqual(second.reload().item_code, second.name)
+        self.assertEqual(coding_type.reload().item_group, self.group)
+        self.assertEqual(lock_series(self.prefix), 2)
+
+    def test_daily_allocator_skips_a_reserved_code(self):
+        self.make_type()
+        reserved = self.prefix + "0001"
+        insert_allocation(
+            code=reserved,
+            item_group=self.group,
+            state="Reserved",
+            source_id="sprint1-reservation",
+            evidence="Synthetic archived Item",
+        )
+
+        item = self.make_item()
+        self.assertEqual(item.name, self.prefix + "0002")
+        self.assertEqual(lock_series(self.prefix), 2)
+        self.assertEqual(frappe.db.get_value(ALLOCATION_DOCTYPE, reserved, "state"), "Reserved")
+        self.assertEqual(frappe.db.get_value(ALLOCATION_DOCTYPE, item.name, "state"), "Issued")
+        self.assertFalse(frappe.db.exists("Item", reserved))
 
     def test_late_insert_failure_rolls_back_the_series(self):
         self.make_type()
@@ -329,14 +406,14 @@ class TestItemCoding(IntegrationTestCase):
             self.make_item(**{LEGACY_CODE_FIELD: self.prefix + "0042"})
         self.assertEqual(lock_series(self.prefix), 0)
 
-    def import_record(self, directory, doctype, fields):
+    def import_record(self, directory, doctype, fields, *, import_type=INSERT):
         path = directory / "items.csv"
         meta = frappe.get_meta(doctype)
         with path.open("w", newline="", encoding="utf-8") as output:
             writer = csv.writer(output)
             writer.writerow([meta.get_label(field) for field in fields])
             writer.writerow(fields.values())
-        data_import = frappe.get_doc(doctype="Data Import", reference_doctype=doctype, import_type=INSERT)
+        data_import = frappe.get_doc(doctype="Data Import", reference_doctype=doctype, import_type=import_type)
         importer = Importer(doctype, data_import=data_import, file_path=str(path), console=True)
         with patch.dict(frappe.flags):
             importer.before_import()

@@ -119,6 +119,52 @@
       "verification_method": "./scripts/verify.sh full --test-site test_hamers_integration --allow-test-site-mutations",
       "status": "verified",
       "evidence": "2026-12-05: PR #1 merged at de31acb. Both CI runs passed. Fast validation 100/100, 13 host tests, read-only integration, and 28 disposable-site app tests passed. See docs/hamers-development.md."
+    },
+    {
+      "id": "feat-009",
+      "name": "Sprint 1 framework and guard baseline",
+      "description": "Pin the compatible stable v16 pair and verify the guards before adding controlled title correction or Item reclassification.",
+      "acceptance_criteria": [
+        "Record official stable release evidence, commits, dependency checks, and actual Bench versions.",
+        "Document the native and app reference behavior, permissions, transactions, and dependency checks for both operations.",
+        "Pass fast, host, and matching disposable-site checks for existing save, rename, merge, and allocation behavior."
+      ],
+      "dependencies": [
+        "feat-008"
+      ],
+      "verification_method": "See session-handoff.md for the exact fast, host, and disposable Bench commands.",
+      "status": "verified",
+      "evidence": "2026-12-07: Official stable pair Frappe v16.63.1 and ERPNext v16.62.0. Fast verification, 13 host tests, read-only smoke, migration, and 31 tests passed on the matching disposable site. See session-handoff.md for commands and commits."
+    },
+    {
+      "id": "feat-010",
+      "name": "Sprint 2 controlled Item Group title correction",
+      "description": "Correct approved family or leaf titles while preserving numeric identity, Items, and counters.",
+      "acceptance_criteria": [
+        "Propagate live group references and preserve historical evidence without changing Item Codes or counters.",
+        "Verify permissions, replay of historical imports, rollback, and retries on a matching disposable site."
+      ],
+      "dependencies": [
+        "feat-009"
+      ],
+      "verification_method": "See the Sprint 2 gate in docs/hamers-sprint1-baseline.md.",
+      "status": "pending",
+      "evidence": ""
+    },
+    {
+      "id": "feat-011",
+      "name": "Sprint 3 controlled Item reclassification",
+      "description": "Move the same eligible Item to another approved leaf and rename it using the next available destination code.",
+      "acceptance_criteria": [
+        "Revalidate dependencies and destination specifications, preserve the old allocation, and issue the new code atomically.",
+        "Verify permissions, reference handling, concurrency, rollback, and retries on a matching disposable site."
+      ],
+      "dependencies": [
+        "feat-010"
+      ],
+      "verification_method": "See the Sprint 3 gate in docs/hamers-sprint1-baseline.md.",
+      "status": "pending",
+      "evidence": ""
     }
   ]
 }

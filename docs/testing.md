@@ -14,7 +14,7 @@ Host unit tests exercise Harness behavior without a Frappe database.
 
 ## Manual app verification gate
 
-For changes to app behavior, use the linked Bench on Frappe and ERPNext v16.61.0. Prepare it using [Hamers development](hamers-development.md).
+The tracked integration gate uses a linked Bench on Frappe and ERPNext v16.61.0. Prepare it using [Hamers development](hamers-development.md).
 From this repository, run:
 
 ```bash
@@ -25,6 +25,8 @@ From this repository, run:
 Integration checks the linked app, versions, hooks, and installed module metadata on the configured working site.
 Full also migrates the marked disposable site and runs the `hamers_item_coding.test_item_coding` module.
 The disposable site must have its own site configuration and database, a matching marker, and tests enabled.
+
+For a sprint pinned to a different stable pair, use the exact pair and commands in the [session handoff](../session-handoff.md). Run the read-only smoke check, migration, and app tests on its marked disposable site.
 
 For changes to Desk behavior, exercise the affected path in Desk and record the role and result.
 Record the commands, versions, and results in the handoff or PR. If a check cannot run, report the missing prerequisite and keep the result unverified.

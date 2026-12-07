@@ -4,6 +4,12 @@ Use the tracked app and the existing Bench discovery, skill verification, and se
 Read the [operator guide](operator-guide.fa.md) for phase one behavior.
 Phase two integrated the source and Harness into `main` through [PR #1](https://github.com/AhmadMehrparvar/Frappe-serial-coding/pull/1) at `de31acb`.
 
+## Select a stable v16 baseline
+
+Check the official [Frappe releases](https://github.com/frappe/frappe/releases) and [ERPNext releases](https://github.com/frappe/erpnext/releases) independently. Select the newest compatible published stable tags in major version 16. Exclude drafts, prereleases, and branch heads. Check the release notes and tagged dependency metadata against the app's package requirements. Record the date, exact tags, resolved commit SHAs, and actual Bench versions in the handoff. Run the acceptance tests on a matching disposable site.
+
+The [Sprint 1 baseline](hamers-sprint1-baseline.md) traces the selected releases and reference behavior. The tracked Harness integration settings below pin the original integration check. Use the handoff commands for a separately pinned sprint Bench.
+
 ## Bench and site
 
 1. Select an existing Bench with Frappe and ERPNext at `v16.61.0`.
