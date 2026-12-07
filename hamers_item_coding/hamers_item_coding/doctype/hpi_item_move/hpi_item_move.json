@@ -1,0 +1,107 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Item Move",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "autoname": "field:request_id",
+  "field_order": [
+    "request_id",
+    "item",
+    "old_code",
+    "new_code",
+    "source_group",
+    "destination_group",
+    "actor",
+    "reason",
+    "source_specifications",
+    "intent_hash"
+  ],
+  "fields": [
+    {
+      "fieldname": "request_id",
+      "label": "Request ID",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "item",
+      "label": "Current Item",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "read_only": 1,
+      "options": "Item"
+    },
+    {
+      "fieldname": "old_code",
+      "label": "Old Item Code",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "read_only": 1,
+      "unique": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "new_code",
+      "label": "Issued Item Code",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "source_group",
+      "label": "Source Item Group",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "destination_group",
+      "label": "Destination Item Group",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "actor",
+      "label": "Moved By",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "read_only": 1,
+      "options": "User"
+    },
+    {
+      "fieldname": "reason",
+      "label": "Reason",
+      "fieldtype": "Small Text",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "source_specifications",
+      "label": "Source Specification Snapshot",
+      "fieldtype": "Code",
+      "reqd": 1,
+      "read_only": 1,
+      "options": "JSON"
+    },
+    {
+      "fieldname": "intent_hash",
+      "label": "Confirmation Hash",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "read_only": 1,
+      "hidden": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1
+    }
+  ],
+  "sort_field": "creation",
+  "sort_order": "DESC"
+}

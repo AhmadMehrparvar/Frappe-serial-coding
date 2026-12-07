@@ -45,13 +45,23 @@ The action updates the live catalog baseline and records the actor, reason, and 
 
 The POST request commits the rename, live baseline updates, and audit together. If a lock conflict interrupts the request, reload the group and try again from its current name.
 
+## Move a managed Item
+
+Open the saved Item in Desk and select **Move to Item Group**. The operator needs **System Manager**, write access to the Item, and read access to both catalog assignments. Choose the destination leaf and select **Preview Move**.
+
+Review the destination family, prefix, inherited defaults, and required specifications. A preview holds no serial and expires after 15 minutes. Confirm the mapped values, enter a reason, and review external references before moving. Pause integrations and scripts that write the old code during the change.
+
+The first release supports standalone non-stock Items. Resolve any stock history, serial or batch tracking, sales and purchase references, manufacturing dependencies, or variant relationships before using the action. A zero balance does not clear a Bin or stock history dependency. The action can carry comments, file attachments, and earlier move audit links through the native rename. External systems and custom text references need an operator review.
+
+After success, Desk opens the same Item under its destination code. The original issue stays in **HPI Code Allocation**, and **HPI Item Move** records the old and new codes, groups, actor, reason, and source specifications. Retrying the same confirmation returns the recorded result.
+
 ## Catalog and transaction rules
 
 Use the [approved Google Sheet](https://docs.google.com/spreadsheets/d/1RY4jyjiP1445aa7v7fSPUeHFEpEZqw-rnDo9krVpnmA/edit) for catalog decisions. Check it again before changing catalog data.
 Use ERPNext records for routine changes. Preserve existing Item identifiers, permissions, and per-prefix counters.
 Use the tagged [Frappe database](https://github.com/frappe/frappe/blob/v16.61.0/frappe/database/database.py), [Data Import](https://github.com/frappe/frappe/blob/v16.61.0/frappe/core/doctype/data_import/importer.py), and [ERPNext Item](https://github.com/frappe/erpnext/tree/v16.61.0/erpnext/stock/doctype/item) source.
 
-The static guard rejects application commits and full rollbacks. It permits the named rollbacks in the failed-insert and failed-title-correction tests.
+The static guard rejects application commits and full rollbacks. It permits the named rollbacks in the failed-insert, failed-title-correction, and failed-move tests.
 Two existing app import workflows may roll back to their own named savepoints to reject failed work within the transaction.
 The allocation writer and catalog seed patch may insert their internal records with explicit permission bypass.
 Each exception is scoped to its exact file and function.

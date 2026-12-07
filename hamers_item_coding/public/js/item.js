@@ -136,3 +136,108 @@
 		},
 	});
 })();
+
+(() => {
+	const endpoint = "hamers_item_coding.item_move.";
+
+	async function call(method, args) {
+		const { message } = await frappe.call({ method: endpoint + method, args, freeze: true });
+		return message;
+	}
+
+	function show_review(frm, review) {
+		const specification_fields = review.specifications.map((spec, index) => ({
+			fieldname: "spec_" + index,
+			fieldtype: spec.value_kind === "Choice" ? "Select" : "Data",
+			label: spec.attribute_label + (spec.unit ? " (" + spec.unit + ")" : ""),
+			reqd: Number(spec.required_value),
+			default: spec.attribute_value,
+			options: spec.value_kind === "Choice" ? ["", ...(spec.choices || "").split("\n")] : undefined,
+			description: spec.change === "retained" ? __("Carried from the current Item") : __("Review for the destination"),
+		}));
+
+		const dialog = new frappe.ui.Dialog({
+			title: __("Review Item Move"),
+			size: "large",
+			fields: [
+				{ fieldname: "summary", fieldtype: "HTML" },
+				...specification_fields,
+				{ fieldname: "reason", label: __("Reason"), fieldtype: "Small Text", reqd: 1 },
+				{
+					fieldname: "dependencies_reviewed", fieldtype: "Check", reqd: 1,
+					label: __("I reviewed external references and paused integrations that write this Item Code"),
+				},
+			],
+			primary_action_label: __("Move Item"),
+			async primary_action(form) {
+				if (!form.dependencies_reviewed) {
+					frappe.msgprint(__("Confirm that you reviewed external references."));
+					return;
+				}
+				const values = Object.fromEntries(review.specifications.map((spec, index) => [
+					spec.attribute_key, form["spec_" + index] || "",
+				]));
+				const result = await call("confirm", {
+					request_id: review.request_id, values, reason: form.reason, dependencies_reviewed: true,
+				});
+				dialog.hide();
+				frappe.model.remove_from_locals(frm.doctype, review.source);
+				frappe.set_route("Form", frm.doctype, result.item);
+				frappe.show_alert({ message: __("Issued Item Code {0}", [result.item_code]), indicator: "green" });
+			},
+		});
+		const summary = dialog.fields_dict.summary.$wrapper;
+		for (const [label, value] of [
+			[__("Destination family"), review.destination_family],
+			[__("Destination leaf"), review.destination_group],
+			[__("Approved prefix"), review.prefix],
+			[__("Specifications removed from the Item"), review.removed.join(", ") || __("None")],
+			[__("Live administrative references"), review.dependencies.join(", ") || __("None")],
+		]) {
+			const line = $("<p>").appendTo(summary);
+			$("<strong>").text(label + " ").appendTo(line);
+			line.append(document.createTextNode(value));
+		}
+		const defaults = $("<details>").appendTo(summary);
+		$("<summary>").text(__("Review defaults and taxes")).appendTo(defaults);
+		$("<p>").text(__("Item defaults are kept. ERPNext can fill defaults from the destination when the Item has none.")).appendTo(defaults);
+		for (const [key, title] of [
+			["item", __("Current Item defaults")], ["source_group", __("Source group defaults")],
+			["destination_group", __("Destination group defaults")], ["item_taxes", __("Current Item taxes")],
+			["source_taxes", __("Source group taxes")], ["destination_taxes", __("Destination group taxes")],
+		]) {
+			$("<strong>").text(title).appendTo(defaults);
+			const detail = $("<ul>").appendTo(defaults);
+			for (const row of review.defaults[key]) {
+				const fields = Object.entries(row).filter(([, value]) => value !== null && value !== "");
+				$("<li>").text(fields.map(([field, value]) => __(frappe.model.unscrub(field)) + ": " + value).join(", ")).appendTo(detail);
+			}
+			if (!review.defaults[key].length) $("<li>").text(__("None")).appendTo(detail);
+		}
+		dialog.show();
+	}
+
+	frappe.ui.form.on("Item", {
+		refresh(frm) {
+			if (frm.is_new() || frm.is_dirty() || !frm.perm[0]?.write || !frm.doc.custom_hpi_coding_type
+				|| !frappe.user.has_role("System Manager")) return;
+			frm.add_custom_button(__("Move to Item Group"), () => {
+				const dialog = new frappe.ui.Dialog({
+					title: __("Move to Item Group"),
+					fields: [{
+						fieldname: "destination_group", label: __("Destination Item Group"), fieldtype: "Link",
+						options: "Item Group", reqd: 1,
+						get_query: () => ({ filters: { is_group: 0, name: ["!=", frm.doc.item_group] } }),
+					}],
+					primary_action_label: __("Preview Move"),
+					async primary_action({ destination_group }) {
+						const review = await call("preview", { item_code: frm.doc.name, destination_group });
+						dialog.hide();
+						show_review(frm, review);
+					},
+				});
+				dialog.show();
+			});
+		},
+	});
+})();

@@ -5,9 +5,16 @@
 Hamers Item Coding 1.1.0 is integrated into `main` through PR #1 at `de31acb`.
 The imported app source is `832ba87787bd21b6d24348418eb5f529a919249f`.
 
-Sprint 2 implements the permission-checked **Correct Title** action on the native Item Group form. It preserves tree structure, numeric identities, existing Item Codes, and counters. The [handoff](session-handoff.md) records the verified release pair and acceptance results.
+Sprint 3 adds the **Move to Item Group** preview and confirmation. It preserves the same Item and its historical code evidence, validates destination specifications, and records the new code and move audit in one transaction.
 
 The tracked v16.61.0 Harness integration gate remains available for the original pair.
+
+## Sprint 3 verification, 2026-12-07
+
+- Rechecked Frappe v16.63.1 and ERPNext v16.62.0 against the official tags and compatibility metadata.
+- Fast verification scored 100/100. All 13 host tests, smoke, migration, and the Hamers asset build passed.
+- All 39 Bench tests passed, including the earlier sprint gates and rollback after allocation, rename, and issuance. The Desk check moved a leading-zero Item code. Concurrent tests verified unique issuance, a repeated confirmation, and both orderings of a competing dependency write.
+- See the [handoff](session-handoff.md) for commands, release commits, and scope limits.
 
 ## Sprint 2 verification, 2026-12-07
 
@@ -15,7 +22,6 @@ The tracked v16.61.0 Harness integration gate remains available for the original
 - The tagged Frappe v16.63.1 and ERPNext v16.62.0 pair remains the newest compatible stable v16 pair.
 - The smoke check, migration, and all 35 Bench tests passed on the marked disposable site. The new tests cover family and leaf correction, native display names and Links, allocator continuity, permissions, collisions, structural guards, rollback, and historical replay.
 - The Bench asset build passed. A Desk operator corrected a family and leaf and verified the audit, unchanged Item Code, and tree.
-- Next is `feat-011` for controlled Item reclassification.
 
 ## Sprint 1 verification, 2026-12-07
 

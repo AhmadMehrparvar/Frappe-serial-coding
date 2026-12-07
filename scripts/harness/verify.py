@@ -108,6 +108,10 @@ def has_unreviewed_call(app, file, tree):
 			"test_item_coding.py",
 			"test_group_title_correction_rolls_back_after_native_rename",
 		): "failed_group_title",
+		(
+			"test_item_coding.py",
+			"test_move_rolls_back_after_allocation_and_native_rename",
+		): "failed_item_move",
 		("historical_import.py", "process"): "hpi_historical_row",
 		("specification_import.py", "apply"): "hpi_specification_import",
 	}

@@ -18,6 +18,10 @@ doctype_js = {
 app_include_js = ["/assets/hamers_item_coding/js/technical_search.js"]
 extend_doctype_class = {"Item": ["hamers_item_coding.item.CodedItem"]}
 doc_events = {
+    "*": {
+        event: "hamers_item_coding.move_dependencies.lock_referenced_items"
+        for event in ("before_save", "before_submit", "before_update_after_submit", "before_cancel")
+    },
     "Item": {
         "before_insert": "hamers_item_coding.item.prepare_insert",
         "before_validate": "hamers_item_coding.item.validate_item",

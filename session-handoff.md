@@ -4,20 +4,18 @@ Last Updated: 2026-12-07
 
 ## Current Objective
 
-Sprint 2 adds controlled title correction for approved Item Group families and leaves. The work starts from Sprint 1 commit `a3f8a2a`. Native Item Group Links, the approved catalog baseline, and the correction audit stay consistent in one POST transaction. Issued Item Codes and Series counters keep their values.
+Sprint 3 adds **Move to Item Group** for a saved managed Item. It builds on the Sprint 1 guards at `a3f8a2a` and Sprint 2 title correction at `e6c3c98`. The [development guide](docs/hamers-development.md#move-a-managed-item) documents the Desk workflow.
 
 ## Verified release pair
 
-The independent official listings still select the pair below. Frappe and the app require Python 3.14. ERPNext requires Frappe `>=16.60.0,<17.0.0`. Hamers requires both apps at `>=16.61.0,<17.0.0`. [Frappe releases](https://github.com/frappe/frappe/releases), [ERPNext releases](https://github.com/frappe/erpnext/releases), [Frappe package metadata](https://github.com/frappe/frappe/blob/v16.63.1/pyproject.toml), [ERPNext package metadata](https://github.com/frappe/erpnext/blob/v16.62.0/pyproject.toml), [Hamers package metadata](pyproject.toml)
+Checked the official release listings independently on 2026-12-07. The same pair remains the newest compatible set of published stable v16 tags. ERPNext requires Frappe `>=16.60.0,<17.0.0`. Hamers requires both apps at `>=16.61.0,<17.0.0`. The Bench uses Python 3.14.10 and Bench CLI 5.31.1. [Frappe releases](https://github.com/frappe/frappe/releases), [ERPNext releases](https://github.com/frappe/erpnext/releases), [Frappe metadata](https://github.com/frappe/frappe/blob/v16.63.1/pyproject.toml), [ERPNext metadata](https://github.com/frappe/erpnext/blob/v16.62.0/pyproject.toml), [Hamers metadata](pyproject.toml)
 
-| Component | Actual version | Tagged source commit |
+| Component | Exact tag | Commit |
 | --- | --- | --- |
 | Frappe | `v16.63.1` | `042b58972f7c9292cbf629e4fbac336d29391195` |
 | ERPNext | `v16.62.0` | `76df2a3f07707d8741862b28f2dfa18078763580` |
-| Hamers Item Coding | `1.1.0` | Linked Sprint 2 checkout |
-| Bench CLI / Python | `5.31.1` / `3.14.10` | |
 
-The tagged Item Group uses `field:item_group_name` naming. The tree falls back to the document name for its node label. The correction calls the native rename implementation with merge disabled and validation and permissions enabled. The native nested-set hooks keep the tree links current. [Item Group guide](https://docs.frappe.io/erpnext/item-group), [Document API](https://docs.frappe.io/framework/user/en/api/document), [Renaming Documents](https://docs.frappe.io/erpnext/renaming-documents), [Item Group schema](https://github.com/frappe/erpnext/blob/v16.62.0/erpnext/setup/doctype/item_group/item_group.json), [tree source](https://github.com/frappe/frappe/blob/v16.63.1/frappe/desk/treeview.py), [rename source](https://github.com/frappe/frappe/blob/v16.63.1/frappe/model/rename_doc.py)
+Native rename updates the Item identity and Link values. ERPNext's Item hook updates `item_code`; the move runs a normal Document save for the new group and specifications. ERPNext preserves existing Item default rows and can copy group defaults to an Item with none. Frappe commits a successful POST and rolls back an exceptional POST. [Item guide](https://docs.frappe.io/erpnext/item), [Renaming Documents](https://docs.frappe.io/erpnext/renaming-documents), [Document API](https://docs.frappe.io/framework/user/en/api/document), [database transaction model](https://docs.frappe.io/framework/user/en/api/database#database-transaction-model), [native rename](https://github.com/frappe/frappe/blob/v16.63.1/frappe/model/rename_doc.py), [ERPNext Item controller](https://github.com/frappe/erpnext/blob/v16.62.0/erpnext/stock/doctype/item/item.py)
 
 ## Verification evidence
 
@@ -27,11 +25,11 @@ Initialization and the fast verifier scored 100/100. All 13 host tests, JavaScri
 ./init.sh
 ./scripts/verify.sh fast
 python3 -B -m unittest discover -s tests -v
-node --check hamers_item_coding/public/js/item_group.js
+node --check hamers_item_coding/public/js/item.js
 git diff --check
 ```
 
-The workspace Bench is `/workspace/hamers-dev/sprint1`. Its marked disposable MariaDB site is `test_hamers_sprint1`. Set `app_repo` to the linked Hamers checkout.
+The Bench is `/workspace/hamers-dev/sprint1` and the marked disposable MariaDB site is `test_hamers_sprint1`. Set `app_repo` to the linked checkout before running these commands from Bench.
 
 ```bash
 bench version
@@ -42,24 +40,34 @@ bench --site test_hamers_sprint1 migrate
 bench --site test_hamers_sprint1 run-tests --module hamers_item_coding.test_item_coding
 ```
 
-The read-only smoke check, migration, and all 35 integration tests passed. The tests use an operator with System Manager and Item Manager for successful corrections. They verify both role requirements, native display names, Links, baseline fields, historical replay, subsequent issuance, and rollback after the native rename and baseline update.
+The read-only smoke check, migration, and all 39 Bench tests passed on the pinned pair. Tests cover same- and cross-family moves, permissions, stale and repeated requests, technical duplicates, exhausted capacity, and rollback after allocation, native rename, and issuance. The Hamers asset build passed with `bench build --app hamers_item_coding --force`.
 
-`bench build --apps frappe,erpnext,hamers_item_coding --force` passed after setting the isolated Bench's missing socket port. A headless Chromium check used the **Correct Title** action as a user with System Manager and Item Manager. Both POST requests returned success. The browser reached both corrected forms and verified the audit, existing Item Code, and tree. The standalone development server did not include a realtime service.
+A headless Chromium run used System Manager and Item Manager on the marked site. The preview showed the destination family, prefix, and mapped specification without publishing a code. The POST opened the same Item at `0940020001`, and the audit preserved `0940010001`. The standalone server did not include realtime browser delivery.
 
-The [Frappe Semgrep rules](https://github.com/frappe/semgrep-rules/tree/81a6e3d47a328249e8ddf04c586e493dd5553002) reported eight findings across the changed Python and JavaScript files. The baseline scan reproduced all eight on the previous commit. Seven are missing annotations on pre-existing historical import API parameters. One is a functional-style check on the pre-existing host verifier map call.
+The independent database-connection test ran from the Bench `sites` directory.
 
-## Blockers and remaining gates
+```bash
+"$bench_root/env/bin/python" /workspace/scratch/hamers-sprint3/verify_parallel_moves.py
+```
 
-The next sprint must test competing writes that might create a dependency while an Item is moving. A title correction creates an immutable old-name audit. Historical import resolves the current leaf through that audit and validates the original hash against the allocation's recorded group. A staged batch whose live Link changed needs a new preview.
+An ordinary issue and two matching confirmations ran concurrently. They produced two distinct codes, and one confirmation replayed the existing result. A Comment writer racing after the move could not use the old code. An Item Price that committed first blocked the move.
+
+The [Frappe Semgrep rules](https://github.com/frappe/semgrep-rules/tree/81a6e3d47a328249e8ddf04c586e493dd5553002) found one pre-existing style finding on the host verifier's map call. They reported no new findings.
+
+## Blockers and scope limits
+
+The dependency scan checks installed Link and Dynamic Link metadata and the ERPNext Pricing Rule's text Item Code. It rejects operational references and tracks approved administrative links through native rename. It does not inspect arbitrary text, virtual references, external databases, or direct SQL writers. The operator reviews and pauses those integrations. Normal Document saves, submits, updates after submit, and cancels lock referenced managed Item codes so they cannot add a late link to the old code.
+
+A move locks the two coding types in prefix order, then the source Item and destination counter. The database can roll back a lock timeout or deadlock. Reload and preview again if the source still has its old code. If confirmation already committed, retry with the same request and values.
 
 ## Files for the next session
 
-- [Group title correction](hamers_item_coding/group_titles.py) contains the scoped native rename, baseline update, and historical title lookup.
-- [Historical import](hamers_item_coding/historical_import.py) preserves source hashes and reservations while using the current leaf for successful imports.
-- [Sprint 1 baseline](docs/hamers-sprint1-baseline.md#sprint-3-item-reclassification) describes the eligibility checks, allocator, and transaction requirements for the Item move.
+- [Item move](hamers_item_coding/item_move.py) has the expiring preview, native rename, destination validation, and issuance.
+- [Dependency check](hamers_item_coding/move_dependencies.py) has the installed-schema scan, supported references, and ordinary writer locks.
+- [Sprint 1 baseline](docs/hamers-sprint1-baseline.md) records the earlier design and both predecessor acceptance gates.
 
 ## Next Session
 
 ### Recommended Next Step
 
-Start `feat-011` for controlled Item reclassification. Follow [AGENTS.md](AGENTS.md) and check Git before running `./init.sh`.
+Sprint 3 is the stop point for this delivery. Follow [AGENTS.md](AGENTS.md) and check Git before running `./init.sh` for future work.

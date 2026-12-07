@@ -339,6 +339,195 @@ class TestItemCoding(IntegrationTestCase):
         legacy.save()
         self.assertEqual(preview(legacy.name)["rows"][0]["status"], "Rejected")
 
+    def make_move_destination(self, across_families=False, specifications=None):
+        source_prefix, source_group = self.prefix, self.group
+        if across_families:
+            family_code = next(
+                str(code) for code in range(898, 850, -1)
+                if not frappe.db.exists("Item Group", {"name": ("like", f"{code} | %")})
+            )
+            family = self.make_group(f"{family_code} | Move destination", get_root_of("Item Group"), is_group=1).name
+        else:
+            family_code = source_prefix[:3]
+            family = frappe.db.get_value("Item Group", source_group, "parent_item_group")
+
+        self.prefix = next(
+            f"{family_code}{serial:03}" for serial in range(998, 1, -1)
+            if not frappe.db.exists(TYPE_DOCTYPE, f"{family_code}{serial:03}")
+            and not frappe.db.exists("Item Group", {"name": ("like", f"{family_code}{serial:03} | %")})
+        )
+        self.group = self.make_group(f"{self.prefix} | Move destination leaf", family).name
+        try:
+            destination = self.make_type()
+            if specifications is not None:
+                destination.set("specifications", specifications)
+            destination.migration_status = "Complete"
+            destination.save()
+            return destination
+        finally:
+            self.prefix, self.group = source_prefix, source_group
+
+    def test_move_within_family_preserves_old_issue_and_native_links(self):
+        from frappe.tests.classes.context_managers import set_user
+
+        from hamers_item_coding.item_move import confirm, preview
+        from hamers_item_coding.move_dependencies import MOVE_DOCTYPE
+
+        self.make_type()
+        item = self.make_item("4")
+        destination = self.make_move_destination()
+        reserved = destination.name + "0001"
+        insert_allocation(code=reserved, item_group=destination.item_group, state="Reserved")
+        old_code, original_creation = item.name, item.reload().creation
+        original_issue = frappe.get_doc(ALLOCATION_DOCTYPE, old_code).as_dict()
+        comment = item.add_comment("Comment", "Preserve this Item reference")
+        manager = self.make_title_correction_user("System Manager", "Item Manager")
+        with set_user(manager.name):
+            review = preview(old_code, destination.item_group)
+            self.assertIn("Comment", review["dependencies"])
+            self.assertNotIn("item_code", review)
+            self.assertEqual(review["destination_family"], destination.approved_parent_group)
+            self.assertEqual(lock_series(destination.name), 0)
+            self.assertEqual(review["specifications"][0]["attribute_value"], "4")
+            result = confirm(review["request_id"], frappe.as_json({"size": "4"}), "Correct classification", True)
+            again = confirm(review["request_id"], {"size": "4"}, "Correct classification", True)
+            self.assertTrue(again["replayed"])
+            self.assertEqual(again["item_code"], result["item_code"])
+            with self.assertRaisesRegex(frappe.ValidationError, "already been used"):
+                confirm(review["request_id"], {"size": "4"}, "A different confirmation", True)
+
+        new_code = destination.name + "0002"
+        self.assertEqual(result["item_code"], new_code)
+        self.assertFalse(frappe.db.exists("Item", old_code))
+        renamed = frappe.get_doc("Item", new_code)
+        self.assertEqual((renamed.creation, renamed.item_code, renamed.item_group, renamed.get(TYPE_FIELD)),
+                         (original_creation, new_code, destination.item_group, destination.name))
+        self.assertEqual(renamed.item_name, item.item_name)
+        self.assertEqual(comment.reload().reference_name, new_code)
+        self.assertEqual(frappe.get_doc(ALLOCATION_DOCTYPE, old_code).as_dict(), original_issue)
+        self.assertEqual(frappe.db.get_value(ALLOCATION_DOCTYPE, new_code, "state"), "Issued")
+        self.assertEqual(frappe.db.get_value(ALLOCATION_DOCTYPE, reserved, "state"), "Reserved")
+        self.assertEqual(lock_series(self.prefix), 1)
+        self.assertEqual(lock_series(destination.name), 2)
+        audit = frappe.get_doc(MOVE_DOCTYPE, result["audit"])
+        self.assertEqual((audit.old_code, audit.new_code, audit.actor, audit.reason),
+                         (old_code, new_code, manager.name, "Correct classification"))
+        with self.assertRaisesRegex(frappe.ValidationError, "cannot be renamed or merged"):
+            frappe.rename_doc("Item", new_code, "GENERIC-RENAME")
+
+        across = self.make_move_destination(across_families=True)
+        second = preview(new_code, across.item_group)
+        third_code = confirm(second["request_id"], {"size": "4"}, "Cross-family follow-up", True)["item_code"]
+        self.assertEqual(audit.reload().item, third_code)
+        self.assertEqual((audit.old_code, audit.new_code), (old_code, new_code))
+        self.assertEqual(comment.reload().reference_name, third_code)
+
+    def test_move_across_families_requires_new_specs_and_rejects_duplicate(self):
+        from hamers_item_coding.item_move import confirm, preview
+
+        self.make_type()
+        item = self.make_item("8")
+        destination = self.make_move_destination(across_families=True, specifications=[{
+            "attribute_key": "finish", "attribute_label": "Finish",
+            "value_kind": "Choice", "required_value": 1, "choices": "Matte\nGloss",
+        }])
+        existing = self.make_item(
+            item_group=destination.item_group,
+            **{TYPE_FIELD: destination.name, VALUES_FIELD: [{"attribute_key": "finish", "attribute_value": "Matte"}]},
+        )
+        review = preview(item.name, destination.item_group)
+        self.assertNotEqual(review["destination_family"], frappe.db.get_value("Item Group", self.group, "parent_item_group"))
+        self.assertEqual(review["removed"], ["size"])
+        self.assertEqual(review["specifications"][0]["attribute_value"], "")
+        for values, message in (({}, "Enter a value"), ({"finish": "Matte"}, "same technical specifications")):
+            with self.subTest(values=values), self.assertRaisesRegex(frappe.ValidationError, message):
+                confirm(review["request_id"], values, "Move across families", True)
+        self.assertEqual(lock_series(destination.name), 1)
+        result = confirm(review["request_id"], {"finish": "Gloss"}, "Move across families", True)
+        moved = frappe.get_doc("Item", result["item"])
+        self.assertNotEqual(existing.name, moved.name)
+        self.assertEqual(moved.name, destination.name + "0002")
+        self.assertEqual([(row.attribute_key, row.attribute_value) for row in moved.get(VALUES_FIELD)], [("finish", "Gloss")])
+
+    def test_move_rejects_stale_access_exhaustion_and_operational_dependencies(self):
+        from frappe.tests.classes.context_managers import set_user
+
+        from hamers_item_coding.item_move import confirm, preview
+        from hamers_item_coding.series import reconcile_series
+
+        self.make_type()
+        item = self.make_item("9")
+        destination = self.make_move_destination()
+        for roles in (("Item Manager",), ("System Manager",)):
+            with set_user(self.make_title_correction_user(*roles).name):
+                with self.assertRaises(frappe.PermissionError):
+                    preview(item.name, destination.item_group)
+        first = preview(item.name, destination.item_group)
+        item.description = "Edited after preview"
+        item.save()
+        with self.assertRaisesRegex(frappe.ValidationError, "Preview the move again"):
+            confirm(first["request_id"], {"size": "9"}, "Stale request", True)
+
+        second = preview(item.name, destination.item_group)
+        rule = frappe.get_doc(doctype="Pricing Rule Detail", name=frappe.generate_hash(),
+                              parent="Sprint 3 pricing dependency fixture", parenttype="Pricing Rule",
+                              parentfield="items", item_code=item.name)
+        rule.db_insert()
+        with self.assertRaisesRegex(frappe.ValidationError, "Pricing Rule Detail"):
+            confirm(second["request_id"], {"size": "9"}, "Dependent request", True)
+        frappe.db.delete("Pricing Rule Detail", {"name": rule.name})
+        bin_row = frappe.get_doc(doctype="Bin", name=frappe.generate_hash(), item_code=item.name, actual_qty=0)
+        bin_row.db_insert()
+        with self.assertRaisesRegex(frappe.ValidationError, "Bin"):
+            preview(item.name, destination.item_group)
+        frappe.db.delete("Bin", {"name": bin_row.name})
+        for field, message in (("is_stock_item", "Only non-stock Items"), ("has_batch_no", "batch"),
+                               ("has_variants", "Templates and variants")):
+            frappe.db.set_value("Item", item.name, field, 1)
+            with self.subTest(field=field), self.assertRaisesRegex(frappe.ValidationError, message):
+                preview(item.name, destination.item_group)
+            frappe.db.set_value("Item", item.name, field, 0)
+        self.assertEqual(lock_series(destination.name), 0)
+        reconcile_series(destination.name, 9999)
+        with self.assertRaisesRegex(frappe.ValidationError, "no remaining Item Codes"):
+            preview(item.name, destination.item_group)
+
+    def test_move_rolls_back_after_allocation_and_native_rename(self):
+        from hamers_item_coding import item_move
+        from hamers_item_coding.move_dependencies import MOVE_DOCTYPE
+
+        self.make_type()
+        item = self.make_item("10")
+        destination = self.make_move_destination()
+        old_code = item.name
+        new_code = destination.name + "0001"
+        native_rename = item_move.rename_doc
+
+        def fail_after_rename(**kwargs):
+            native_rename(**kwargs)
+            raise RuntimeError("Simulated rename failure")
+
+        from hamers_item_coding.hamers_item_coding.doctype.hpi_item_move.hpi_item_move import HPIItemMove
+
+        for stage, failure in (
+            ("allocated", patch.object(item_move, "rename_doc", side_effect=RuntimeError("Simulated failure"))),
+            ("renamed", patch.object(item_move, "rename_doc", side_effect=fail_after_rename)),
+            ("issued", patch.object(HPIItemMove, "validate", side_effect=RuntimeError("Simulated audit failure"))),
+        ):
+            review = item_move.preview(old_code, destination.item_group)
+            frappe.db.savepoint("failed_item_move")
+            with self.subTest(stage=stage), failure, self.assertRaisesRegex(RuntimeError, "Simulated"):
+                item_move.confirm(review["request_id"], {"size": "10"}, "Check rollback", True)
+            if stage == "issued":
+                self.assertTrue(frappe.db.exists(ALLOCATION_DOCTYPE, new_code))
+            self.assertEqual(lock_series(destination.name), 1)
+            frappe.db.rollback(save_point="failed_item_move")
+            self.assertFalse(frappe.db.exists("Item", new_code))
+            self.assertFalse(frappe.db.exists(ALLOCATION_DOCTYPE, new_code))
+            self.assertFalse(frappe.db.exists(MOVE_DOCTYPE, review["request_id"]))
+            self.assertEqual(frappe.db.get_value("Item", old_code, "item_group"), self.group)
+            self.assertEqual(lock_series(destination.name), 0)
+
     def test_daily_allocator_skips_a_reserved_code(self):
         self.make_type()
         reserved = self.prefix + "0001"

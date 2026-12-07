@@ -1,3 +1,5 @@
+from contextvars import ContextVar
+
 import frappe
 from frappe import _
 
@@ -14,6 +16,10 @@ from hamers_item_coding.specifications import (
 )
 
 
+rename_permission = ContextVar("hpi_item_rename_permission", default=None)
+move_permission = ContextVar("hpi_item_move_permission", default=None)
+
+
 class CodedItem:
     def autoname(self):
         if code := self.flags.hpi_allocated_code:
@@ -22,7 +28,10 @@ class CodedItem:
             super().autoname()
 
     def before_rename(self, old_name, new_name, merge=False):
-        if self.get(TYPE_FIELD) or is_reserved_code(new_name):
+        allowed = rename_permission.get()
+        if (self.get(TYPE_FIELD) or is_reserved_code(new_name)) and (
+            not allowed or allowed[0] is not self or allowed[1:] != (old_name, new_name, merge)
+        ):
             frappe.throw(_("Items managed by ten-digit item coding cannot be renamed or merged."))
         return super().before_rename(old_name, new_name, merge)
 
@@ -126,6 +135,12 @@ def validate_item(doc, method=None):
         frappe.throw(_("Approved Legacy Item Code is only available when inserting new Items."))
     old = doc.get_doc_before_save()
     old_type = old.get(TYPE_FIELD)
+    allowed = move_permission.get()
+    if allowed and allowed[0] is doc and allowed[1:] == (
+        old.item_group, old_type, doc.item_group, doc.get(TYPE_FIELD), doc.name
+    ) and doc.item_code == doc.name:
+        set_technical_signature(doc, technical_signature(doc, doc.get(TYPE_FIELD), doc.get(VALUES_FIELD)))
+        return
     if doc.get(TYPE_FIELD) != old_type:
         frappe.throw(_("The Item Coding Type cannot be changed on a saved Item."))
     if not old_type:

@@ -162,9 +162,9 @@
       "dependencies": [
         "feat-010"
       ],
-      "verification_method": "See the Sprint 3 gate in docs/hamers-sprint1-baseline.md.",
-      "status": "pending",
-      "evidence": ""
+      "verification_method": "See the versioned disposable-site and concurrency commands in session-handoff.md.",
+      "status": "verified",
+      "evidence": "2026-12-07: Frappe v16.63.1 and ERPNext v16.62.0. Fast verification 100/100, 13 host tests, 39 matching-site tests, asset build, Desk preview and move, and independent concurrent issuance, replay, and dependency races passed. See session-handoff.md."
     }
   ]
 }
