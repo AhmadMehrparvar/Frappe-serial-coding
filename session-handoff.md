@@ -4,7 +4,19 @@ Last Updated: 2026-12-07
 
 ## Current Objective
 
-Sprint 3 adds **Move to Item Group** for a saved managed Item. It builds on the Sprint 1 guards at `a3f8a2a` and Sprint 2 title correction at `e6c3c98`. The [development guide](docs/hamers-development.md#move-a-managed-item) documents the Desk workflow.
+Sprint 4 end-to-end acceptance is complete on top of Sprint 1 (`a3f8a2a`), Sprint 2 (`e6c3c98`), and Sprint 3 (`6260b9b`). No further feature objective has been selected. See the [Sprint 4 acceptance record](docs/hamers-sprint4-acceptance.md) for the result matrix, operator procedure, and limits.
+
+## Sprint 4 acceptance, 2026-12-07
+
+The current newest compatible stable-v16 pair remains Frappe `v16.63.1` (`042b58972f7c9292cbf629e4fbac336d29391195`) and ERPNext `v16.62.0` (`76df2a3f07707d8741862b28f2dfa18078763580`). Official release listings independently checked on 2026-12-07 show publication dates of 2026-12-04 and 2026-12-02. ERPNext requires Frappe `>=16.60.0,<17.0.0`; Hamers requires both apps `>=16.61.0,<17.0.0`. Actual Bench: Python 3.14.10, Bench CLI 5.31.1, Frappe 16.63.1, ERPNext 16.62.0, app 1.1.0. The pair did not change, so earlier acceptance suites did not need a pair-change revalidation.
+
+The marked disposable MariaDB site `/workspace/hamers-dev/sprint1/sites/test_hamers_sprint1` passed read-only smoke, migration, and all 40 tests in `hamers_item_coding.test_item_coding`. A regression test added in Sprint 4 covers pre-allocation rejection for Purchase Order Item, Sales Order Item, BOM Item, Work Order, and Stock Ledger Entry references. Existing tests cover Pricing Rule Detail, zero-quantity Bin, and stock/serial/batch/asset flags. The host harness has 13 passing tests; `./init.sh`, fast verification at 100/100, JavaScript syntax, diff checks, and Semgrep on the changed test file passed.
+
+On Desk, a System Manager/Item Manager corrected the family and leaf titles and moved the same Item from `9980010001` to `9980020001`. The move preview showed destination prefix, retained Size value `5`, and its Comment dependency without allocating. After confirmation, the Item retained its values, the Comment Link resolved to the new code, and the old allocation remained `Issued`. Both title audits and the move audit record the responsible user and reason. Source counter remained 1; destination counter is 1 after its first successful issue.
+
+The confirmation took 2,916 ms from the browser's **Move Item** click to the successful response for one Item with one Comment. At end of this acceptance run, the site contained 31 Items and 67 Comments and Frappe exposed 117 Item Link fields; those counts include other Sprint 3 and concurrency fixtures. This is a single development-site observation, not a production-scale or repeated percentile benchmark.
+
+The independent concurrency check passed again: one ordinary issue and two identical move confirmations on one destination prefix produced two distinct codes exactly once; a late Comment write and an existing Item Price blocked the corresponding move. Purchase/sales documents, BOM/production records, and stock-ledger references are unsupported and were tested as unsubmitted/direct Link fixtures that rejected before allocation. No posted purchase/sales transaction or valued stock history was created, and no production quantity/value was changed. The operator must review external text/labels and pause integrations that write old codes. Production upgrade/deployment was outside this sprint.
 
 ## Verified release pair
 
@@ -68,6 +80,4 @@ A move locks the two coding types in prefix order, then the source Item and dest
 
 ## Next Session
 
-### Recommended Next Step
-
-Sprint 3 is the stop point for this delivery. Follow [AGENTS.md](AGENTS.md) and check Git before running `./init.sh` for future work.
+Sprint 4 is the stop point for this delivery. Follow [AGENTS.md](AGENTS.md), inspect Git state, and use the acceptance record before starting any separately scoped work.

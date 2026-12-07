@@ -165,6 +165,23 @@
       "verification_method": "See the versioned disposable-site and concurrency commands in session-handoff.md.",
       "status": "verified",
       "evidence": "2026-12-07: Frappe v16.63.1 and ERPNext v16.62.0. Fast verification 100/100, 13 host tests, 39 matching-site tests, asset build, Desk preview and move, and independent concurrent issuance, replay, and dependency races passed. See session-handoff.md."
+    },
+    {
+      "id": "feat-012",
+      "name": "Sprint 4 end-to-end operation acceptance",
+      "description": "Verify family and leaf title correction and managed Item moves on the selected stable v16 pair.",
+      "acceptance_criteria": [
+        "On a matching disposable site, correct a family and leaf title while preserving approved mappings, existing Item Codes, counters, and audit history.",
+        "Move the same eligible Item through Desk, preserve native supported Links and original allocation, and record the actor, reason, source and destination.",
+        "Reject representative purchase, sales, BOM, production, and stock dependencies before allocating a destination code.",
+        "Recheck normal issuance, historical imports, specification updates, rollback/retry, and concurrency; document measured duration and limitations."
+      ],
+      "dependencies": [
+        "feat-011"
+      ],
+      "verification_method": "See docs/hamers-sprint4-acceptance.md for exact version pair, disposable-site commands, Desk evidence, and limits.",
+      "status": "verified",
+      "evidence": "2026-12-07: Frappe v16.63.1 / ERPNext v16.62.0; matching Bench smoke and migration passed, all 40 app integration tests and 13 host tests passed, fast verifier 100/100, Desk family/leaf corrections and Item move passed, and concurrency/retry checks passed. Added regression coverage blocks Purchase Order Item, Sales Order Item, BOM Item, Work Order, and Stock Ledger Entry before allocation. One linked-Item Desk confirmation took 2,916 ms; this is a single disposable-site observation. See docs/hamers-sprint4-acceptance.md."
     }
   ]
 }

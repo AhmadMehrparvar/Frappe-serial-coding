@@ -55,6 +55,8 @@ The first release supports standalone non-stock Items. Resolve any stock history
 
 After success, Desk opens the same Item under its destination code. The original issue stays in **HPI Code Allocation**, and **HPI Item Move** records the old and new codes, groups, actor, reason, and source specifications. Retrying the same confirmation returns the recorded result.
 
+The latest end-to-end acceptance evidence, version pair, and unsupported dependency limits are in the [Sprint 4 acceptance record](hamers-sprint4-acceptance.md).
+
 ## Catalog and transaction rules
 
 Use the [approved Google Sheet](https://docs.google.com/spreadsheets/d/1RY4jyjiP1445aa7v7fSPUeHFEpEZqw-rnDo9krVpnmA/edit) for catalog decisions. Check it again before changing catalog data.

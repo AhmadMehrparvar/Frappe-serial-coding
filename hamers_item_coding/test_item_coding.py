@@ -492,6 +492,92 @@ class TestItemCoding(IntegrationTestCase):
         with self.assertRaisesRegex(frappe.ValidationError, "no remaining Item Codes"):
             preview(item.name, destination.item_group)
 
+    def test_move_blocks_erpnext_transactions_manufacturing_and_stock_before_allocation(self):
+        from hamers_item_coding.item_move import preview
+
+        self.make_type()
+        item = self.make_item("10")
+        destination = self.make_move_destination()
+        destination_counter = lock_series(destination.name)
+        references = (
+            (
+                "Purchase Order Item",
+                {
+                    "parent": "Sprint 4 purchase fixture",
+                    "parenttype": "Purchase Order",
+                    "parentfield": "items",
+                    "item_code": item.name,
+                    "qty": 1,
+                    "rate": 1,
+                    "uom": self.uom,
+                    "stock_uom": self.uom,
+                    "conversion_factor": 1,
+                },
+            ),
+            (
+                "Sales Order Item",
+                {
+                    "parent": "Sprint 4 sales fixture",
+                    "parenttype": "Sales Order",
+                    "parentfield": "items",
+                    "item_code": item.name,
+                    "qty": 1,
+                    "rate": 1,
+                    "uom": self.uom,
+                    "stock_uom": self.uom,
+                    "conversion_factor": 1,
+                },
+            ),
+            (
+                "BOM Item",
+                {
+                    "parent": "Sprint 4 BOM fixture",
+                    "parenttype": "BOM",
+                    "parentfield": "items",
+                    "item_code": item.name,
+                    "qty": 1,
+                    "uom": self.uom,
+                    "stock_uom": self.uom,
+                    "conversion_factor": 1,
+                },
+            ),
+            (
+                "Work Order",
+                {
+                    "production_item": item.name,
+                    "qty": 1,
+                    "company": frappe.db.get_single_value("Global Defaults", "default_company"),
+                    "planned_start_date": frappe.utils.today(),
+                },
+            ),
+            (
+                "Stock Ledger Entry",
+                {
+                    "item_code": item.name,
+                    "warehouse": frappe.db.get_value("Warehouse", {}, "name"),
+                    "company": frappe.db.get_value("Company", {}, "name"),
+                    "posting_date": frappe.utils.today(),
+                    "voucher_type": "Purchase Receipt",
+                    "voucher_no": "Sprint 4 stock fixture",
+                    "actual_qty": 0,
+                    "qty_after_transaction": 0,
+                    "valuation_rate": 0,
+                    "stock_value": 0,
+                    "stock_value_difference": 0,
+                    "is_cancelled": "No",
+                },
+            ),
+        )
+
+        for doctype, fields in references:
+            with self.subTest(doctype=doctype):
+                reference = frappe.get_doc(doctype=doctype, **fields)
+                reference.db_insert()
+                with self.assertRaisesRegex(frappe.ValidationError, doctype):
+                    preview(item.name, destination.item_group)
+                self.assertEqual(lock_series(destination.name), destination_counter)
+                frappe.db.delete(doctype, {"name": reference.name})
+
     def test_move_rolls_back_after_allocation_and_native_rename(self):
         from hamers_item_coding import item_move
         from hamers_item_coding.move_dependencies import MOVE_DOCTYPE

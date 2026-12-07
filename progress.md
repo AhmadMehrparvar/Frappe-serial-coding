@@ -7,6 +7,8 @@ The imported app source is `832ba87787bd21b6d24348418eb5f529a919249f`.
 
 Sprint 3 adds the **Move to Item Group** preview and confirmation. It preserves the same Item and its historical code evidence, validates destination specifications, and records the new code and move audit in one transaction.
 
+Sprint 4 validates family and leaf title corrections and Item moves end to end. Its current release pair remains Frappe v16.63.1 and ERPNext v16.62.0. See [Sprint 4 acceptance](docs/hamers-sprint4-acceptance.md) for exact versions, test commands, results, operator steps, and unsupported cases.
+
 The tracked v16.61.0 Harness integration gate remains available for the original pair.
 
 ## Sprint 3 verification, 2026-12-07
@@ -15,6 +17,13 @@ The tracked v16.61.0 Harness integration gate remains available for the original
 - Fast verification scored 100/100. All 13 host tests, smoke, migration, and the Hamers asset build passed.
 - All 39 Bench tests passed, including the earlier sprint gates and rollback after allocation, rename, and issuance. The Desk check moved a leading-zero Item code. Concurrent tests verified unique issuance, a repeated confirmation, and both orderings of a competing dependency write.
 - See the [handoff](session-handoff.md) for commands, release commits, and scope limits.
+
+## Sprint 4 verification, 2026-12-07
+
+- The official stable-v16 release listings still select Frappe v16.63.1 and ERPNext v16.62.0; no earlier acceptance suite needed a version-change revalidation.
+- On the matching marked MariaDB site, the read-only smoke check, migration, and all 40 app tests passed. The new regression test blocks purchase, sales, BOM, Work Order, and stock-ledger references before destination allocation.
+- A System Manager/Item Manager corrected one family and leaf in Desk, then moved the same Item with a Comment link. Its code changed from `9980010001` to `9980020001`; the old allocation and move audit remain traceable. Desk confirmation took 2,916 ms in this single-item, one-Comment observation.
+- Normal issuance concurrent with two duplicate confirmations produced two distinct codes; a late Comment and an existing Item Price blocked unsafe moves. See the [acceptance record](docs/hamers-sprint4-acceptance.md) for detailed scope and test limits.
 
 ## Sprint 2 verification, 2026-12-07
 
