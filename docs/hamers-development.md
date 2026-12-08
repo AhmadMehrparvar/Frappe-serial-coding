@@ -83,8 +83,9 @@ This workflow is under acceptance testing; do not deploy it yet.
 An Item Attribute value edit checks mapped specifications and recalculates
 signatures of affected coded Variants in the same request. Conflicts reject the
 edit; correct the underlying Item values explicitly before retrying. The
-current implementation blocks operations involving more than 500 Items. This
-bound has not been tested at production scale.
+current implementation blocks operations involving more than 500 coded
+Variants. In one disposable-site observation, updating 500 Variants took
+8.842 seconds and 501 were rejected. This is not a production benchmark.
 
 System Managers can call the POST methods
 `hamers_item_coding.variant_signatures.diagnostic` with `attribute`, then

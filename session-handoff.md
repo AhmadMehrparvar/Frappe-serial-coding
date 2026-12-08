@@ -1,5 +1,45 @@
 # Session handoff
 
+## Stage 2 acceptance follow-up, 2026-12-08
+
+Started from `de58c4d75cec56995f7bc46d8150553eb66d9d63`, clean branch
+`feat/variant-spec-alignment`, on the marked site and unchanged Frappe 16.64.0
+and ERPNext 16.62.0 Bench. The earlier Stage 1 Desk and worker gates remain open.
+Testing uncovered that the 500 limit counted Item Templates and uncoded Items.
+The query now counts only coded Variants; a regression uses a reduced limit to
+check that a Template is excluded.
+
+On the disposable site `/tmp/stage2_failure.py` created two synthetic Variants,
+then injected an exception on the second signature write after the first write.
+Rollback restored the pre-operation snapshots of Items, specifications,
+signatures, codes, allocations, counter and native Attribute value. It also
+assigned a computed destination signature to a separate synthetic Item: an
+Attribute value edit was rejected and rollback restored the same snapshots.
+All fixtures in that experiment were rolled back.
+
+`/tmp/stage2_concurrent.py` used two independent connections. One held the
+876001 coding-type lock and saved Item 8760010002; the other attempted a native
+Attribute value edit with `innodb_lock_wait_timeout=3`. The contender got
+`QueryTimeoutError` 1205 after 3.35 seconds; both transactions rolled back and
+the Item's code, M8 attribute/specification, signature and counter 3 remained
+unchanged. This tests one ordering and timeout, not every concurrent schedule.
+
+`/tmp/stage2_scale.py` used synthetic non-stock Items and two native Attributes
+on this development Bench. Creating 500 Variants took 31.282 seconds; a native
+value change over those 500 took 8.842 seconds in-process. The 501st coded
+Variant caused the next edit to be rejected; rollback preserved the prior value.
+The Template was excluded from the cap after the fix. The earlier implementation
+rejected at 499 Variants plus one Template plus one additional Variant. All
+scale fixtures were rolled back. This single development-site observation does
+not establish production capacity; the cap is a conservative implementation
+guard rather than a benchmark-derived threshold.
+
+The fast verifier and `git diff --check` passed. Frappe Semgrep ran 37 rules
+on the changed Python and regression files with zero findings. From the Bench,
+`bench --site test_hamers_sprint1 run-tests --module hamers_item_coding.test_item_coding`
+passed all 48 tests in 82.261 seconds on the final code diff. No pre-existing
+background jobs were started. Do not infer Stage 1 Desk or worker acceptance.
+
 ## Stage 2 review, 2026-12-08
 
 Starting revision was `48f76223786d8d4061c40b2ba4efa46f65dadb23` on
@@ -14,7 +54,8 @@ signature writes within the request transaction. A normal Item save now compares
 against the stored signature, so an otherwise unchanged Item can repair a stale
 signature. The diagnostic and revision-checked repair POST endpoints are in the
 development guide. They block conflicts rather than changing specifications.
-The implementation caps attribute operations at 500 affected Item rows.
+The implementation now caps attribute operations at 500 coded Variants; see the
+acceptance follow-up for the correction to the original row count.
 
 `bench --site test_hamers_sprint1 run-tests --module
 hamers_item_coding.test_item_coding` passed all 46 tests on the disposable site.
@@ -31,11 +72,10 @@ rename occurs, even after a manual name edit; its old-generated-code comparison
 normally skips Hamers numeric codes. Recommend manual name review rather than
 automatic overwrites. See `docs/hamers-development.md`.
 
-Stage 2 is not fully accepted: concurrency, injected mid-processing failures,
-duplicate conflicts during an attribute edit and large-volume performance
-need additional acceptance evidence. The limit is a guard, not a measured safe
-capacity. Real Desk checks and normal background-worker retry/log behavior remain
-unverified as documented under Stage 1. No pre-existing jobs were started.
+At this review point, concurrency, injected failures, edit-time collision and
+larger-scale evidence were pending; see the acceptance follow-up above. Real
+Desk checks and normal background-worker retry/log behavior remain unverified as
+documented under Stage 1. No pre-existing jobs were started.
 After the full run, the stale-signature integration test was extended to cover
 an otherwise unchanged normal Item save; the focused rerun passed in 1.605 seconds.
 The added repair-collision regression also passed in 1.581 seconds: it reports

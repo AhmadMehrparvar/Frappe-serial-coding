@@ -268,6 +268,22 @@ class TestItemCoding(IntegrationTestCase):
             repair(attribute, result["revision"])
         self.assertEqual(variant.reload().get(SIGNATURE_FIELD), "stale-stage2")
 
+    def test_stage2_limit_counts_variants_not_templates(self):
+        from erpnext.controllers.item_variant import create_variant
+        from hamers_item_coding.variant_signatures import diagnostic
+
+        coding_type, template, attribute = self.make_variant_fixture(mapped=False)
+        first = create_variant(template.name, {attribute: "1"})
+        first.set(VALUES_FIELD, [{"attribute_key": "size", "attribute_value": "1"}])
+        first.insert()
+        with patch("hamers_item_coding.variant_signatures.MAX_VARIANTS", 1):
+            self.assertFalse(diagnostic(attribute)["conflicts"])
+            second = create_variant(template.name, {attribute: "2"})
+            second.set(VALUES_FIELD, [{"attribute_key": "size", "attribute_value": "2"}])
+            second.insert()
+            with self.assertRaisesRegex(frappe.ValidationError, "More than 500 coded Variants"):
+                diagnostic(attribute)
+
     def test_issue_store_and_update_item(self):
         coding_type = self.make_type()
         start = lock_series(self.prefix)

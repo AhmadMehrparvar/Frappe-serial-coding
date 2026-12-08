@@ -15,10 +15,17 @@ MAX_VARIANTS = 500
 def inspect(attribute: str, lock: bool = False) -> dict:
     attribute_doc = frappe.get_doc("Item Attribute", attribute)
     attribute_doc.check_permission("read")
-    names = frappe.get_all("Item Variant Attribute", filters={"attribute": attribute, "parenttype": "Item"},
-                           pluck="parent", distinct=True, order_by="parent", limit_page_length=MAX_VARIANTS + 1)
+    variant_attribute = frappe.qb.DocType("Item Variant Attribute")
+    item_table = frappe.qb.DocType("Item")
+    names = (frappe.qb.from_(variant_attribute).join(item_table)
+             .on(variant_attribute.parent == item_table.name)
+             .select(item_table.name).distinct()
+             .where((variant_attribute.attribute == attribute) & (variant_attribute.parenttype == "Item")
+                    & item_table.variant_of.isnotnull() & (item_table.variant_of != "")
+                    & item_table[TYPE_FIELD].isnotnull() & (item_table[TYPE_FIELD] != ""))
+             .orderby(item_table.name).limit(MAX_VARIANTS + 1)).run(pluck=True)
     if len(names) > MAX_VARIANTS:
-        frappe.throw(_("More than 500 Items use this attribute. Split or review this operation before continuing."))
+        frappe.throw(_("More than 500 coded Variants use this attribute. Review this operation before continuing."))
     report = {"items": [], "conflicts": [], "revision": ""}
     types = sorted(set(frappe.db.get_value("Item", name, TYPE_FIELD) for name in names) - {None, ""})
     if lock:
