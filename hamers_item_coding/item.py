@@ -165,14 +165,11 @@ def validate_item(doc, method=None):
     for old_row, fields in zip(old_rows, values, strict=True):
         if old_row.required_value and old_row.attribute_value and not fields["attribute_value"]:
             frappe.throw(_("A required technical specification cannot be cleared."))
-    previous_values = [row.attribute_value or "" for row in old_rows]
     signature = technical_signature(doc, old_type, values)
-    if [row["attribute_value"] for row in values] == previous_values and signature == technical_signature(
-        old, old_type, old_rows
-    ):
-        doc.set(SIGNATURE_FIELD, old.get(SIGNATURE_FIELD))
-    else:
+    if signature != old.get(SIGNATURE_FIELD):
         set_technical_signature(doc, signature)
+    else:
+        doc.set(SIGNATURE_FIELD, signature)
     # Use persisted child IDs and creation metadata, even if an API client
     # resubmits the table with different IDs or changes read-only columns.
     rows = []

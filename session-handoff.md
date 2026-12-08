@@ -1,5 +1,48 @@
 # Session handoff
 
+## Stage 2 review, 2026-12-08
+
+Starting revision was `48f76223786d8d4061c40b2ba4efa46f65dadb23` on
+`feat/variant-spec-alignment`; the working tree was clean. The marked
+`test_hamers_sprint1` Bench reports Frappe 16.64.0 (`d555933`), ERPNext
+16.62.0 (`76df2a3`), and app 1.1.0. The two Stage 1 open items below remain.
+
+ERPNext's `ItemAttribute.on_update` calls the native bulk update before app
+hooks. The new `variant_signatures` hook recomputes affected signatures, rejects
+mapped-value and duplicate conflicts, locks coding types and Items and makes
+signature writes within the request transaction. A normal Item save now compares
+against the stored signature, so an otherwise unchanged Item can repair a stale
+signature. The diagnostic and revision-checked repair POST endpoints are in the
+development guide. They block conflicts rather than changing specifications.
+The implementation caps attribute operations at 500 affected Item rows.
+
+`bench --site test_hamers_sprint1 run-tests --module
+hamers_item_coding.test_item_coding` passed all 46 tests on the disposable site.
+Two new integration tests cover two Variants after a native value edit and a
+stale diagnostic, revision rejection and repair; their combined focused run took
+1.975 seconds including setup, which is not a performance benchmark. In a
+separate synthetic console savepoint, a mapped M8 to M8X change was rejected;
+rollback preserved Item 8760010002's M8 and its counter 3. Changing that value's
+abbreviation left its numeric code, custom Item Name and signature unchanged;
+that experiment was rolled back. The fast verifier passed. Frappe Semgrep ran
+38 rules on four changed Python files and reported zero findings. Source review:
+ERPNext `rename_variant_item_code` rebuilds the Item Name if a generated code
+rename occurs, even after a manual name edit; its old-generated-code comparison
+normally skips Hamers numeric codes. Recommend manual name review rather than
+automatic overwrites. See `docs/hamers-development.md`.
+
+Stage 2 is not fully accepted: concurrency, injected mid-processing failures,
+duplicate conflicts during an attribute edit and large-volume performance
+need additional acceptance evidence. The limit is a guard, not a measured safe
+capacity. Real Desk checks and normal background-worker retry/log behavior remain
+unverified as documented under Stage 1. No pre-existing jobs were started.
+After the full run, the stale-signature integration test was extended to cover
+an otherwise unchanged normal Item save; the focused rerun passed in 1.605 seconds.
+The added repair-collision regression also passed in 1.581 seconds: it reports
+an existing Item holding the expected signature and refuses repair without
+modifying the stale value. These two focused additions were run after the full
+46-test suite; the entire suite has not been rerun with the second addition.
+
 ## Stage 1 work in progress, 2026-12-08
 
 Branch `feat/variant-spec-alignment` has a local review commit based on

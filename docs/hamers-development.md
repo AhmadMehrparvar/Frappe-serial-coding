@@ -78,6 +78,27 @@ incorrect or missing, correct the underlying data through the supported
 ERPNext workflow first. Refresh the migration preview before applying it.
 This workflow is under acceptance testing; do not deploy it yet.
 
+### Attribute value changes and signature repair (work in progress)
+
+An Item Attribute value edit checks mapped specifications and recalculates
+signatures of affected coded Variants in the same request. Conflicts reject the
+edit; correct the underlying Item values explicitly before retrying. The
+current implementation blocks operations involving more than 500 Items. This
+bound has not been tested at production scale.
+
+System Managers can call the POST methods
+`hamers_item_coding.variant_signatures.diagnostic` with `attribute`, then
+`hamers_item_coding.variant_signatures.repair` with the same `attribute` and
+the returned `revision`. The diagnostic is read-only; repair refuses a stale
+revision or any mapping or duplicate conflict. Review and resolve conflicts
+before trying again.
+
+ERPNext 16.62.0 rebuilds Item Names on an abbreviation rename only when an
+Item Code matches its prior generated Variant Code. For Hamers numeric codes
+that comparison normally fails, so the name remains as it was. Review names
+manually after an abbreviation change; do not automatically replace custom
+names. See the installed [ERPNext source](https://github.com/frappe/erpnext/blob/v16.62.0/erpnext/controllers/item_variant.py).
+
 ## Catalog and transaction rules
 
 Use the [approved Google Sheet](https://docs.google.com/spreadsheets/d/1RY4jyjiP1445aa7v7fSPUeHFEpEZqw-rnDo9krVpnmA/edit) for catalog decisions. Check it again before changing catalog data.

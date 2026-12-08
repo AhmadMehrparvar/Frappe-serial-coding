@@ -192,6 +192,82 @@ class TestItemCoding(IntegrationTestCase):
         self.assertEqual(lock_series(coding_type.name), original_counter)
         self.assertFalse(frappe.db.exists("Item", {"item_name": "Imported variant"}))
 
+    def test_stage2_native_value_change_updates_signatures(self):
+        from erpnext.controllers.item_variant import create_variant
+        from hamers_item_coding.setup import SIGNATURE_FIELD
+        from hamers_item_coding.specifications import technical_signature
+        from hamers_item_coding.variant_signatures import diagnostic
+
+        coding_type, template, attribute = self.make_variant_fixture(mapped=False)
+        shape = f"Stage2 Shape {self.prefix}"
+        frappe.get_doc(doctype="Item Attribute", attribute_name=shape, item_attribute_values=[
+            {"attribute_value": "Round", "abbr": f"r{self.prefix}"},
+            {"attribute_value": "Square", "abbr": f"s{self.prefix}"},
+        ]).insert()
+        template.append("attributes", {"attribute": shape})
+        template.save()
+        variants = []
+        for shape_value in ("Round", "Square"):
+            variant = create_variant(template.name, {attribute: "2", shape: shape_value})
+            variant.set(VALUES_FIELD, [{"attribute_key": "size", "attribute_value": "1"}])
+            variant.insert()
+            variants.append((variant, variant.item_name, variant.get(SIGNATURE_FIELD)))
+        current = lock_series(coding_type.name)
+        native = frappe.get_doc("Item Attribute", attribute)
+        next(row for row in native.item_attribute_values if row.attribute_value == "2").attribute_value = "4"
+        native.save()
+        for variant, name, old_signature in variants:
+            code = variant.name
+            variant.reload()
+            self.assertEqual(variant.attributes[0].attribute_value, "4")
+            self.assertNotEqual(variant.get(SIGNATURE_FIELD), old_signature)
+            self.assertEqual(variant.get(SIGNATURE_FIELD), technical_signature(variant, coding_type.name, variant.get(VALUES_FIELD)))
+            self.assertEqual((variant.name, variant.item_name, lock_series(coding_type.name)), (code, name, current))
+        self.assertFalse(diagnostic(attribute)["items"])
+
+    def test_stage2_diagnostic_repairs_stale_signature(self):
+        from erpnext.controllers.item_variant import create_variant
+        from hamers_item_coding.setup import SIGNATURE_FIELD
+        from hamers_item_coding.specifications import technical_signature
+        from hamers_item_coding.variant_signatures import diagnostic, repair
+
+        coding_type, template, attribute = self.make_variant_fixture(mapped=False)
+        variant = create_variant(template.name, {attribute: "2"})
+        variant.set(VALUES_FIELD, [{"attribute_key": "size", "attribute_value": "1"}])
+        variant.insert()
+        expected = technical_signature(variant, coding_type.name, variant.get(VALUES_FIELD))
+        frappe.db.set_value("Item", variant.name, SIGNATURE_FIELD, "stale-stage2")
+        variant.reload().save()
+        self.assertEqual(variant.reload().get(SIGNATURE_FIELD), expected)
+        frappe.db.set_value("Item", variant.name, SIGNATURE_FIELD, "stale-stage2")
+        result = diagnostic(attribute)
+        self.assertEqual([row["item"] for row in result["items"]], [variant.name])
+        with self.assertRaisesRegex(frappe.ValidationError, "changed"):
+            repair(attribute, "stale-revision")
+        repair(attribute, result["revision"])
+        self.assertEqual(variant.reload().get(SIGNATURE_FIELD), expected)
+        self.assertFalse(diagnostic(attribute)["items"])
+
+    def test_stage2_repair_refuses_signature_collision(self):
+        from erpnext.controllers.item_variant import create_variant
+        from hamers_item_coding.setup import SIGNATURE_FIELD
+        from hamers_item_coding.specifications import technical_signature
+        from hamers_item_coding.variant_signatures import diagnostic, repair
+
+        coding_type, template, attribute = self.make_variant_fixture(mapped=False)
+        variant = create_variant(template.name, {attribute: "2"})
+        variant.set(VALUES_FIELD, [{"attribute_key": "size", "attribute_value": "1"}])
+        variant.insert()
+        expected = technical_signature(variant, coding_type.name, variant.get(VALUES_FIELD))
+        other = self.make_item("3")
+        frappe.db.set_value("Item", variant.name, SIGNATURE_FIELD, "stale-stage2")
+        frappe.db.set_value("Item", other.name, SIGNATURE_FIELD, expected)
+        result = diagnostic(attribute)
+        self.assertTrue(any(row.get("duplicate_of") == other.name for row in result["conflicts"]))
+        with self.assertRaisesRegex(frappe.ValidationError, "duplicate conflicts"):
+            repair(attribute, result["revision"])
+        self.assertEqual(variant.reload().get(SIGNATURE_FIELD), "stale-stage2")
+
     def test_issue_store_and_update_item(self):
         coding_type = self.make_type()
         start = lock_series(self.prefix)
