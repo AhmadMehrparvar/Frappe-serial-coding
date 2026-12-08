@@ -57,6 +57,27 @@ After success, Desk opens the same Item under its destination code. The original
 
 The latest end-to-end acceptance evidence, version pair, and unsupported dependency limits are in the [Sprint 4 acceptance record](hamers-sprint4-acceptance.md).
 
+## Align a Variant specification (work in progress)
+
+In a coding type, set **Native Item Attribute** only when the native attribute
+and Hamers specification represent the same property and use compatible
+values. No association is inferred from names. For a type already used by
+Items, propose the change with **Synchronize Item Specifications**, or stage
+an HPI Specification Import Change whose `changes` JSON contains
+`{"native_attribute":"Item Attribute name"}`. Preview identifies inconsistent
+Variants and blocks applying the mapping until they are resolved. The preview
+does not alter Items. Review the native value and specification value against
+the original source before resolving a conflict.
+
+To explicitly accept the native value for a reviewed Variant, use **Resolve
+Variant Specification** on the coding type. Enter the Item, specification
+key, native attribute, both reviewed values and a reason. The action checks
+that the values have not changed, uses a normal Item save, and adds an Item
+comment containing the old and new values and reason. If the native value is
+incorrect or missing, correct the underlying data through the supported
+ERPNext workflow first. Refresh the migration preview before applying it.
+This workflow is under acceptance testing; do not deploy it yet.
+
 ## Catalog and transaction rules
 
 Use the [approved Google Sheet](https://docs.google.com/spreadsheets/d/1RY4jyjiP1445aa7v7fSPUeHFEpEZqw-rnDo9krVpnmA/edit) for catalog decisions. Check it again before changing catalog data.

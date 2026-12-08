@@ -9,8 +9,8 @@ from frappe.utils import now
 
 from hamers_item_coding.setup import SIGNATURE_FIELD, TYPE_FIELD, VALUES_FIELD
 from hamers_item_coding.specifications import (
-    NUMBER_PATTERNS, SPEC_FIELDS, TYPE_DOCTYPE, get_specifications,
-    prepare_values, technical_signature, validate_definitions,
+    DEFINITION_FIELDS, NUMBER_PATTERNS, TYPE_DOCTYPE, get_specifications,
+    prepare_values, technical_signature, validate_definitions, variant_mapping_problems,
 )
 
 BATCH_SIZE = 100
@@ -40,7 +40,8 @@ def migrate(coding_type, definitions, factors, revision=None, *, allow_retiremen
         for row in definitions:
             row["retired"] = original.get(str(row.get("attribute_key")), {}).get("retired", 0)
     template.set("specifications", [
-        {**original.get(str(row.get("attribute_key")), {}), **{key: row.get(key) for key in SPEC_FIELDS}, "idx": idx}
+        {**original.get(str(row.get("attribute_key")), {}),
+         **{key: row[key] for key in DEFINITION_FIELDS if key in row}, "idx": idx}
         for idx, row in enumerate(definitions, 1)
     ])
     validate_definitions(template)
@@ -74,11 +75,21 @@ def migrate(coding_type, definitions, factors, revision=None, *, allow_retiremen
                 frappe.throw(_("The affected items changed. Preview again."))
             digest.update(frappe.as_json([name, item.modified]).encode())
             report["items"] += 1
+            problems = variant_mapping_problems(item, definitions)
+            if problems:
+                report["errors"].append({"item": name, "mapping_conflicts": problems})
+                continue
             try:
                 rows = plan_rows(item, definitions, factors)
             except frappe.ValidationError as exc:
                 frappe.clear_last_message()
                 report["errors"].append({"item": name, "message": str(exc)})
+                continue
+            planned = frappe.get_doc(item.as_dict())
+            planned.set(VALUES_FIELD, rows)
+            problems = variant_mapping_problems(planned, definitions)
+            if problems:
+                report["errors"].append({"item": name, "mapping_conflicts": problems})
                 continue
             signature = technical_signature(item, template.name, rows)
             if signature and signature in signatures:

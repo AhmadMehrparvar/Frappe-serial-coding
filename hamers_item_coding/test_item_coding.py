@@ -80,6 +80,118 @@ class TestItemCoding(IntegrationTestCase):
         fields.update(overrides)
         return frappe.get_doc(fields).insert()
 
+    def make_variant_fixture(self, mapped=True):
+        attribute = f"Stage1 Size {self.prefix}"
+        frappe.get_doc(doctype="Item Attribute", attribute_name=attribute, item_attribute_values=[
+            {"attribute_value": value, "abbr": f"s{value}{self.prefix}"} for value in ("1", "2", "3")
+        ]).insert()
+        coding_type = self.make_type()
+        if mapped:
+            coding_type.specifications[0].native_attribute = attribute
+        coding_type.migration_status = "Complete"
+        coding_type.save()
+        template = self.make_item("1", has_variants=1, variant_based_on="Item Attribute",
+                                  attributes=[{"attribute": attribute}])
+        return coding_type, template, attribute
+
+    def test_stage1_native_variant_mapping_and_duplicates(self):
+        from erpnext.controllers.item_variant import create_multiple_variants, create_variant
+
+        coding_type, template, attribute = self.make_variant_fixture()
+        first = create_variant(template.name, {attribute: "1"})
+        first.insert()
+        self.assertEqual(first.get(VALUES_FIELD)[0].attribute_value, "1")
+        self.assertEqual(create_multiple_variants(template.name, {attribute: ["1", "2"]}), 1)
+        second = frappe.get_doc("Item", {"variant_of": template.name, "name": ["!=", first.name]})
+        self.assertEqual(second.get(VALUES_FIELD)[0].attribute_value, "2")
+        before = lock_series(coding_type.name)
+        second.get(VALUES_FIELD)[0].attribute_value = "1"
+        with self.assertRaisesRegex(frappe.ValidationError, "conflicts with native"):
+            second.save()
+        self.assertEqual(second.reload().get(VALUES_FIELD)[0].attribute_value, "2")
+        conflict = create_variant(template.name, {attribute: "3"})
+        conflict.set(VALUES_FIELD, [{"attribute_key": "size", "attribute_value": "1"}])
+        with self.assertRaisesRegex(frappe.ValidationError, "conflicts with native"):
+            conflict.insert()
+        duplicate = create_variant(template.name, {attribute: "1"})
+        with self.assertRaises(frappe.ValidationError):
+            duplicate.insert()
+        self.assertEqual(lock_series(coding_type.name), before)
+
+    def test_stage1_diagnostic_and_explicit_resolution(self):
+        from erpnext.controllers.item_variant import create_variant
+        from frappe.tests.classes.context_managers import set_user
+        from hamers_item_coding.specification_migration import preview, apply
+        from hamers_item_coding.specifications import get_specifications
+        from hamers_item_coding.variant_resolution import resolve
+
+        coding_type, template, attribute = self.make_variant_fixture(mapped=False)
+        variant = create_variant(template.name, {attribute: "2"})
+        variant.set(VALUES_FIELD, [{"attribute_key": "size", "attribute_value": "1"}])
+        variant.insert()
+        definitions = get_specifications(coding_type.reload())
+        definitions[0]["native_attribute"] = attribute
+        result = preview(coding_type.name, definitions)
+        self.assertTrue(any(row.get("item") == variant.name for row in result["errors"]))
+        with self.assertRaises(frappe.ValidationError):
+            apply(coding_type.name, definitions, result["revision"])
+        self.assertEqual(variant.reload().get(VALUES_FIELD)[0].attribute_value, "1")
+        with self.assertRaisesRegex(frappe.ValidationError, "values changed"):
+            resolve(variant.name, "size", attribute, "stale", "2", "Reviewed")
+        with set_user("Guest"), self.assertRaises(frappe.PermissionError):
+            resolve(variant.name, "size", attribute, "1", "2", "Reviewed")
+        resolve(variant.name, "size", attribute, "1", "2", "Reviewed")
+        self.assertEqual(variant.reload().get(VALUES_FIELD)[0].attribute_value, "2")
+        result = preview(coding_type.name, definitions)
+        self.assertFalse(result["errors"])
+        apply(coding_type.name, definitions, result["revision"])
+        self.assertEqual(coding_type.reload().specifications[0].native_attribute, attribute)
+
+    def test_stage1_data_import_rejects_conflicting_update(self):
+        from erpnext.controllers.item_variant import create_variant
+
+        coding_type, template, attribute = self.make_variant_fixture()
+        variant = create_variant(template.name, {attribute: "2"})
+        variant.insert()
+        original_counter = lock_series(coding_type.name)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "variant.csv"
+            with path.open("w", newline="", encoding="utf-8") as output:
+                writer = csv.writer(output)
+                writer.writerow(["name", "custom_hpi_specifications.name",
+                                 "custom_hpi_specifications.attribute_key", "custom_hpi_specifications.attribute_value"])
+                writer.writerow([variant.name, variant.get(VALUES_FIELD)[0].name, "size", "1"])
+            data_import = frappe.get_doc(doctype="Data Import", reference_doctype="Item", import_type=UPDATE)
+            importer = Importer("Item", data_import=data_import, file_path=str(path), console=True)
+            with patch.dict(frappe.flags):
+                importer.before_import()
+                (payload,) = importer.import_file.get_payloads_for_import()
+                with self.assertRaisesRegex(frappe.ValidationError, "conflicts with native"):
+                    importer.process_doc(payload.doc)
+        self.assertEqual(variant.reload().get(VALUES_FIELD)[0].attribute_value, "2")
+        self.assertEqual(lock_series(coding_type.name), original_counter)
+
+    def test_stage1_data_import_rejects_conflicting_insert(self):
+        coding_type, template, attribute = self.make_variant_fixture()
+        original_counter = lock_series(coding_type.name)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "variant-insert.csv"
+            with path.open("w", newline="", encoding="utf-8") as output:
+                writer = csv.writer(output)
+                writer.writerow(["item_name", "item_group", "stock_uom", "is_stock_item", "variant_of",
+                                 "attributes.attribute", "attributes.attribute_value",
+                                 "custom_hpi_specifications.attribute_key", "custom_hpi_specifications.attribute_value"])
+                writer.writerow(["Imported variant", self.group, self.uom, "0", template.name, attribute, "2", "size", "1"])
+            data_import = frappe.get_doc(doctype="Data Import", reference_doctype="Item", import_type=INSERT)
+            importer = Importer("Item", data_import=data_import, file_path=str(path), console=True)
+            with patch.dict(frappe.flags):
+                importer.before_import()
+                (payload,) = importer.import_file.get_payloads_for_import()
+                with self.assertRaisesRegex(frappe.ValidationError, "conflicts with native"):
+                    importer.process_doc(payload.doc)
+        self.assertEqual(lock_series(coding_type.name), original_counter)
+        self.assertFalse(frappe.db.exists("Item", {"item_name": "Imported variant"}))
+
     def test_issue_store_and_update_item(self):
         coding_type = self.make_type()
         start = lock_series(self.prefix)

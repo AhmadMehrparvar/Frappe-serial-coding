@@ -6,10 +6,10 @@ from frappe.utils import cint
 
 from hamers_item_coding.import_staging import save_result
 from hamers_item_coding.specification_migration import migrate
-from hamers_item_coding.specifications import KEY, SPEC_FIELDS, TYPE_DOCTYPE, get_specifications
+from hamers_item_coding.specifications import DEFINITION_FIELDS, KEY, TYPE_DOCTYPE, get_specifications
 
 DOCTYPE = "HPI Specification Import"
-EDIT_FIELDS = set(SPEC_FIELDS) - {"attribute_key", "retired"}
+EDIT_FIELDS = set(DEFINITION_FIELDS) - {"attribute_key", "retired"}
 
 
 def load_row(name, lock=False):

@@ -125,11 +125,15 @@ class HPIItemCodingType(Document):
         if self.flags.hpi_specification_migration or not previous or not frappe.db.exists("Item", {TYPE_FIELD: self.name}):
             return
         current = {row["attribute_key"]: row for row in get_specifications(self)}
+        prior_keys = {row.attribute_key for row in previous.specifications}
+        if any(row["native_attribute"] and key not in prior_keys for key, row in current.items()):
+            frappe.throw(_("Use specification synchronization to add a native attribute mapping."))
         for old in get_specifications(previous):
             key = old["attribute_key"]
             new = current.get(key)
             if (
                 not new
+                or new["native_attribute"] != old["native_attribute"]
                 or new["value_kind"] != old["value_kind"]
                 or new["unit"] != old["unit"]
                 or not set(old["choices"].splitlines()).issubset(new["choices"].splitlines())

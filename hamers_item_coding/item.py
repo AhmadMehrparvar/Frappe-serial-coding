@@ -10,6 +10,7 @@ from hamers_item_coding.setup import LEGACY_CODE_FIELD, SIGNATURE_FIELD, TYPE_FI
 from hamers_item_coding.specifications import (
     TYPE_DOCTYPE,
     active_specifications,
+    align_variant_values,
     missing_required,
     prepare_values,
     technical_signature,
@@ -66,9 +67,9 @@ def prepare_insert(doc, method=None):
     # Populate the child table before Frappe assigns child document names.
     doc.set(TYPE_FIELD, coding_type.name)
     catalog_code = get_catalog_code(doc, coding_type, historical_serial)
-    values = prepare_values(
-        doc.get(VALUES_FIELD), active_specifications(coding_type), allow_missing=bool(catalog_code)
-    )
+    definitions = active_specifications(coding_type)
+    values = prepare_values(align_variant_values(doc, doc.get(VALUES_FIELD), definitions), definitions,
+                            allow_missing=bool(catalog_code))
     if catalog_code and any(not row["attribute_value"] for row in values):
         doc.set(SIGNATURE_FIELD, None)
     else:
@@ -158,6 +159,8 @@ def validate_item(doc, method=None):
     if frappe.flags.in_import and (doc.flags.updater_reference or {}).get("doctype") == "Data Import":
         supplied = {row.attribute_key for row in incoming}
         incoming = [*incoming, *(row for row in old_rows if row.attribute_key not in supplied)]
+    definitions = active_specifications(frappe.get_doc(TYPE_DOCTYPE, old_type))
+    incoming = align_variant_values(doc, incoming, definitions)
     values = prepare_values(incoming, old_rows, allow_missing=missing_required(old_rows))
     for old_row, fields in zip(old_rows, values, strict=True):
         if old_row.required_value and old_row.attribute_value and not fields["attribute_value"]:

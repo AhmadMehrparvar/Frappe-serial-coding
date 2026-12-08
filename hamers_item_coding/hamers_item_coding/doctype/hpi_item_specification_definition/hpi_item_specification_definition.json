@@ -6,6 +6,7 @@
   "field_order": [
     "attribute_key",
     "attribute_label",
+    "native_attribute",
     "value_kind",
     "unit",
     "required_value",
@@ -28,6 +29,13 @@
       "reqd": 1,
       "in_list_view": 1,
       "columns": 3
+    },
+    {
+      "fieldname": "native_attribute",
+      "label": "Native Item Attribute",
+      "fieldtype": "Link",
+      "options": "Item Attribute",
+      "description": "Explicitly associate this specification with a native Variant attribute."
     },
     {
       "fieldname": "value_kind",

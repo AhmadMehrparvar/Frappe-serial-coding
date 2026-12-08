@@ -1,5 +1,108 @@
 # Session handoff
 
+## Stage 1 work in progress, 2026-12-08
+
+Branch `feat/variant-spec-alignment` has a local review commit based on
+`8fd2ef94353882d88d0f7ff644d45a12bdaa2cd7`. It adds a native attribute field
+to specification definitions and draft Variant value alignment. Do not deploy
+or consider this stage verified. Specification migration preview reports mapped
+contradictions and blocks apply; direct changes to existing mappings are guarded.
+On the disposable site previewing a proposed mapping for type 989001 reported
+the existing 9890010002 conflict (native M8, specification M10) without writing.
+Controlled resolution uses `variant_resolution.resolve` and the coding type
+Desk action: a System Manager reviews both values and a reason, the server
+locks the coding type and Item, rejects stale values, saves the Item and adds
+an audit comment. Preview again before applying. The import proposal retains
+existing mappings when omitted and validates proposed values after conversion.
+Focused console checks on the marked site: APP-02 Item 9890010002's M10/M8
+conflict was reported; a stale request was rejected; explicit resolution changed
+M10 to M8 and removed that conflict; rollback restored M10. An import proposal
+with five conflicts blocked apply and a direct mapping edit was rejected. A
+conflict-free synthetic import proposal for 879804 applied its mapping and was
+rolled back. The first resolution attempt exposed a Document/dict TypeError;
+it was fixed before the successful rerun. The fast verifier, `node --check
+hamers_item_coding/public/js/specification_migration.js`, and `git diff --check`
+passed after these edits. Full mapping acceptance tests remain to be completed.
+Review absent attributes, changes after preview, native value
+format compatibility and existing API clients. Site migration passed on
+`test_hamers_sprint1`; `bench --site test_hamers_sprint1 run-tests --module
+hamers_item_coding.test_item_coding` passed 40 existing tests. These tests do not
+establish Stage 1 acceptance.
+Additional disposable-site console checks used a rolled-back synthetic type
+`876001` and native ERPNext `create_variant` / `create_multiple_variants`:
+single M8 and multiple M10 creation populated the required mapped value;
+an M8 specification on the M10 Variant was rejected, and a duplicate was
+rejected with the counter remaining 3. The duplicate was rejected by the
+Hamers signature check, so native duplicate detection remains unverified.
+Calling the resolution endpoint as Guest raised PermissionError. These checks
+used Administrator for creation and do not substitute for Desk, HTTP API or
+Data Import acceptance with an authorized non-Administrator operator.
+Further acceptance on 2026-12-08: the marked site's native ERPNext duplicate
+validation was exercised independently using template 9890010001, the existing
+M8/Flat combination, and different Hamers specs. `ItemVariantExistsError` named
+9890010002; savepoint rollback left counter 989001 at 8. On a synthetic 876001
+type and template 8760010001, HTTP `/api/resource/Item` as the existing
+non-Administrator sprint-4 operator created 8760010002 with native and mapped
+M8, rejected an M10 specification update with HTTP 417, rejected creation
+with native M10 and spec M8 with HTTP 417, and created matching M10 Item
+8760010003. A valid description update returned HTTP 200. Afterward counter
+876001 was 3, and the rejected update left 8760010002's native and mapped
+values M8. The synthetic fixtures remain on the marked site. The real Desk
+test is unverified: cloud browser creation returned `Browser Use could not read
+requirements`; Chromium desktop fallback could focus the address bar but text
+entry failed with `AT-SPI provider ... is unavailable`. Data Import follow-up
+results are recorded below. Stage 1 final acceptance remains pending.
+Data Import acceptance follow-up (2026-12-08): using actual `Data Import`
+documents and `get_importer().import_data()` on marked `test_hamers_sprint1`,
+synthetic type 875001 had mapped Choice `size` and unmapped Text `finish`.
+An insert batch preview showed two rows and no warnings: native A/spec A
+created 8750010002; native B/spec A was rejected with the conflict message.
+Status was Partial Success and counter/allocations rose from 1 to 2 only.
+Retrying the same Data Import with corrected B/B skipped the successful row
+and created 8750010003; counter became 3 and status Success. An update batch
+set unmapped `finish=Blue` on 8750010002 and rejected changing the B Variant's
+mapped value to A; status Partial Success and counter/allocations stayed at 3.
+Retrying with B/B succeeded, preserved `finish=Blue`, and left the counter at
+3. These console-driven importer runs manually observed status before console
+transaction closure; because that closure did not commit the final status,
+retry began from In Progress and retained the earlier failure log alongside the
+successful retry. They do not prove the normal background-worker retry log
+cleanup. Temporary scripts `/tmp/stage1_import_check.py`,
+`/tmp/stage1_import_followup.py`, and `/tmp/stage1_import_update_retry.py`
+reproduce the steps on fresh prefixes. Synthetic records remain on this site.
+After this follow-up, fast verifier, 13 host unit tests, JavaScript syntax and
+`git diff --check` passed. The non-browser JS check does not verify Desk. Desk
+action as authorized and unauthorized non-Administrator users remains unverified
+for the browser errors stated above; focused reusable automated regression tests
+for the new mappings and full app-suite rerun on the final diff are described
+below.
+
+Review-commit verification, 2026-12-08: four repeatable integration tests in
+`hamers_item_coding.test_item_coding` cover mapped single/multiple native
+Variant creation, conflict and duplicate rejection, counter preservation,
+diagnostic/apply blocking, stale/denied and explicit resolution, and native
+Data Import insert/update conflict rejection. The first 44-test run failed
+because its new insert CSV fixture omitted a key column; the fixture was fixed.
+Run `bench --site test_hamers_sprint1 run-tests --module
+hamers_item_coding.test_item_coding` from `/workspace/hamers-dev/sprint1` with
+`/workspace/hamers-dev/env.sh` sourced: all 44 passed in 61.608 seconds after
+the fixture correction. The fast verifier, 13 host tests,
+`node --check hamers_item_coding/public/js/specification_migration.js` and
+`git diff --check` passed. Frappe Semgrep rules scanned seven Python files and
+reported 10 pre-existing missing type-hint findings in the unchanged whitelisted
+signatures of `specification_import.py` and `specification_migration.py`; no
+findings were reported on the new resolution endpoint.
+
+Worker retry remains unverified: `get_workers()` returned `[]` and `get_queues()`
+reported two default and seven long queued jobs on this shared Bench. No worker
+was started because it would also execute those pre-existing jobs. The console
+retry above is not evidence of normal background-worker log cleanup. Real Desk
+testing with authorized and unauthorized non-Administrator users remains blocked
+by the recorded browser errors. Stage 1 final acceptance remains pending.
+`PATH=/workspace/hamers-dev/stage1-tools/bin:$PATH ./scripts/verify.sh fast`
+passed; this is static verification only. The disposable Bench reports Frappe
+16.64.0, ERPNext 16.62.0 and Hamers 1.1.0 at the base commit.
+
 Last Updated: 2026-12-07
 
 ## Current Objective
