@@ -116,6 +116,26 @@ names. See the installed [ERPNext source](https://github.com/frappe/erpnext/blob
 
 ## Catalog and transaction rules
 
+### Import approved prefix baselines
+
+A System Manager with import permission can use Data Import to create rows in
+**HPI Catalog Baseline Import**. Enter each six-digit prefix as text, the
+approved parent and leaf names, historical floor, retired flag and approval
+evidence. Save each row and select **Preview Baseline**; review the current and
+proposed values and counter before applying. Each row is applied separately.
+Rejected rows can be corrected and previewed again; applied rows remain as an
+audit record with the actor, evidence and before/after snapshot.
+
+An active prefix requires an existing leaf under the specified parent. Existing
+ownership and retired prefixes cannot be reassigned or reactivated by this
+workflow, and protected floors cannot be lowered. A retired prefix without
+ownership can be reserved with both group names blank. Applying a higher floor
+to a completed coding type reconciles its counter, and retiring a type disables
+new issuance. Review conflicting or missing allocation ownership before retrying;
+historical group-title differences require separate reconciliation. An existing
+baseline or counter change invalidates an earlier preview. Use only approved
+catalog data; this workflow does not read or modify the live Sheet.
+
 Use the [approved Google Sheet](https://docs.google.com/spreadsheets/d/1RY4jyjiP1445aa7v7fSPUeHFEpEZqw-rnDo9krVpnmA/edit) for catalog decisions. Check it again before changing catalog data.
 Use ERPNext records for routine changes. Preserve existing Item identifiers, permissions, and per-prefix counters.
 Use the tagged [Frappe database](https://github.com/frappe/frappe/blob/v16.61.0/frappe/database/database.py), [Data Import](https://github.com/frappe/frappe/blob/v16.61.0/frappe/core/doctype/data_import/importer.py), and [ERPNext Item](https://github.com/frappe/erpnext/tree/v16.61.0/erpnext/stock/doctype/item) source.

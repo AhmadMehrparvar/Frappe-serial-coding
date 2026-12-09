@@ -81,6 +81,77 @@ class TestItemCoding(IntegrationTestCase):
         fields.update(overrides)
         return frappe.get_doc(fields).insert()
 
+    def test_catalog_baseline_staging_preserves_ownership_and_counter(self):
+        from frappe.tests.classes.context_managers import set_user
+        from hamers_item_coding.catalog_baseline_import import apply, preview
+
+        parent = frappe.db.get_value("Item Group", self.group, "parent_item_group")
+        with TemporaryDirectory() as working_dir:
+            row = self.import_record(Path(working_dir), "HPI Catalog Baseline Import", {
+                "prefix": self.prefix, "expected_parent": parent, "expected_leaf": self.group,
+                "historical_floor": 12, "evidence": "Synthetic approval",
+            })
+        with set_user("Guest"), self.assertRaises(frappe.PermissionError):
+            preview(row.name)
+        first = preview(row.name)
+        self.assertEqual(first["status"], "Ready")
+        with self.assertRaisesRegex(frappe.ValidationError, "Preview again"):
+            apply(row.name, "stale")
+        self.assertEqual(apply(row.name, first["revision"])["status"], "Applied")
+        snapshot = json.loads(frappe.db.get_value("HPI Catalog Baseline Import", row.name, "audit_snapshot"))
+        self.assertIsNone(snapshot["before"])
+        self.assertEqual(snapshot["after"]["historical_floor"], 12)
+        self.assertEqual(snapshot["evidence"], "Synthetic approval")
+        self.assertEqual(apply(row.name, first["revision"])["status"], "Applied")
+        coding_type = self.make_type()
+        self.assertEqual(coding_type.historical_floor, 12)
+        coding_type.migration_status = "Complete"
+        coding_type.save()
+        self.assertEqual(self.make_item().name, self.prefix + "0013")
+        rejected = frappe.get_doc(doctype="HPI Catalog Baseline Import", prefix=self.prefix,
+                                  expected_parent=parent, expected_leaf=self.group,
+                                  historical_floor=11, evidence="Synthetic approval").insert()
+        self.assertEqual(preview(rejected.name)["status"], "Rejected")
+        rejected.historical_floor = 15
+        rejected.save()
+        review = preview(rejected.name)
+        self.assertEqual(apply(rejected.name, review["revision"])["status"], "Applied")
+        self.assertEqual(lock_series(self.prefix), 15)
+        self.assertEqual(self.make_item("2").name, self.prefix + "0016")
+        other = self.make_group(f"{self.prefix} | conflicting leaf", parent)
+        conflict = frappe.get_doc(doctype="HPI Catalog Baseline Import", prefix=self.prefix,
+                                  expected_parent=parent, expected_leaf=other.name,
+                                  historical_floor=15, evidence="Synthetic approval").insert()
+        self.assertEqual(preview(conflict.name)["status"], "Rejected")
+        retired = frappe.get_doc(doctype="HPI Catalog Baseline Import", prefix=self.prefix,
+                                 expected_parent=parent, expected_leaf=self.group,
+                                 historical_floor=15, retired=1, evidence="Synthetic approval").insert()
+        self.assertEqual(apply(retired.name, preview(retired.name)["revision"])["status"], "Applied")
+        with self.assertRaises(frappe.ValidationError):
+            self.make_item("3")
+        self.assertEqual(lock_series(self.prefix), 16)
+        self.assertTrue(frappe.db.exists(ALLOCATION_DOCTYPE, self.prefix + "0016"))
+
+    def test_catalog_baseline_retired_without_owner_remains_reserved(self):
+        from hamers_item_coding.catalog_baseline_import import apply, preview
+
+        zero_prefix = next(f"000{i:03}" for i in range(1000)
+                           if not frappe.db.exists(PREFIX_DOCTYPE, f"000{i:03}")
+                           and not frappe.db.exists(TYPE_DOCTYPE, f"000{i:03}"))
+        zero_row = frappe.get_doc(doctype="HPI Catalog Baseline Import", prefix=zero_prefix,
+                                  retired=1, evidence="Synthetic leading zeros").insert()
+        zero_review = preview(zero_row.name)
+        self.assertEqual(zero_review["prefix"], zero_prefix)
+        apply(zero_row.name, zero_review["revision"])
+        self.assertTrue(frappe.db.exists(PREFIX_DOCTYPE, zero_prefix))
+        row = frappe.get_doc(doctype="HPI Catalog Baseline Import", prefix=self.prefix,
+                             retired=1, evidence="Synthetic retired prefix").insert()
+        review = preview(row.name)
+        self.assertEqual(review["status"], "Ready")
+        self.assertEqual(apply(row.name, review["revision"])["status"], "Applied")
+        with self.assertRaisesRegex(frappe.ValidationError, "retired"):
+            self.make_type()
+
     def make_variant_fixture(self, mapped=True):
         attribute = f"Stage1 Size {self.prefix}"
         frappe.get_doc(doctype="Item Attribute", attribute_name=attribute, item_attribute_values=[

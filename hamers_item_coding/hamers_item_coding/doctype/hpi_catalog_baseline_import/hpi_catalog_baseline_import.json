@@ -1,0 +1,21 @@
+{
+  "doctype": "DocType",
+  "name": "HPI Catalog Baseline Import",
+  "module": "Hamers Item Coding",
+  "engine": "InnoDB",
+  "autoname": "hash",
+  "allow_import": 1,
+  "field_order": ["prefix", "expected_parent", "expected_leaf", "historical_floor", "retired", "evidence", "status", "result", "audit_snapshot"],
+  "fields": [
+    {"fieldname": "prefix", "label": "Six Digit Prefix", "fieldtype": "Data", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "expected_parent", "label": "Approved Parent", "fieldtype": "Data"},
+    {"fieldname": "expected_leaf", "label": "Approved Leaf", "fieldtype": "Data"},
+    {"fieldname": "historical_floor", "label": "Historical Serial Floor", "fieldtype": "Int", "default": "0"},
+    {"fieldname": "retired", "label": "Retired", "fieldtype": "Check", "default": "0"},
+    {"fieldname": "evidence", "label": "Approval Evidence", "fieldtype": "Small Text", "reqd": 1},
+    {"fieldname": "status", "label": "Status", "fieldtype": "Select", "options": "Pending\nApplied\nRejected\nNeeds evidence", "default": "Pending", "read_only": 1, "no_copy": 1},
+    {"fieldname": "result", "label": "Result", "fieldtype": "Small Text", "read_only": 1, "no_copy": 1},
+    {"fieldname": "audit_snapshot", "label": "Applied Change Snapshot", "fieldtype": "Code", "options": "JSON", "read_only": 1, "no_copy": 1}
+  ],
+  "permissions": [{"role": "System Manager", "read": 1, "create": 1, "write": 1, "import": 1}]
+}

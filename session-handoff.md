@@ -1,5 +1,30 @@
 # Session handoff
 
+## Catalog baseline import, 2026-12-09
+
+On `feat/variant-spec-alignment`, based on app commit
+`1afac3b22bb7e860259f404b794b07cbaf57eec9`, the marked disposable
+`test_hamers_sprint1` runs Frappe 16.64.0 (`d555933`), ERPNext 16.62.0
+(`76df2a3`) and app 1.1.0. System Managers can import staging rows with
+Frappe Data Import, then preview and apply them one at a time. Ownership,
+retirement, serial floors, Item and allocation history are checked; applied
+rows retain evidence and before/after snapshots. Rejected rows can be corrected
+and previewed again. See `docs/hamers-development.md` for operator steps.
+
+| Check | Result and evidence |
+| --- | --- |
+| Full app module | Pass: `bench --site test_hamers_sprint1 run-tests --module hamers_item_coding.test_item_coding`, 55 tests in 61.135s. The subsequent changes added assertions only; both affected tests were rerun. |
+| Catalog tests | Pass: the same command with `--test test_catalog_baseline_staging_preserves_ownership_and_counter` and `--test test_catalog_baseline_retired_without_owner_remains_reserved` separately. Covers synthetic staging via native Importer, guest denial, stale token, retry, floor/counter, ownership, retirement, audit and leading-zero reservation. |
+| Harness | Pass: `PATH=/workspace/hamers-dev/stage1-tools/bin:$PATH ./scripts/verify.sh fast` and `python -m unittest discover -s tests -v` (13 tests). |
+| Static checks | Pass: `node --check hamers_item_coding/public/js/catalog_baseline_import.js` and `git diff --check`. |
+| Real Desk | Blocked: browser/AT-SPI errors described in the historical review below; new catalog dialog also remains unverified in a real browser. |
+| Worker | Unverified: the normal default-queue Data Import retry/log path remains open; no unrelated queued jobs were started. Native Importer in the catalog test is not a worker test. |
+
+The earlier catalog gap below is historical: this change adds the missing
+staged workflow. A conflicting historical allocation with missing or different
+group ownership is rejected for separate review; it is not silently rewritten.
+The Stage 1 Desk and Stage 2 concurrency/capacity limits described below remain.
+
 ## Final alignment review, 2026-12-09
 
 Reviewed clean `feat/variant-spec-alignment` at
@@ -17,7 +42,7 @@ Reviewed clean `feat/variant-spec-alignment` at
 | Semgrep baseline | Pass with existing findings | Frappe rules scanned the app at both main and head, using the same rules: 18 findings each, zero introduced and zero removed; findings are pre-existing. |
 | Data Import worker retry | Pass with routing limit | An RQ worker consumed only a new empty isolated queue `hpi_alignment_review_20261209`; `frappe.utils.background_jobs.execute_job` ran Frappe's `data_import.start_import` for a synthetic Item update. The first execution produced Partial Success (one success, one mapped conflict). The corrected retry produced Success with two successful row logs, deleting the failed log; counter 875001 remained 3 and values were preserved as expected. This explicitly routed the real job to an isolated queue; `DataImport.start_import()`'s standard default-queue enqueue path was not exercised. Existing default/long jobs were not started. |
 | Real Desk | Blocked | The 2026-12-09 browser attempt returned `Browser Use could not read requirements`; Chromium desktop fallback returned an unavailable AT-SPI provider on text entry. Authorized and unauthorized mapping, resolution and move dialogs remain unverified; API and JS checks are not substitutes. |
-| Catalog baseline | Gap | See below: a supported operator import for approved `HPI Catalog Prefix` records is absent. The synthetic native Item Group and coding-type import test passed in the full suite; this does not import baseline records. |
+| Catalog baseline | Historical gap | At that review a supported operator import for approved `HPI Catalog Prefix` records was absent; the workflow above now addresses it. |
 | Stage 2 concurrency / capacity | Limited | One contention interleaving tested. The 500-coded-Variant cap is protective; the one development-site timing below is not a production benchmark. |
 
 Semgrep used Frappe rules at `81a6e3d47a328249e8ddf04c586e493dd5553002`:
@@ -41,7 +66,7 @@ with FFF/SSS and approved floor, then reconcile and complete migration; the
 synthetic `test_new_family_leaf_and_mapping_through_data_import` passed. No
 live Sheet reconciliation was performed in this review. Existing baseline
 ownership mismatches and historical counters block issuance pending evidence;
-retired baseline prefixes reject assignment. There is no authorized Desk/Data
+retired baseline prefixes reject assignment. At that review there was no authorized Desk/Data
 Import workflow to add, retire or update `HPI Catalog Prefix` baseline rows:
 its DocType exposes System Manager read/export only, while patch insertion is
 internal. Thus an operator can configure a new unreserved type but cannot
