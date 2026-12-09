@@ -1060,10 +1060,32 @@ class TestItemCoding(IntegrationTestCase):
         self.make_type()
         first = self.make_item("20.00")
         current = lock_series(self.prefix)
-        with self.assertRaises(frappe.ValidationError):
+        with self.assertRaises(frappe.ValidationError) as caught:
             self.make_item("+020")
+        message = str(caught.exception)
+        self.assertIn(first.item_code, message)
+        self.assertIn(f"/desk/item/{first.name}", message)
+        self.assertIn("Size: 20.00 mm", message)
         self.assertEqual(lock_series(self.prefix), current)
         self.assertNotEqual(self.make_item("25").name, first.name)
+
+        other = self.make_item("30")
+        with self.assertRaises(frappe.ValidationError) as caught:
+            other.set(VALUES_FIELD, [{"attribute_key": "size", "attribute_value": "20"}])
+            other.save()
+        self.assertIn(first.item_code, str(caught.exception))
+        self.assertEqual(other.reload().get(VALUES_FIELD)[0].attribute_value, "30")
+
+    def test_duplicate_item_message_has_persian_translations(self):
+        translations = Path(__file__).parent / "translations" / "fa.csv"
+        with translations.open(encoding="utf-8", newline="") as source:
+            entries = dict(csv.reader(source))
+        self.assertEqual(entries["An Item with the same technical specifications already exists."],
+                         "کالایی با همین مشخصات فنی از قبل وجود دارد.")
+        self.assertEqual(entries["Existing Item: {0}. Matching specifications: {1}"],
+                         "کالای موجود: {0}. مشخصات منطبق: {1}")
+        self.assertEqual(entries["{0}: {1} {2}"], "{0}: {1} {2}")
+        self.assertEqual(entries["No technical specifications"], "مشخصات فنی ثبت نشده است")
 
     def test_material_request_search_matches_purchase_rules(self):
         self.make_type()

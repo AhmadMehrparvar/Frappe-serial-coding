@@ -1,0 +1,5 @@
+source,translation
+"An Item with the same technical specifications already exists.","کالایی با همین مشخصات فنی از قبل وجود دارد."
+"Existing Item: {0}. Matching specifications: {1}","کالای موجود: {0}. مشخصات منطبق: {1}"
+"{0}: {1} {2}","{0}: {1} {2}"
+"No technical specifications","مشخصات فنی ثبت نشده است"

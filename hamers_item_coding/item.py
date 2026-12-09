@@ -2,6 +2,7 @@ from contextvars import ContextVar
 
 import frappe
 from frappe import _
+from frappe.utils import escape_html, get_link_to_form
 
 from hamers_item_coding.allocation import record_issue
 from hamers_item_coding.catalog import PREFIX_DOCTYPE, validate_approved_group
@@ -185,13 +186,27 @@ def set_technical_signature(doc, signature):
         existing = frappe.db.get_value("Item", {SIGNATURE_FIELD: signature}, "name")
         if existing and (doc.is_new() or existing != doc.name):
             if frappe.has_permission("Item", "read", doc=existing):
-                frappe.throw(
-                    _("An Item with the same technical specifications already exists: {0}.").format(
-                        frappe.utils.escape_html(existing)
-                    )
-                )
+                frappe.throw(duplicate_item_message(existing))
             frappe.throw(_("An Item with the same technical specifications already exists."))
     doc.set(SIGNATURE_FIELD, signature)
+
+
+def duplicate_item_message(item_name):
+    """Build an actionable validation message without exposing unreadable Items."""
+    existing = frappe.get_doc("Item", item_name)
+    rows = []
+    for row in existing.get(VALUES_FIELD) or []:
+        if row.retired or not row.attribute_value:
+            continue
+        label = escape_html(row.attribute_label or row.attribute_key)
+        value = escape_html(row.attribute_value)
+        unit = escape_html(row.unit or "")
+        rows.append(_("{0}: {1} {2}").format(label, value, unit).strip())
+    specifications = "<br>".join(rows) or _("No technical specifications")
+    link = get_link_to_form("Item", existing.name, label=escape_html(existing.item_code or existing.name))
+    return _("An Item with the same technical specifications already exists. Existing Item: {0}. Matching specifications: {1}").format(
+        link, specifications
+    )
 
 
 def is_reserved_code(code):

@@ -1,5 +1,26 @@
 # Session handoff
 
+## Actionable duplicate Item validation, 2026-12-09
+
+On `feat/variant-spec-alignment` based on `ad43f17`, duplicate technical
+signature validation now identifies the readable existing Item by its Item
+Code link and lists its saved, nonempty technical specifications. The operation
+still fails through `frappe.throw`; users without read permission receive the
+existing generic message, so Item details are not disclosed. User-facing source
+strings use Frappe `__()` and Persian translations are in
+`hamers_item_coding/translations/fa.csv`.
+
+The marked disposable site uses Frappe 16.64.0, ERPNext 16.62.0 and app 1.1.0.
+Both focused checks passed:
+
+- `bench --site test_hamers_sprint1 run-tests --module hamers_item_coding.test_item_coding --test test_duplicate_specifications_do_not_issue_code`
+- `bench --site test_hamers_sprint1 run-tests --module hamers_item_coding.test_item_coding --test test_duplicate_item_message_has_persian_translations`
+- `PATH=/workspace/hamers-dev/stage1-tools/bin:$PATH ./scripts/verify.sh fast`
+- `git diff --check` and `python -m compileall -q hamers_item_coding/item.py hamers_item_coding/test_item_coding.py`
+
+`./init.sh` exited 1 because Ruff is unavailable in this environment. The full
+app module was not rerun for this focused message change.
+
 ## Catalog baseline import, 2026-12-09
 
 On `feat/variant-spec-alignment`, based on app commit
