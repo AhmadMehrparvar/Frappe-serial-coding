@@ -12,7 +12,7 @@ The [Sprint 1 baseline](hamers-sprint1-baseline.md) traces the selected releases
 
 ## Bench and site
 
-1. Select an existing Bench with Frappe and ERPNext at `v16.61.0`.
+1. Select an existing Bench with a mutually compatible stable Frappe/ERPNext v16 pair. The app package constraints are Frappe `>=16.60.2,<17.0.0` and ERPNext `>=16.60.0,<17.0.0`. The release guide records the exact pair tested for this candidate and the limits of older-pair evidence.
 2. From Bench, link this checkout using `bench get-app --soft-link /absolute/path/to/Frappe-serial-coding --skip-assets`.
 3. On a disposable site, install ERPNext first. Install `hamers_item_coding` next and complete standard ERPNext setup to load Item Groups and UOMs.
 4. Set `FRAPPE_BENCH` to the native Bench path. If your working site differs from `hamers.localhost`, set `site_name` in the ignored `.harness/local.json`. The FM adapter accepts `manager`, `bench_name`, and `site_name` there.

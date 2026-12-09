@@ -1,13 +1,23 @@
-# Hamers Item Coding development harness
+# Hamers Item Coding
 
-This repository contains the Hamers Item Coding app and its development harness.
-Use Frappe and ERPNext **v16.61.0** with Python 3.14 and Node 24 for app work.
+Ten digit item coding, approved catalog reconciliation, and technical
+specifications for ERPNext. This repository also contains the development
+harness. The current release candidate is **1.2.0**. Catalog reconciliation
+against the live approved Sheet is still a prerequisite to release.
+
+The app package accepts Frappe `>=16.60.2,<17` and ERPNext `>=16.60.0,<17`
+with Python 3.14. The latest stable Frappe 16.65.0 / ERPNext 16.62.0 pair
+passed migration, asset build and all 56 app integration tests; fresh app
+installation was separately tested on Frappe 16.64.0 / ERPNext 16.62.0. Read
+[release and installation guidance](docs/release.md) before installing or
+upgrading.
 
 - [Development and verification](docs/hamers-development.md)
 - [Persian operator guide](docs/operator-guide.fa.md)
 - [Implementation plan](docs/implementation-plan.md)
 - [Reusable harness tools](docs/reusable-harness.md)
 - [Pinned skills and license notes](docs/skills.md)
+- [Installation, upgrade and release](docs/release.md)
 
 Run host checks from this repository:
 
@@ -19,4 +29,4 @@ export PATH="$PWD/.venv/bin:$PATH"
 python3 -B -m unittest discover -s tests -v
 ```
 
-For app tests, link this checkout into a v16.61.0 Bench and follow the disposable-site steps in the development guide.
+For app tests, link this checkout into a compatible v16 Bench and follow the disposable-site steps in the development guide.

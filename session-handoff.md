@@ -1,5 +1,58 @@
 # Session handoff
 
+## Release candidate 1.2.0 preparation, 2026-12-09
+
+The user-supplied workbook `هامرزپلاسما - کدینگ نهایی کالا، انبار و واحدها ERPNext v16 (3).xlsx`
+was inspected on this date. The `11. Item Group` export has 37 family rows and
+139 leaf rows. An exact comparison of family order/titles, each leaf prefix,
+parent and title, and all historical serial floors against
+`hamers_item_coding/approved_prefixes.py` found zero differences in the current
+branch and local `main` (`8fd2ef9`). No approved catalog code was edited. The
+`13. مشخصات فنی کالا` tab lists 332 suggested definitions; app configuration
+supports per-type staged Add/Change/Retire using HPI Specification Import, but
+the workbook is not automatically converted or imported. The `14. Item` tab
+has no populated rows, so no actual historical Item-code/Allocation conflicts
+can be derived from the workbook. Production issuance remains gated on checking
+the live site's Items, allocations and series against these floors.
+
+Package version is 1.2.0. Stable Git tags confirmed from official remotes:
+Frappe v16.65.0 (`314dec450f578db4f4cd1987b152563648b32010`) and ERPNext
+v16.62.0 (`76df2a3f07707d8741862b28f2dfa18078763580`). The final acceptance
+Bench used that exact pair and Python 3.14.10; app source was at the current
+fix commit `5497f44610b53faa98ed74e06a5e3c867e59fede`.
+
+| Gate | Result |
+| --- | --- |
+| Fresh app install | Pass: created `release_smoke_20261209b` with Frappe 16.64.0, ERPNext 16.62.0 and Hamers 1.2.0. |
+| Framework upgrade and migration | Pass: upgraded the marked disposable site from Frappe 16.60.2 / ERPNext 16.61.0 to Frappe 16.65.0 / ERPNext 16.62.0; `bench --site lower_release_smoke_20261209 migrate` passed. |
+| App suite, final code | Pass: `bench --site lower_release_smoke_20261209 run-tests --module hamers_item_coding.test_item_coding`, 56 tests in 67.734 seconds on Frappe 16.65.0 / ERPNext 16.62.0, app fix `5497f44610b53faa98ed74e06a5e3c867e59fede`. |
+| Variant failure fix | Pass: native single and multiple Variant endpoints now derive mapped Hamers values from native attributes before save. Tests verify route overrides, duplicate rejection, explicit conflict rejection, Guest denial, and the queued multi-Variant path. Data Import insert/update conflicts still reject. |
+| App asset build | Pass: `bench build --app hamers_item_coding` on the exact latest stable pair. |
+| Fast harness | Pass: `PATH=/workspace/hamers-dev/stage1-tools/bin:$PATH ./scripts/verify.sh fast`, score 100/100. |
+| Host tests | Pass: `python -B -m unittest discover -s tests -v`, 13 tests. |
+| Earlier version observation | Before the fix, Frappe 16.60.2 / ERPNext 16.61.0 and 16.65.0 / 16.62.0 each showed the same two Variant test errors. The latest-pair full suite was rerun and passed after the fix. The older pair has not been rerun after the fix. |
+| Initialization | Pass: installed the declared `requirements-dev.txt` in `/tmp/hamers-release-check`; `PATH=/tmp/hamers-release-check/bin:$PATH ./init.sh` passed. |
+| Catalog baseline | Pass against supplied export for 37/139 names, order, owners and floors; no discrepancies. Historical Item tab empty, so live code-allocation reconciliation is outstanding. |
+| Desk | Not tested in this release run. |
+
+The direct Sheet export URL returned 401 and shared browser requested sign-in;
+the supplied export was used instead. An initial new-site attempt without DB
+credentials left a partial `release_smoke_20261209` site directory. It was not
+forced, dropped or overwritten. The successful disposable is the `...09b` site.
+The two earlier mapped-Variant errors were fixed with overrides for ERPNext's
+native single and multiple Variant creation APIs. The single-Variant adapter
+rewrites only the native endpoint's template-copied mapped values from the
+selected Item Attributes; the normal Item save and Data Import validators
+still reject contradictory input. The multiple-Variant adapter retains
+ERPNext's duplicate lookup and queues its own worker for large combinations.
+The latest stable pair passes all 56 tests. The older Frappe 16.60.2 /
+ERPNext 16.61.0 pair has not yet been rerun after this code fix, so its current
+behavior is unverified. The live user's exact ERPNext patch must be checked
+before installation. Production issuance remains gated on live Item,
+allocation and Series reconciliation. No production site or live catalog was
+changed. Real Desk acceptance and normal background-worker Data Import
+retry/log behavior remain unverified as recorded in the earlier handoff.
+
 ## Actionable duplicate Item validation, 2026-12-09
 
 On `feat/variant-spec-alignment` based on `ad43f17`, duplicate technical

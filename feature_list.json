@@ -182,6 +182,22 @@
       "verification_method": "See docs/hamers-sprint4-acceptance.md for exact version pair, disposable-site commands, Desk evidence, and limits.",
       "status": "verified",
       "evidence": "2026-12-07: Frappe v16.63.1 / ERPNext v16.62.0; matching Bench smoke and migration passed, all 40 app integration tests and 13 host tests passed, fast verifier 100/100, Desk family/leaf corrections and Item move passed, and concurrency/retry checks passed. Added regression coverage blocks Purchase Order Item, Sales Order Item, BOM Item, Work Order, and Stock Ledger Entry before allocation. One linked-Item Desk confirmation took 2,916 ms; this is a single disposable-site observation. See docs/hamers-sprint4-acceptance.md."
+    },
+    {
+      "id": "feat-013",
+      "name": "Derive mapped Hamers values for native Item Variants",
+      "description": "Use native ERPNext Item Attributes as the source for explicitly mapped Hamers specification values during single and multiple Variant creation.",
+      "acceptance_criteria": [
+        "Single and multiple Variant creation use mapped native attribute values, even when ERPNext copies a different template specification into the new Variant.",
+        "Normal saves and Data Import still reject contradictory mapped values; duplicate checks, permissions, and allocation behavior remain intact.",
+        "The latest compatible stable v16 pair passes the full app integration suite."
+      ],
+      "dependencies": [
+        "feat-012"
+      ],
+      "verification_method": "See session-handoff.md for the exact version pair, acceptance command, and result.",
+      "status": "verified",
+      "evidence": "2026-12-09: Frappe v16.65.0 (314dec450f578db4f4cd1987b152563648b32010) / ERPNext v16.62.0 (76df2a3f07707d8741862b28f2dfa18078763580). Native single/multiple adapter, Guest denial, duplicate guard, conflicting Data Import insert/update, and queued multiple creation passed; complete module passed 56/56. Fast verifier scored 100/100; host suite passed 13/13; app asset build and migration passed. Real Desk acceptance remains unverified. See session-handoff.md."
     }
   ]
 }

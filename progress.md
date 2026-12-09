@@ -1,5 +1,17 @@
 # Progress
 
+## Release candidate 1.2.0 and mapped Variant fix, 2026-12-09
+
+The supplied catalog export matches the approved baseline for 37 families,
+139 leaves and all historical floors. Native Item Variant creation now
+derives explicitly mapped Hamers specification values from the selected
+native attributes, including the multiple-Variant queue path; normal Item
+saves and Data Import still reject contradictory values. Frappe v16.65.0 /
+ERPNext v16.62.0 migration, asset build and all 56 app tests passed. Fast
+harness checks scored 100/100 and all 13 host tests passed. Real Desk testing,
+worker retry/log behavior and live Item/allocation/Series reconciliation remain
+unverified. See [release guide](docs/release.md) and [handoff](session-handoff.md).
+
 ## Stage 3 review, 2026-12-09
 
 Item move specifications now use explicitly configured meaning keys, preserve
