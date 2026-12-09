@@ -165,7 +165,7 @@
 				{ fieldname: "reason", label: __("Reason"), fieldtype: "Small Text", reqd: 1 },
 				{
 					fieldname: "dependencies_reviewed", fieldtype: "Check", reqd: 1,
-					label: __("I reviewed external references and paused integrations that write this Item Code"),
+					label: __("I reviewed all destination specification values and external references, and paused integrations that write this Item Code"),
 				},
 			],
 			primary_action_label: __("Move Item"),
@@ -187,6 +187,11 @@
 			},
 		});
 		const summary = dialog.fields_dict.summary.$wrapper;
+		$("<strong>").text(__("Current Item specifications")).appendTo(summary);
+		const source_specs = $("<ul>").appendTo(summary);
+		for (const spec of review.source_specifications) {
+			$("<li>").text(`${spec.attribute_label}: ${spec.attribute_value || ""}${spec.unit ? " " + spec.unit : ""}`).appendTo(source_specs);
+		}
 		for (const [label, value] of [
 			[__("Destination family"), review.destination_family],
 			[__("Destination leaf"), review.destination_group],

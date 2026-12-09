@@ -60,6 +60,12 @@ def migrate(coding_type, definitions, factors, revision=None, *, allow_retiremen
     digest = hashlib.sha256()
     digest.update(frappe.as_json([template.name, template.modified, definitions, factors]).encode())
     report = {"items": 0, "changes": [], "incomplete": [], "errors": []}
+    report["meaning_changes"] = [
+        {"key": row["attribute_key"], "before": original.get(row["attribute_key"], {}).get("meaning_key") or "",
+         "after": row["meaning_key"]}
+        for row in definitions
+        if (original.get(row["attribute_key"], {}).get("meaning_key") or "") != row["meaning_key"]
+    ]
     signatures = {}
     updates = []
     cursor = ""

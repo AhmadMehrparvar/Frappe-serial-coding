@@ -110,9 +110,13 @@ def review_move(item, destination_name, lock=False):
         frappe.throw(_("The destination has no remaining Item Codes."))
 
     previous = {row.attribute_key: row for row in item.get(VALUES_FIELD) if not row.retired}
-    definitions = displayed_rows(active_specifications(destination), SPEC_FIELDS)
+    source_type = frappe.get_doc(TYPE_DOCTYPE, item.get(TYPE_FIELD), for_update=lock)
+    source_definitions = active_specifications(source_type)
+    source_by_meaning = {row["meaning_key"]: previous[row["attribute_key"]]
+                         for row in source_definitions if row["meaning_key"] and row["attribute_key"] in previous}
+    definitions = displayed_rows(active_specifications(destination), (*SPEC_FIELDS, "meaning_key"))
     for row in definitions:
-        old = previous.get(row["attribute_key"])
+        old = source_by_meaning.get(row["meaning_key"]) if row["meaning_key"] else None
         value = ""
         if old and (old.value_kind, old.unit or "") == (row["value_kind"], row["unit"] or ""):
             value = old.attribute_value or ""
@@ -133,6 +137,8 @@ def review_move(item, destination_name, lock=False):
         "destination_family": target_group.parent_item_group,
         "prefix": destination.name,
         "specifications": definitions,
+        "source_specifications": displayed_rows(previous.values(), (*SPEC_FIELDS, "attribute_value")),
+        "source_definition_revision": source_type.modified,
         "removed": sorted(previous.keys() - {row["attribute_key"] for row in definitions}),
         "dependencies": dependencies,
         "defaults": {
@@ -217,6 +223,8 @@ def confirm(request_id: str, values: str | dict[str, str], reason: str, dependen
 
     prefix = review["prefix"]
     definitions = review["specifications"]
+    if set(values) != {row["attribute_key"] for row in definitions}:
+        frappe.throw(_("Review and submit every destination specification."))
     prepared = prepare_values(
         [{"attribute_key": key, "attribute_value": value} for key, value in values.items()],
         definitions,
@@ -257,6 +265,7 @@ def apply_move(item, review, request_id, intent, reason, prepared, minimum):
         doctype=MOVE_DOCTYPE, request_id=request_id, item=code, old_code=old_code, new_code=code,
         source_group=old_group, destination_group=group, actor=frappe.session.user, reason=reason,
         intent_hash=intent, source_specifications=frappe.as_json(original_specs),
+        destination_specifications=frappe.as_json(prepared),
     )
     token = _audit_document.set(audit)
     try:

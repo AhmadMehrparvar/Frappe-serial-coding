@@ -1,5 +1,47 @@
 # Session handoff
 
+## Stage 3 review, 2026-12-09
+
+Started from clean `feat/variant-spec-alignment` at
+`5a5b3d2a32b7afc297363f97fee6f2ae520e3fab`; the marked disposable site ran
+Frappe 16.64.0 (`d555933`), ERPNext 16.62.0 (`76df2a3`) and app 1.1.0.
+Approved meaning keys on source and destination definitions explicitly authorize
+value carry only if type, unit and destination choices also match. A missing or
+different meaning leaves the destination blank; source labels, values and units
+are included for review. The move confirmation must include every destination
+key, and the Desk checkbox covers review of those values. New audits preserve
+the confirmed destination rows; historical audits have no destination snapshot.
+Meaning-key edits on an in-use type require specification synchronization or
+staging, whose preview reports before/after keys. A source-definition change
+invalidates an existing move preview.
+
+On `test_hamers_sprint1`, migration succeeded and
+`bench --site test_hamers_sprint1 run-tests --module hamers_item_coding.test_item_coding`
+passed all 52 tests in 55.491 seconds. These cover Diameter-to-Width, explicit
+same-meaning carry, different keys/types/units/choices, destination values,
+source and destination audit snapshots, technical search, stale previews,
+duplicate rejection, permissions and move rollback. Fast verification,
+13 host tests, `node --check` for both changed JS files and `git diff --check`
+passed. Frappe Semgrep scanned five Python files with seven pre-existing missing
+type-hint findings on unchanged specification-migration endpoint signatures and
+no new findings. Initial focused run failed because MariaDB was stopped after
+environment restart; the existing db and redis containers were started healthy,
+and the focused and full runs then passed. No background worker was started.
+After the 52-test run, the added focused
+`test_stage3_meaning_key_specification_import` passed in 1.336 seconds; it
+previews and applies a staged meaning-key change while preserving an existing
+Item value. The full suite has not been rerun with that additional test.
+
+Desk acceptance remains unverified: after the environment restart the browser
+again returned `Browser Use could not read requirements`; the Chromium desktop
+fallback again could not type because its AT-SPI provider was unavailable.
+`HPI Catalog Prefix` has no import permission or `allow_import` and is seeded
+by the internal `store_catalog_configuration` patch. The existing
+`catalog.import_existing_catalog` imports historical Items, not prefix baseline
+records. No second importer was created. Stage 1's Desk and worker retry/log
+gates remain open. Stage 2 concurrency covered one interleaving; its 500-Variant
+guard and single development-site timing are not a production benchmark.
+
 ## Stage 2 acceptance follow-up, 2026-12-08
 
 Started from `de58c4d75cec56995f7bc46d8150553eb66d9d63`, clean branch

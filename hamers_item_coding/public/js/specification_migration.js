@@ -23,7 +23,7 @@ frappe.ui.form.on("HPI Item Coding Type", {
             dialog.show();
         });
         frm.add_custom_button(__("Synchronize Item Specifications"), () => {
-            const keys = ["attribute_key", "attribute_label", "value_kind", "unit", "required_value", "choices", "native_attribute"];
+            const keys = ["attribute_key", "attribute_label", "value_kind", "unit", "required_value", "choices", "native_attribute", "meaning_key"];
             const definitions = (frm.doc.specifications || []).map(
                 row => Object.fromEntries(keys.map(key => [key, row[key]]))
             );
@@ -49,6 +49,7 @@ frappe.ui.form.on("HPI Item Coding Type", {
                     .text(JSON.stringify({
                         [__("Affected Items")]: message.items,
                         [__("Changes")]: message.changes,
+                        [__("Meaning changes")]: message.meaning_changes,
                         [__("Missing Required Values")]: message.incomplete,
                         [__("Blocking Errors")]: message.errors,
                     }, null, 2)).appendTo(wrapper);

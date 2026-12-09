@@ -51,6 +51,20 @@ Open the saved Item in Desk and select **Move to Item Group**. The operator need
 
 Review the destination family, prefix, inherited defaults, and required specifications. A preview holds no serial and expires after 15 minutes. Confirm the mapped values, enter a reason, and review external references before moving. Pause integrations and scripts that write the old code during the change.
 
+Set the same **Approved Meaning Key** on two specification definitions only
+when their meaning is approved as equivalent. Keys are configured in ERPNext
+and can be staged through HPI Specification Import using `meaning_key` in the
+changes JSON. Preview carries a value only when the meaning key is present on
+both definitions and the type, unit and applicable choice value agree. Labels
+and specification keys alone do not establish equivalence. Review the displayed
+source values and every destination value; unspecified meanings start blank.
+The move audit preserves both source and confirmed destination specifications.
+For a coding type already in use, propose meaning-key changes through
+**Synchronize Item Specifications** or specification staging and review the
+reported before and after keys before applying. Older move audits do not have a
+destination snapshot. API callers must submit an entry for every destination
+specification, including an empty string for an intentionally blank value.
+
 The first release supports standalone non-stock Items. Resolve any stock history, serial or batch tracking, sales and purchase references, manufacturing dependencies, or variant relationships before using the action. A zero balance does not clear a Bin or stock history dependency. The action can carry comments, file attachments, and earlier move audit links through the native rename. External systems and custom text references need an operator review.
 
 After success, Desk opens the same Item under its destination code. The original issue stays in **HPI Code Allocation**, and **HPI Item Move** records the old and new codes, groups, actor, reason, and source specifications. Retrying the same confirmation returns the recorded result.

@@ -15,7 +15,7 @@ NUMBER_PATTERNS = {
     "Decimal": re.compile(r"[+-]?[0-9]+(?:\.[0-9]+)?"),
 }
 SPEC_FIELDS = ("attribute_key", "attribute_label", "value_kind", "unit", "required_value", "choices", "retired")
-DEFINITION_FIELDS = (*SPEC_FIELDS, "native_attribute")
+DEFINITION_FIELDS = (*SPEC_FIELDS, "native_attribute", "meaning_key")
 
 
 def get_prefix(family_code, subfamily_code):
@@ -45,6 +45,7 @@ def normalize_definition(row):
 def validate_definitions(doc):
     keys = set()
     native_attributes = set()
+    meanings = set()
     for row in doc.specifications:
         definition = normalize_definition(row)
         key = definition["attribute_key"]
@@ -71,6 +72,12 @@ def validate_definitions(doc):
         if kind != "Choice" and options:
             frappe.throw(_("Row {0}: choices are only available for Choice fields.").format(row.idx))
         native = definition["native_attribute"]
+        if definition["meaning_key"] and not KEY.fullmatch(definition["meaning_key"]):
+            frappe.throw(_("Row {0}: enter a valid approved meaning key.").format(row.idx))
+        if definition["meaning_key"] and definition["meaning_key"] in meanings:
+            frappe.throw(_("Row {0}: an approved meaning key may appear only once.").format(row.idx))
+        if definition["meaning_key"]:
+            meanings.add(definition["meaning_key"])
         if native and (native in native_attributes or not frappe.db.exists("Item Attribute", native)):
             frappe.throw(_("Row {0}: select a distinct existing Item Attribute.").format(row.idx))
         if native:

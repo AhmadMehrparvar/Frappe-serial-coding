@@ -1,5 +1,12 @@
 # Progress
 
+## Stage 3 review, 2026-12-09
+
+Item move specifications now use explicitly configured meaning keys, preserve
+source values for review and record confirmed destination values in the move
+audit. Stage 3 Desk acceptance remains unverified due to the documented browser
+errors; see the session handoff for runtime evidence and remaining Stage 1/2 gates.
+
 ## Current state, 2026-12-07
 
 Hamers Item Coding 1.1.0 is integrated into `main` through PR #1 at `de31acb`.

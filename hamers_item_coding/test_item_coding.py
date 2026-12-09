@@ -59,6 +59,7 @@ class TestItemCoding(IntegrationTestCase):
                     {
                         "attribute_key": "size",
                         "attribute_label": "Size",
+                        "meaning_key": "test_size",
                         "value_kind": "Decimal",
                         "unit": "mm",
                         "required_value": 1,
@@ -626,6 +627,109 @@ class TestItemCoding(IntegrationTestCase):
         self.assertEqual((audit.old_code, audit.new_code), (old_code, new_code))
         self.assertEqual(comment.reload().reference_name, third_code)
 
+    def test_stage3_move_requires_explicit_meaning_and_audits_destination(self):
+        from hamers_item_coding.item_move import confirm, preview
+        from hamers_item_coding.move_dependencies import MOVE_DOCTYPE
+
+        coding_type = self.make_type()
+        coding_type.specifications[0].attribute_label = "Diameter"
+        coding_type.save()
+        item = self.make_item("8", is_purchase_item=1)
+        destination = self.make_move_destination()
+        destination.specifications[0].attribute_label = "Width"
+        destination.specifications[0].meaning_key = "test_width"
+        destination.save()
+        review = preview(item.name, destination.item_group)
+        self.assertEqual(review["source_specifications"][0]["attribute_value"], "8")
+        self.assertEqual(review["source_specifications"][0]["attribute_label"], "Diameter")
+        self.assertEqual(review["specifications"][0]["attribute_value"], "")
+        with self.assertRaisesRegex(frappe.ValidationError, "every destination specification"):
+            confirm(review["request_id"], {}, "Review width", True)
+        self.assertEqual(lock_series(destination.name), 0)
+        result = confirm(review["request_id"], {"size": "9"}, "Review width", True)
+        moved = frappe.get_doc("Item", result["item"])
+        self.assertEqual(moved.get(VALUES_FIELD)[0].attribute_value, "9")
+        audit = frappe.get_doc(MOVE_DOCTYPE, result["audit"])
+        self.assertEqual(frappe.parse_json(audit.source_specifications)[0]["attribute_value"], "8")
+        self.assertEqual(frappe.parse_json(audit.destination_specifications)[0]["attribute_value"], "9")
+        found = find_items(coding_type=destination.name, target="Material Request", material_request_type="Purchase",
+                           specs=frappe.as_json([{"attribute_key": "size", "value": "9"}]))
+        self.assertIn(moved.name, [row.name for row in found["items"]])
+
+    def test_stage3_preview_carries_only_approved_compatible_meanings(self):
+        from hamers_item_coding.item_move import preview
+
+        self.make_type()
+        item = self.make_item("8")
+        cases = (
+            ({"attribute_key": "size", "attribute_label": "Size", "value_kind": "Decimal", "unit": "mm"}, ""),
+            ({"attribute_key": "width", "attribute_label": "Different label", "value_kind": "Decimal",
+              "unit": "mm", "meaning_key": "test_size"}, "8"),
+            ({"attribute_key": "size", "attribute_label": "Size", "value_kind": "Decimal",
+              "unit": "cm", "meaning_key": "test_size"}, ""),
+            ({"attribute_key": "size", "attribute_label": "Size", "value_kind": "Text",
+              "unit": "mm", "meaning_key": "test_size"}, ""),
+            ({"attribute_key": "size", "attribute_label": "Size", "value_kind": "Choice",
+              "unit": "mm", "choices": "8\n9", "meaning_key": "test_size"}, ""),
+        )
+        for definition, expected in cases:
+            destination = self.make_move_destination(specifications=[definition])
+            review = preview(item.name, destination.item_group)
+            self.assertEqual(review["specifications"][0]["attribute_value"], expected)
+            self.assertEqual(review["source_specifications"][0]["attribute_value"], "8")
+            self.assertEqual(lock_series(destination.name), 0)
+
+    def test_stage3_choice_value_must_exist_in_destination_choices(self):
+        from hamers_item_coding.item_move import preview
+
+        coding_type = self.make_type()
+        coding_type.specifications[0].value_kind = "Choice"
+        coding_type.specifications[0].choices = "8\n9"
+        coding_type.save()
+        item = self.make_item("8")
+        for choices, expected in (("9\n10", ""), ("8\n10", "8")):
+            destination = self.make_move_destination(specifications=[{
+                "attribute_key": "size", "attribute_label": "Size", "value_kind": "Choice",
+                "unit": "mm", "choices": choices, "meaning_key": "test_size",
+            }])
+            self.assertEqual(preview(item.name, destination.item_group)["specifications"][0]["attribute_value"], expected)
+
+    def test_stage3_source_meaning_change_invalidates_preview(self):
+        from hamers_item_coding.item_move import confirm, preview
+        from hamers_item_coding.specification_migration import apply as apply_specification, preview as preview_specification
+        from hamers_item_coding.specifications import get_specifications
+
+        coding_type = self.make_type()
+        item = self.make_item("8")
+        destination = self.make_move_destination()
+        review = preview(item.name, destination.item_group)
+        coding_type.reload()
+        coding_type.specifications[0].meaning_key = "changed_meaning"
+        with self.assertRaises(frappe.ValidationError):
+            coding_type.save()
+        definitions = get_specifications(coding_type.reload())
+        definitions[0]["meaning_key"] = "changed_meaning"
+        proposal = preview_specification(coding_type.name, definitions)
+        self.assertEqual(proposal["meaning_changes"][0]["after"], "changed_meaning")
+        apply_specification(coding_type.name, definitions, proposal["revision"])
+        with self.assertRaisesRegex(frappe.ValidationError, "Preview the move again"):
+            confirm(review["request_id"], {"size": "8"}, "Review source change", True)
+        self.assertEqual(lock_series(destination.name), 0)
+
+    def test_stage3_meaning_key_specification_import(self):
+        from hamers_item_coding.specification_import import apply, preview
+
+        coding_type = self.make_type()
+        item = self.make_item("8")
+        row = frappe.get_doc(doctype="HPI Specification Import", coding_type=coding_type.name,
+                             operation="Change", attribute_key="size",
+                             changes=frappe.as_json({"meaning_key": "approved_diameter"})).insert()
+        report = preview(row.name)
+        self.assertEqual(report["meaning_changes"], [{"key": "size", "before": "test_size", "after": "approved_diameter"}])
+        self.assertEqual(apply(row.name, report["revision"])["status"], "Applied")
+        self.assertEqual(coding_type.reload().specifications[0].meaning_key, "approved_diameter")
+        self.assertEqual(item.reload().get(VALUES_FIELD)[0].attribute_value, "8")
+
     def test_move_across_families_requires_new_specs_and_rejects_duplicate(self):
         from hamers_item_coding.item_move import confirm, preview
 
@@ -643,7 +747,7 @@ class TestItemCoding(IntegrationTestCase):
         self.assertNotEqual(review["destination_family"], frappe.db.get_value("Item Group", self.group, "parent_item_group"))
         self.assertEqual(review["removed"], ["size"])
         self.assertEqual(review["specifications"][0]["attribute_value"], "")
-        for values, message in (({}, "Enter a value"), ({"finish": "Matte"}, "same technical specifications")):
+        for values, message in (({"finish": ""}, "Enter a value"), ({"finish": "Matte"}, "same technical specifications")):
             with self.subTest(values=values), self.assertRaisesRegex(frappe.ValidationError, message):
                 confirm(review["request_id"], values, "Move across families", True)
         self.assertEqual(lock_series(destination.name), 1)
