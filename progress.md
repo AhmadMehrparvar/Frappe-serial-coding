@@ -1,5 +1,14 @@
 # Progress
 
+## Persian duplicate warning fix, 2026-12-09
+
+Added the exact full-message key used by `duplicate_item_message` to the Persian
+translation catalog. Frappe's translator now returns the Persian detailed warning
+for authorized readers; the separate generic key remains translated for users
+without Item read access. Focused translation and duplicate-rejection app tests
+passed on the disposable Frappe 16.65.0 / ERPNext 16.62.0 site. The real Desk
+role-based display remains untested. See the latest [session handoff](session-handoff.md).
+
 ## Release candidate 1.2.0 and mapped Variant fix, 2026-12-09
 
 The supplied catalog export matches the approved baseline for 37 families,

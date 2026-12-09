@@ -1,5 +1,22 @@
 # Session handoff
 
+## Persian duplicate warning fix, 2026-12-09
+
+The full source string passed to `__()` by `duplicate_item_message` is now an
+exact key in `hamers_item_coding/translations/fa.csv`. Removed the obsolete
+partial `Existing Item` key; kept the generic duplicate sentence for the
+permission-denied path. The regression test checks the full key and invokes
+Frappe's translator for both the detailed and generic messages with `lang="fa"`.
+
+On the marked disposable site with Frappe 16.65.0 / ERPNext 16.62.0:
+
+- `bench --site lower_release_smoke_20261209 run-tests --module hamers_item_coding.test_item_coding --test test_duplicate_item_message_has_persian_translations` passed, including runtime checks via `frappe._(..., lang="fa")` for both detailed and generic strings.
+- `bench --site lower_release_smoke_20261209 run-tests --module hamers_item_coding.test_item_coding --test test_duplicate_specifications_do_not_issue_code` passed, confirming the warning still has the Item link/specification details and duplicate allocation is rejected.
+- `PATH=/tmp/hamers-release-check/bin:$PATH ./init.sh` passed (100/100); `git diff --check` and `python -m json.tool feature_list.json` passed.
+- Desk localization under actual authorized and restricted roles was not tested.
+
+No app runtime code or permissions changed. See the following release handoff for the existing production catalog and Desk/worker limitations.
+
 ## Release candidate 1.2.0 preparation, 2026-12-09
 
 The user-supplied workbook `هامرزپلاسما - کدینگ نهایی کالا، انبار و واحدها ERPNext v16 (3).xlsx`

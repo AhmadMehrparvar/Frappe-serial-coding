@@ -1098,13 +1098,22 @@ class TestItemCoding(IntegrationTestCase):
         self.assertEqual(other.reload().get(VALUES_FIELD)[0].attribute_value, "30")
 
     def test_duplicate_item_message_has_persian_translations(self):
+        full_message = (
+            "An Item with the same technical specifications already exists. "
+            "Existing Item: {0}. Matching specifications: {1}"
+        )
+        full_translation = "کالایی با همین مشخصات فنی از قبل وجود دارد. کالای موجود: {0}. مشخصات منطبق: {1}"
         translations = Path(__file__).parent / "translations" / "fa.csv"
         with translations.open(encoding="utf-8", newline="") as source:
             entries = dict(csv.reader(source))
         self.assertEqual(entries["An Item with the same technical specifications already exists."],
                          "کالایی با همین مشخصات فنی از قبل وجود دارد.")
-        self.assertEqual(entries["Existing Item: {0}. Matching specifications: {1}"],
-                         "کالای موجود: {0}. مشخصات منطبق: {1}")
+        self.assertEqual(entries[full_message], full_translation)
+        self.assertEqual(frappe._(full_message, lang="fa"), full_translation)
+        self.assertEqual(
+            frappe._("An Item with the same technical specifications already exists.", lang="fa"),
+            "کالایی با همین مشخصات فنی از قبل وجود دارد.",
+        )
         self.assertEqual(entries["{0}: {1} {2}"], "{0}: {1} {2}")
         self.assertEqual(entries["No technical specifications"], "مشخصات فنی ثبت نشده است")
 
