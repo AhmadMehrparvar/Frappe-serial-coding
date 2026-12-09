@@ -167,13 +167,19 @@ class TestItemCoding(IntegrationTestCase):
         return coding_type, template, attribute
 
     def test_stage1_native_variant_mapping_and_duplicates(self):
-        from erpnext.controllers.item_variant import create_multiple_variants, create_variant
+        from frappe.tests.classes.context_managers import set_user
 
         coding_type, template, attribute = self.make_variant_fixture()
-        first = create_variant(template.name, {attribute: "1"})
+        create_route = frappe.override_whitelisted_method("erpnext.controllers.item_variant.create_variant")
+        multiple_route = frappe.override_whitelisted_method(
+            "erpnext.controllers.item_variant.enqueue_multiple_variant_creation"
+        )
+        self.assertEqual(create_route, "hamers_item_coding.variant_creation.create_variant")
+        self.assertEqual(multiple_route, "hamers_item_coding.variant_creation.enqueue_multiple_variant_creation")
+        first = frappe.call(create_route, item=template.name, args={attribute: "1"})
         first.insert()
         self.assertEqual(first.get(VALUES_FIELD)[0].attribute_value, "1")
-        self.assertEqual(create_multiple_variants(template.name, {attribute: ["1", "2"]}), 1)
+        self.assertEqual(frappe.call(multiple_route, item=template.name, args={attribute: ["1", "2"]}), 1)
         second = frappe.get_doc("Item", {"variant_of": template.name, "name": ["!=", first.name]})
         self.assertEqual(second.get(VALUES_FIELD)[0].attribute_value, "2")
         before = lock_series(coding_type.name)
@@ -181,14 +187,29 @@ class TestItemCoding(IntegrationTestCase):
         with self.assertRaisesRegex(frappe.ValidationError, "conflicts with native"):
             second.save()
         self.assertEqual(second.reload().get(VALUES_FIELD)[0].attribute_value, "2")
-        conflict = create_variant(template.name, {attribute: "3"})
+        conflict = frappe.call(create_route, item=template.name, args={attribute: "3"})
         conflict.set(VALUES_FIELD, [{"attribute_key": "size", "attribute_value": "1"}])
         with self.assertRaisesRegex(frappe.ValidationError, "conflicts with native"):
             conflict.insert()
-        duplicate = create_variant(template.name, {attribute: "1"})
+        duplicate = frappe.call(create_route, item=template.name, args={attribute: "1"})
         with self.assertRaises(frappe.ValidationError):
             duplicate.insert()
         self.assertEqual(lock_series(coding_type.name), before)
+        with set_user("Guest"), self.assertRaises(frappe.PermissionError):
+            frappe.call(create_route, item=template.name, args={attribute: "3"})
+        with set_user("Guest"), self.assertRaises(frappe.PermissionError):
+            frappe.call(multiple_route, item=template.name, args={attribute: ["3"]})
+        with self.assertRaisesRegex(frappe.ValidationError, "more than 500"):
+            frappe.call(multiple_route, item=template.name, args={attribute: ["1"] * 600})
+        self.assertEqual(lock_series(coding_type.name), before)
+        self.assertEqual(
+            frappe.call(multiple_route, item=template.name, args={attribute: ["3"] * 10}),
+            "queued",
+        )
+        queued_variant = frappe.db.get_value(
+            "Item Variant Attribute", {"attribute": attribute, "attribute_value": "3"}, "parent"
+        )
+        self.assertEqual(frappe.get_doc("Item", queued_variant).get(VALUES_FIELD)[0].attribute_value, "3")
 
     def test_stage1_diagnostic_and_explicit_resolution(self):
         from erpnext.controllers.item_variant import create_variant
@@ -220,7 +241,7 @@ class TestItemCoding(IntegrationTestCase):
         self.assertEqual(coding_type.reload().specifications[0].native_attribute, attribute)
 
     def test_stage1_data_import_rejects_conflicting_update(self):
-        from erpnext.controllers.item_variant import create_variant
+        from hamers_item_coding.variant_creation import create_variant
 
         coding_type, template, attribute = self.make_variant_fixture()
         variant = create_variant(template.name, {attribute: "2"})

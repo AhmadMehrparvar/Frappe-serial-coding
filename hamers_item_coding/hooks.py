@@ -17,6 +17,12 @@ doctype_js = {
     "HPI Catalog Baseline Import": "public/js/catalog_baseline_import.js",
 }
 app_include_js = ["/assets/hamers_item_coding/js/technical_search.js"]
+override_whitelisted_methods = {
+    "erpnext.controllers.item_variant.create_variant": "hamers_item_coding.variant_creation.create_variant",
+    "erpnext.controllers.item_variant.enqueue_multiple_variant_creation": (
+        "hamers_item_coding.variant_creation.enqueue_multiple_variant_creation"
+    ),
+}
 extend_doctype_class = {"Item": ["hamers_item_coding.item.CodedItem"]}
 doc_events = {
     "*": {
