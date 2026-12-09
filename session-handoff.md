@@ -1,5 +1,72 @@
 # Session handoff
 
+## Final alignment review, 2026-12-09
+
+Reviewed clean `feat/variant-spec-alignment` at
+`15939b6c098900572a5e7c6fa6c6ea2b501265c0` against local `main`
+(`8fd2ef94353882d88d0f7ff644d45a12bdaa2cd7`). The marked disposable
+`test_hamers_sprint1` Bench runs Frappe 16.64.0
+`d55593311f2767abf58c3ed588f69f0a24b249d8`, ERPNext 16.62.0
+`76df2a3f07707d8741862b28f2dfa18078763580` and app 1.1.0.
+
+| Check | Status | Evidence / limit |
+| --- | --- | --- |
+| Branch review | Pass with limits | Reviewed mapping, signature hooks, move, import and permissions against main; behavior changes and limits below. |
+| Full app module | Pass | `bench --site test_hamers_sprint1 run-tests --module hamers_item_coding.test_item_coding`: 53 tests in 57.048 seconds, including the staged meaning-key import. |
+| Harness | Pass | `PATH=/workspace/hamers-dev/stage1-tools/bin:$PATH ./init.sh` and `python3 -B -m unittest discover -s tests -v`: fast 100/100 and 13 host tests. |
+| Semgrep baseline | Pass with existing findings | Frappe rules scanned the app at both main and head, using the same rules: 18 findings each, zero introduced and zero removed; findings are pre-existing. |
+| Data Import worker retry | Pass with routing limit | An RQ worker consumed only a new empty isolated queue `hpi_alignment_review_20261209`; `frappe.utils.background_jobs.execute_job` ran Frappe's `data_import.start_import` for a synthetic Item update. The first execution produced Partial Success (one success, one mapped conflict). The corrected retry produced Success with two successful row logs, deleting the failed log; counter 875001 remained 3 and values were preserved as expected. This explicitly routed the real job to an isolated queue; `DataImport.start_import()`'s standard default-queue enqueue path was not exercised. Existing default/long jobs were not started. |
+| Real Desk | Blocked | The 2026-12-09 browser attempt returned `Browser Use could not read requirements`; Chromium desktop fallback returned an unavailable AT-SPI provider on text entry. Authorized and unauthorized mapping, resolution and move dialogs remain unverified; API and JS checks are not substitutes. |
+| Catalog baseline | Gap | See below: a supported operator import for approved `HPI Catalog Prefix` records is absent. The synthetic native Item Group and coding-type import test passed in the full suite; this does not import baseline records. |
+| Stage 2 concurrency / capacity | Limited | One contention interleaving tested. The 500-coded-Variant cap is protective; the one development-site timing below is not a production benchmark. |
+
+Semgrep used Frappe rules at `81a6e3d47a328249e8ddf04c586e493dd5553002`:
+`uvx semgrep scan --metrics=off --json --config /tmp/stage1-frappe-semgrep/rules hamers_item_coding`
+was run from both the current checkout and a `git archive main` extraction.
+The isolated worker command was `/workspace/hamers-dev/sprint1/env/bin/rq worker
+--burst --url redis://127.0.0.1:16379/6 hpi_alignment_review_20261209` from
+the Bench's `sites` directory, once for each manually enqueued job. Scripts
+`/tmp/alignment_worker_prepare.py` and `/tmp/alignment_worker_retry.py` created
+and retried the synthetic Data Import through Frappe's normal worker function;
+they leave synthetic fixture updates and Data Import records on the marked site.
+
+Catalog flow: the app's `approved_prefixes.py` is a snapshot of Sheet revision
+155 from 2026-12-03; the `store_catalog_configuration` patch seeds missing
+`HPI Catalog Prefix` rows with six-digit prefixes, parent/leaf names, serial
+floors and retired status, without overwriting existing baseline rows. Native
+Item Group Data Import creates the tree separately. `seed_types_from_item_groups`
+can create coding types only when the tree matches a stored baseline. An
+operator may create/import a new family and leaf and an HPI Item Coding Type
+with FFF/SSS and approved floor, then reconcile and complete migration; the
+synthetic `test_new_family_leaf_and_mapping_through_data_import` passed. No
+live Sheet reconciliation was performed in this review. Existing baseline
+ownership mismatches and historical counters block issuance pending evidence;
+retired baseline prefixes reject assignment. There is no authorized Desk/Data
+Import workflow to add, retire or update `HPI Catalog Prefix` baseline rows:
+its DocType exposes System Manager read/export only, while patch insertion is
+internal. Thus an operator can configure a new unreserved type but cannot
+import an updated Sheet baseline with reserved ownership, retired status and
+floors as centrally enforced baseline records. `import_existing_catalog`
+imports historical Items, not these baseline rows. No new importer was added.
+
+The protective 500-coded-Variant limit is checked when a native Item Attribute
+value is renamed and the signature hook inspects the affected Attribute, and
+when its diagnostic/repair is invoked. It counts all coded Variants using that
+Attribute, not only rows holding the changed value. Over 500, it raises
+`More than 500 coded Variants use this attribute. Review this operation before
+continuing.` The current safe response is to stop the value change and obtain
+an appropriate migration/design review; there is no supported batching or
+override that makes splitting the same rename safe. The 8.842-second timing for
+500 synthetic Variants was one in-process development observation only.
+
+Compatibility: Items without native mappings keep their normal specification
+behavior. Existing specification snapshots and old move audits remain readable;
+old audits have no destination snapshot. Existing move API callers must now
+send every destination specification key, including explicit empty values.
+Stage 2 rejects mapped contradictions rather than silently changing them. Real
+Desk acceptance and default-queue scheduling remain unverified. Do not regard
+the branch as fully accepted or deployed.
+
 ## Stage 3 review, 2026-12-09
 
 Started from clean `feat/variant-spec-alignment` at
@@ -38,15 +105,16 @@ fallback again could not type because its AT-SPI provider was unavailable.
 `HPI Catalog Prefix` has no import permission or `allow_import` and is seeded
 by the internal `store_catalog_configuration` patch. The existing
 `catalog.import_existing_catalog` imports historical Items, not prefix baseline
-records. No second importer was created. Stage 1's Desk and worker retry/log
-gates remain open. Stage 2 concurrency covered one interleaving; its 500-Variant
+records. No second importer was created. At that review Stage 1's Desk and
+worker retry/log gates remained open; see the final review above for the later
+isolated-worker result. Stage 2 concurrency covered one interleaving; its 500-Variant
 guard and single development-site timing are not a production benchmark.
 
 ## Stage 2 acceptance follow-up, 2026-12-08
 
 Started from `de58c4d75cec56995f7bc46d8150553eb66d9d63`, clean branch
 `feat/variant-spec-alignment`, on the marked site and unchanged Frappe 16.64.0
-and ERPNext 16.62.0 Bench. The earlier Stage 1 Desk and worker gates remain open.
+and ERPNext 16.62.0 Bench. The earlier Stage 1 Desk and worker gates were open.
 Testing uncovered that the 500 limit counted Item Templates and uncoded Items.
 The query now counts only coded Variants; a regression uses a reduced limit to
 check that a Template is excluded.
@@ -80,7 +148,7 @@ The fast verifier and `git diff --check` passed. Frappe Semgrep ran 37 rules
 on the changed Python and regression files with zero findings. From the Bench,
 `bench --site test_hamers_sprint1 run-tests --module hamers_item_coding.test_item_coding`
 passed all 48 tests in 82.261 seconds on the final code diff. No pre-existing
-background jobs were started. Do not infer Stage 1 Desk or worker acceptance.
+background jobs were started in that run. Do not infer Stage 1 Desk acceptance.
 
 ## Stage 2 review, 2026-12-08
 
@@ -116,8 +184,9 @@ automatic overwrites. See `docs/hamers-development.md`.
 
 At this review point, concurrency, injected failures, edit-time collision and
 larger-scale evidence were pending; see the acceptance follow-up above. Real
-Desk checks and normal background-worker retry/log behavior remain unverified as
-documented under Stage 1. No pre-existing jobs were started.
+Desk checks and background-worker retry/log behavior were unverified at that
+point. See the final review above for the later isolated-worker result. No
+pre-existing jobs were started.
 After the full run, the stale-signature integration test was extended to cover
 an otherwise unchanged normal Item save; the focused rerun passed in 1.605 seconds.
 The added repair-collision regression also passed in 1.581 seconds: it reports
