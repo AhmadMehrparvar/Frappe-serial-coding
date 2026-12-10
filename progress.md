@@ -1,5 +1,9 @@
 # Progress
 
+## Specification workflow Desk verification, 2026-12-10
+
+- Specification Import, explicit conflict resolution, stale and restricted rejection, and both Item moves passed. Synchronize Item Specifications Preview failed with a missing coding type argument. See the [session handoff](session-handoff.md).
+
 ## Persian Desk warning verification, 2026-12-10
 
 - Both Persian Desk role cases passed. The matching Item link opened for the reader, and the owner-only user could save a control Item and saw only the generic warning on the duplicate. Both rejected saves left Item, allocation, and counter state intact. See the [session handoff](session-handoff.md).

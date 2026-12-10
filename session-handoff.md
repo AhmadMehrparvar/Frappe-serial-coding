@@ -1,5 +1,77 @@
 # Session handoff
 
+## Specification workflows in Desk, 2026-12-10
+
+Tested Hamers Item Coding 1.2.0 at `0746ab6` on `work`, Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`), and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`) on marked disposable
+`hamers.localhost`. Used synthetic fixtures and separate Chromium sessions.
+The authorized operator had System Manager, Item Manager, and Stock User.
+The restricted operator had Item Manager and Stock User, and could write the
+source Items. Both were non-Administrator users.
+
+| Operation | Authorized result | Restricted or stale result |
+| --- | --- | --- |
+| Synchronize Item Specifications on an existing type | **Fail.** Preview returned HTTP 500 before offering Apply, both before and after the conflict was resolved. | **Pass.** The action was hidden and a browser-session apply request returned HTTP 403. |
+| HPI Specification Import, Change `size.native_attribute` | **Pass.** Preview showed both values. Apply rejected the conflict, then succeeded after explicit resolution and a fresh preview. | **Pass.** Reading the staged record and calling Apply returned HTTP 403. |
+| Resolve Variant Specification | **Pass.** Desk saved the reviewed native value and recorded the old value, new value, attribute, and reason in the Item comment. | **Pass.** Restricted user had no button and the action returned HTTP 403. Resubmitting stale values in the authorized dialog returned HTTP 417. |
+| Move Diameter to Width | **Pass.** Preview left Width blank. Entered and confirmed Width 9 mm. Desk opened the new Item and recorded the move audit. | **Pass.** No button. Preview and confirmation returned HTTP 403. |
+| Move Diameter to Outside Diameter, approved same meaning | **Pass.** Preview carried 11 mm across different keys. Reviewed the carried value and confirmed the move. | **Pass.** No button. Preview and confirmation returned HTTP 403. |
+
+The synchronization call returned
+`TypeError: preview() missing 1 required positional argument: 'coding_type'`.
+The dialog sends the proposed definitions and factors without the coding type.
+It displayed no application message or Apply action. The existing mapping
+and specifications stayed intact. The documented staging route worked in Desk.
+
+HPI Specification Import row `k9cvi4jqhj` on coding type `995001` proposed
+`{"native_attribute":"Synthetic Desk Native Size 995"}` for `size`. Preview
+reported Item `9950010003`, native value `3`, and specification value `1`.
+Apply stored status `Rejected` and displayed “Resolve all invalid values and
+duplicate specifications before applying.” The value stayed `1`, the mapping
+stayed empty, and counter `995001` stayed at 3 with the same allocations.
+After review and explicit resolution to `3`, a fresh preview and apply stored
+status `Applied`, linked `size` to `Synthetic Desk Native Size 995`, and
+displayed “The specification and affected Items were synchronized.” Applying
+the mapping preserved the now-agreeing values, allocations, and counter.
+
+For the first resolution, Item `9950010002` had a Hamers value of `1` and a
+native value of `2`. Desk displayed “Specification updated. Preview the
+mapping again.” The saved Item held `2` on both fields. Its comment was
+“Variant specification size reconciled from 1 to 2 using Synthetic Desk
+Native Size 995. Reason: Synthetic reviewed native value”. The stale
+submission displayed “The values changed or the native value is empty.
+Refresh and review again.” It added no comment and changed no recorded state.
+
+Each move preview and restricted confirmation preserved the original Item,
+allocation records, audits, and destination counter at 0. The authorized
+operator entered a reason and confirmed the checkbox for reviewing destination
+values and external references. Desk showed “Review for the destination” next
+to the blank Width field, and “Carried from the current Item” next to the
+prefilled Outside Diameter field.
+
+| Source → destination code | Saved destination and audit values | Destination counter |
+| --- | --- | --- |
+| `9950020001` → `9950030001` | Width 9 mm. Audit `3223e0dbe71c4fe892fc3aa5b342888c` records Diameter 8 mm → Width 9 mm, the operator, and reason “Reviewed synthetic width”. | 0 → 1 |
+| `9950020002` → `9950040001` | Outside Diameter 11 mm. Audit `f1d35c252e3e43b5b2273d3a2c371f6a` records Diameter 11 mm → Outside Diameter 11 mm, the operator, and reason “Reviewed synthetic control”. | 0 → 1 |
+
+The original codes retained their Issued allocations and both new codes had
+one Issued allocation. The source prefix counter stayed at 2. The old Item
+codes no longer resolved to Item rows. Restricted action requests displayed
+“You do not have enough permissions to access this resource. Please contact
+your manager to get access.”
+
+To reproduce, use a mapped-attribute candidate with a contradictory saved
+Variant, and two standalone non-stock Diameter Items with a shared approved
+meaning only on the Outside Diameter destination. From the coding type use
+Synchronize Item Specifications to reproduce the Preview error, then stage
+the same change through HPI Specification Import. Preview and try Apply,
+resolve both reviewed values through the coding type action, then preview and
+apply again. From each standalone Item use Move to Item Group and Preview Move.
+Compare Items, allocations, and destination counters before preview, after
+restricted confirmation, and after authorized confirmation. Browser evidence
+and state snapshots are in `/workspace/hamers-spec-desk`.
+
 ## Persian duplicate Item warning in Desk, 2026-12-10
 
 **Pass for both roles.** Tested Hamers Item Coding 1.2.0 at
