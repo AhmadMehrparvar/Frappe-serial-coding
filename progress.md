@@ -1,5 +1,9 @@
 # Progress
 
+## Persian Desk warning verification, 2026-12-10
+
+- Both Persian Desk role cases passed. The matching Item link opened for the reader, and the owner-only user could save a control Item and saw only the generic warning on the duplicate. Both rejected saves left Item, allocation, and counter state intact. See the [session handoff](session-handoff.md).
+
 ## Data Import worker verification, 2026-12-10
 
 - The isolated Frappe worker processed the original Item import and the same-record retry. The conflicting row used no serial, and the corrected row issued one code. See the [session handoff](session-handoff.md).

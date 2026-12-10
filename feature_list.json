@@ -213,7 +213,7 @@
       ],
       "verification_method": "See session-handoff.md for the focused disposable-site checks.",
       "status": "verified",
-      "evidence": "2026-12-09: On Frappe 16.65.0 / ERPNext 16.62.0, `test_duplicate_item_message_has_persian_translations` verified the exact full key and Frappe runtime translation for the detailed and generic messages with `lang=fa`; `test_duplicate_specifications_do_not_issue_code` verified duplicate rejection, Item link, specifications and unchanged counter. Actual browser/Desk role display remains unverified. See session-handoff.md."
+      "evidence": "2026-12-09: On Frappe 16.65.0 / ERPNext 16.62.0, `test_duplicate_item_message_has_persian_translations` verified the exact full key and Frappe runtime translation for the detailed and generic messages with `lang=fa`; `test_duplicate_specifications_do_not_issue_code` verified duplicate rejection, Item link, specifications and unchanged counter. 2026-12-10: Both Persian Desk role cases passed in separate Chromium sessions. The readable Item link opened, the restricted user saved a different-signature control, and the rejected duplicates left Item, allocation, and counter state intact. See session-handoff.md."
     }
   ]
 }

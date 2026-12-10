@@ -1,5 +1,55 @@
 # Session handoff
 
+## Persian duplicate Item warning in Desk, 2026-12-10
+
+**Pass for both roles.** Tested Hamers Item Coding 1.2.0 at
+`48f007d` (`work`), which contains translation fix
+`f7af16d6b943269462adee1f7783a2ec973b52ab`.
+The marked disposable `hamers.localhost` site ran Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`) and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`). The repository was accessible,
+the site ping returned HTTP 200, and Chromium rendered the login form.
+
+The synthetic coding type used prefix `996001` with a required decimal
+specification named Probe Size. The matching Item `9960010001` had
+`17.625 mm` and belonged to Administrator. Two non-Administrator System Users
+used separate Chromium contexts with Desk language `fa`. Both roles allowed
+Item creation. User A had Item read permission. User B had owner-only Item read
+permission. Their authenticated reads of the matching Item returned HTTP 200
+and HTTP 403, respectively.
+
+| User | Result | Display and link | Items / allocations / prefix counter |
+| --- | --- | --- | --- |
+| A | Pass, HTTP 417 | Detailed Persian warning with matching specifications and one link. The click opened Item `9960010001`. | 2 / 2 / 2 → 2 / 2 / 2 |
+| B | Pass, HTTP 417 | Generic Persian warning with no Item Code, link, or matching specifications. | 2 / 2 / 2 → 2 / 2 / 2 |
+
+Exact User A warning:
+
+> کالایی با همین مشخصات فنی از قبل وجود دارد. کالای موجود: 9960010001. مشخصات منطبق: Probe Size: 17.625 mm
+
+Exact User B warning:
+
+> کالایی با همین مشخصات فنی از قبل وجود دارد.
+
+The link targeted `/desk/item/9960010001` and opened
+`/desk/stock/item/9960010001#details`. Before taking either duplicate baseline,
+User B saved `29.375 mm` on the normal Item form and could read the resulting
+Item `9960010002`. That control raised Item count, Issued allocation count, and
+the prefix counter from 1 / 1 / 1 to 2 / 2 / 2. Both duplicate forms stayed
+unsaved. The before and after snapshots for each attempt contained only
+Items `9960010001` and `9960010002` and their two Issued allocations.
+
+To reproduce, create an active synthetic coding type and a coded Item owned by
+Administrator. Give two Persian Desk users Item create permission and access
+to the coding type, Item Group, and UOM. Give one user Item read permission and
+the other user owner-only Item read permission. Confirm the read difference.
+Sign in to each account in a separate browser context. From a new Item form,
+save a different value as the restricted user. Then record the prefix state,
+enter the existing value on a new Item form, and click Save. Repeat for the
+other user. Capture the modal, follow the detailed warning link, and compare
+the two stored states for each attempt. Browser evidence and JSON snapshots
+are in `/workspace/hamers-desk-verification`.
+
 ## Data Import worker retry, 2026-12-10
 
 **Pass.** App commit `f7af16d6b943269462adee1f7783a2ec973b52ab` on
