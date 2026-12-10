@@ -1,5 +1,9 @@
 # Progress
 
+## Direct specification synchronization fix, 2026-12-10
+
+- Desk Preview now sends the current coding type; Apply reuses the same arguments. The focused regression, all 57 app tests, fast harness, and authorized/restricted Desk checks passed. See the [session handoff](session-handoff.md) for results and the unrelated page-island/integration-version blockers.
+
 ## Specification workflow Desk verification, 2026-12-10
 
 - Specification Import, explicit conflict resolution, stale and restricted rejection, and both Item moves passed. Synchronize Item Specifications Preview failed with a missing coding type argument. See the [session handoff](session-handoff.md).

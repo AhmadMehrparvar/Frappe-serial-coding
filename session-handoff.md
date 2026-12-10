@@ -1,5 +1,76 @@
 # Session handoff
 
+## Direct specification synchronization fix, 2026-12-10
+
+Fixed the Desk dialog's missing `coding_type` argument in the checkout based on
+`1d9f3fb439eebbac0ccd1ff09b0f3b14cbea5f81` on branch `work`. The dialog now
+adds the current form's coding type to the values used by Preview; the Apply
+callback reuses those same arguments. Server permission checks and validation
+were unchanged, as was HPI Specification Import. Hamers Item Coding is 1.2.0;
+the marked disposable `hamers.localhost` has Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`) and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`).
+
+The focused regression test calls the Preview endpoint with `coding_type`,
+checks the report, and verifies Guest is denied on Preview and Apply. It
+passed. The complete app module passed 57/57 tests. The authorized Desk user
+(`spec-desk-allow-995@example.test`, System Manager, Item Manager, Stock User)
+and restricted user (`spec-desk-deny-995@example.test`, Item Manager, Stock
+User) used separate Chromium contexts on the normal coding-type form.
+
+| Desk case | Result |
+| --- | --- |
+| Authorized Preview | **Pass, HTTP 200.** The rendered report showed 3 affected Items, no item value changes, one meaning change from empty to `direct_desk_fix_regression`, no incomplete values, and no blocking errors. |
+| Authorized Apply | **Pass, HTTP 200.** The dialog applied the preview and the saved specification row had meaning key `direct_desk_fix_regression`. |
+| Restricted action | **Pass.** The synchronization button was hidden. Direct Preview and Apply requests both returned HTTP 403, `frappe.exceptions.PermissionError`. |
+
+The exact preview report was:
+
+```json
+{
+  "Affected Items": 3,
+  "Changes": [],
+  "Meaning changes": [
+    {"key": "size", "before": "", "after": "direct_desk_fix_regression"}
+  ],
+  "Missing Required Values": [],
+  "Blocking Errors": []
+}
+```
+
+The before/after snapshots had the same five Items (`9950010001`,
+`9950010002`, `9950010003`, `9950030001`, `9950040001`), seven allocation
+records, native mapping `Synthetic Desk Native Size 995`, and counters
+`995001=3`, `995002=2`, `995003=1`, `995004=1`. Preview changed no state.
+Apply changed only the synthetic meaning key. The restricted Preview and Apply
+requests changed no captured state. Browser automation and JSON snapshots are
+in `/workspace/hamers-spec-desk/direct-fix-desk.json`; the rendered Preview
+capture is `/workspace/hamers-spec-desk/direct-fix-preview.png`.
+
+Checks and commands:
+
+- `UV_CACHE_DIR=/tmp/hamers-uv-cache uv venv --python /usr/bin/python3 /tmp/hamers-fix-check`
+  and `UV_CACHE_DIR=/tmp/hamers-uv-cache uv pip install --python /tmp/hamers-fix-check/bin/python -r requirements-dev.txt`
+  installed Ruff outside the checkout. `PATH=/tmp/hamers-fix-check/bin:$PATH ./init.sh`
+  passed.
+- `PATH=/tmp/hamers-fix-check/bin:$PATH ./scripts/verify.sh fast` passed at
+  100/100. `PATH=/tmp/hamers-fix-check/bin:$PATH python -B -m unittest
+  discover -s tests -v` passed 13 tests.
+- On the marked site, `bench --site hamers.localhost run-tests --module
+  hamers_item_coding.test_item_coding --test
+  test_specification_migration_preview_endpoint_requires_coding_type_and_permission`
+  passed; the same module command without `--test` passed all 57 tests.
+- `python3 /workspace/hamers-spec-desk/verify_direct_fix.py` passed the real
+  Desk Preview, Apply, and restricted-user checks.
+- `bench build --app hamers_item_coding` linked and built the app JavaScript,
+  then exited with the unrelated Frappe page-island error `Rolldown failed to
+  resolve import "@framework/ui/island"`. The rebuilt Desk dialog loaded and
+  passed in Chromium.
+- The tracked integration check remains pinned to Frappe/ERPNext 16.61.0. With
+  `FRAPPE_BENCH=/workspace/.hamers-cloud/bench`, it stopped because this
+  disposable Bench has Frappe 16.65.0. App tests and Desk checks above ran on
+  the actual installed versions.
+
 ## Specification workflows in Desk, 2026-12-10
 
 Tested Hamers Item Coding 1.2.0 at `0746ab6` on `work`, Frappe 16.65.0

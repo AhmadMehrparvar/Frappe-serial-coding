@@ -41,8 +41,9 @@ frappe.ui.form.on("HPI Item Coding Type", {
                 ],
             });
             async function preview() {
-                const args = dialog.get_values();
-                if (!args) return;
+                const values = dialog.get_values();
+                if (!values) return;
+                const args = {...values, coding_type: frm.doc.name};
                 const {message} = await frappe.call({method: endpoint + "preview", args, freeze: true});
                 const wrapper = dialog.fields_dict.report.$wrapper.empty();
                 $("<pre>").css({"max-height": "24rem", overflow: "auto"})
