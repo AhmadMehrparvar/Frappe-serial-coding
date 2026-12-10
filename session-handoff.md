@@ -10,6 +10,8 @@ were unchanged, as was HPI Specification Import. Hamers Item Coding is 1.2.0;
 the marked disposable `hamers.localhost` has Frappe 16.65.0
 (`314dec450f578db4f4cd1987b152563648b32010`) and ERPNext 16.62.0
 (`76df2a3f07707d8741862b28f2dfa18078763580`).
+The fix and evidence were committed locally as
+`389a264cce88fd7a286332df463738396464b1ca` on `work`.
 
 The focused regression test calls the Preview endpoint with `coding_type`,
 checks the report, and verifies Guest is denied on Preview and Apply. It
