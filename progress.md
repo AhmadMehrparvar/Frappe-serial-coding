@@ -1,5 +1,9 @@
 # Progress
 
+## Data Import worker verification, 2026-12-10
+
+- The isolated Frappe worker processed the original Item import and the same-record retry. The conflicting row used no serial, and the corrected row issued one code. See the [session handoff](session-handoff.md).
+
 ## Persian duplicate warning fix, 2026-12-09
 
 Added the exact full-message key used by `duplicate_item_message` to the Persian

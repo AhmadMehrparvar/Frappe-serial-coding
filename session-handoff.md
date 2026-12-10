@@ -1,5 +1,59 @@
 # Session handoff
 
+## Data Import worker retry, 2026-12-10
+
+**Pass.** App commit `f7af16d6b943269462adee1f7783a2ec973b52ab` on
+`work` (Hamers 1.2.0), Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`), and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`).
+
+The marked `hamers.localhost` site used a restored disposable database on port
+13317 and fresh Redis on port 16389 in `/workspace/hamers-import-worker`.
+The operator `worker-import-997001@example.test` had System Manager and Item
+Manager roles. Authentication, Item create/import permissions, Data Import
+ownership, and the queued job's user were verified. Developer mode was off.
+The site's scheduler flag permitted imports. No scheduler process ran. The
+synthetic operator setup queued a contact-creation job. It was identified and
+canceled before starting either worker. Each burst worker saw exactly one
+verified Data Import job on the isolated default queue. Each queue drained,
+the worker logged `Job OK`, and RQ recorded `finished`.
+
+The setup template `9970010001` already had one Item, one Issued allocation,
+and a prefix counter of 1. The active synthetic prefix `997001` had a
+completed coding type mapping the native `Worker Size 997001` attribute to
+the Hamers `size` decimal specification. The Data Import record was
+`Item Import on 2026-12-10 07:45:48.436636`.
+
+| Run | Data Import status and row logs | Total Items / allocations / prefix counter |
+| --- | --- | --- |
+| Original | Partial Success. Line 2 succeeded as `9970010002`. Line 3 failed without a document name. | 1 / 1 / 1 → 2 / 2 / 2 |
+| Retry | Success. Line 2 retained its success log for `9970010002`. Line 3 succeeded as `9970010003`; the stale failure log was replaced. | 2 / 2 / 2 → 3 / 3 / 3 |
+
+The exact failure message was “Specification Size conflicts with native Item
+Attribute Worker Size 997001.” Both success logs had empty message arrays.
+All three allocations were Issued and matched their Item codes. The two
+imported Items belonged to the operator. The failed first attempt on line 3
+left no Item, allocation, or serial gap.
+
+To reproduce, create the mapped template and an operator on an isolated,
+marked disposable site. Create an Item Data Import for Insert New Records
+with two Variant rows. Give line 2 native/specification values `2/2` and line 3
+values `3/1`. Attach the CSV and call the standard Start Import endpoint,
+`frappe.core.doctype.data_import.data_import.form_start_import`, as the
+operator. Confirm that the isolated default queue contains only that job and
+run a Frappe worker with `--queue default --burst` from the Bench. Read the
+Data Import status and `get_import_logs` output. Download Error Rows returned
+only line 3. For the tested retry, keep the same Data Import record and
+preserve both CSV rows in their original positions. Change line 3 to `3/3`,
+replace the attachment, and call Start Import again. Repeat the queue
+inspection, worker run, and Item, allocation, and Series checks. A
+failed-only upload was unnecessary for this same-record retry.
+
+This run used the authenticated server endpoints behind the Data Import
+workflow. It did not verify the browser controls. The local run directory
+contains the input CSVs, failed-row export, both worker logs, and before/after
+JSON evidence.
+
 ## Persian duplicate warning fix, 2026-12-09
 
 The full source string passed to `__()` by `duplicate_item_message` is now an

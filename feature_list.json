@@ -197,7 +197,7 @@
       ],
       "verification_method": "See session-handoff.md for the exact version pair, acceptance command, and result.",
       "status": "verified",
-      "evidence": "2026-12-09: Frappe v16.65.0 (314dec450f578db4f4cd1987b152563648b32010) / ERPNext v16.62.0 (76df2a3f07707d8741862b28f2dfa18078763580). Native single/multiple adapter, Guest denial, duplicate guard, conflicting Data Import insert/update, and queued multiple creation passed; complete module passed 56/56. Fast verifier scored 100/100; host suite passed 13/13; app asset build and migration passed. Real Desk acceptance remains unverified. See session-handoff.md."
+      "evidence": "2026-12-09: Frappe v16.65.0 (314dec450f578db4f4cd1987b152563648b32010) / ERPNext v16.62.0 (76df2a3f07707d8741862b28f2dfa18078763580). Native single/multiple adapter, Guest denial, duplicate guard, conflicting Data Import insert/update, and queued multiple creation passed; complete module passed 56/56. Fast verifier scored 100/100; host suite passed 13/13; app asset build and migration passed. 2026-12-10: The isolated default worker passed Item Data Import and same-record retry, preserving the first success and using no serial for the rejected row. Real Desk acceptance remains unverified. See session-handoff.md."
     },
     {
       "id": "feat-014",
