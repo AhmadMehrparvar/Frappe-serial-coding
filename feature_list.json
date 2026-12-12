@@ -214,6 +214,23 @@
       "verification_method": "See session-handoff.md for the focused disposable-site checks.",
       "status": "verified",
       "evidence": "2026-12-09: On Frappe 16.65.0 / ERPNext 16.62.0, `test_duplicate_item_message_has_persian_translations` verified the exact full key and Frappe runtime translation for the detailed and generic messages with `lang=fa`; `test_duplicate_specifications_do_not_issue_code` verified duplicate rejection, Item link, specifications and unchanged counter. 2026-12-10: Both Persian Desk role cases passed in separate Chromium sessions. The readable Item link opened, the restricted user saved a different-signature control, and the rejected duplicates left Item, allocation, and counter state intact. See session-handoff.md."
+    },
+    {
+      "id": "feat-015",
+      "name": "HPI Catalog Baseline Import Desk workflow",
+      "description": "Stage approved catalog baseline rows through Data Import and apply them with review, audit, permission, and history safeguards.",
+      "acceptance_criteria": [
+        "Create the synthetic family and leaves through native Item Group Desk forms and stage records with standard Frappe Data Import.",
+        "Verify a leading-zero prefix and safe historical floor increase through authorized Desk preview and apply, preserving audit and issuance history.",
+        "Reject stale preview, protected floor reduction, reassignment after issuance, and retired-prefix reactivation without unintended state changes; correct and retry a rejected row.",
+        "Verify an unauthorized non-Administrator cannot apply through Desk or the underlying app method, and record Item, allocation, and counter state."
+      ],
+      "dependencies": [
+        "feat-008"
+      ],
+      "verification_method": "See session-handoff.md for the marked disposable site workflow, exact Desk steps, and state evidence.",
+      "status": "verified",
+      "evidence": "2026-12-12: On marked hamers.localhost, Frappe 16.65.0 / ERPNext 16.62.0 and Hamers 1.2.0 at d643ad2, seven staged Data Import rows logged success. Authorized Desk apply preserved the leading-zero prefix, safely raised floor 0→5, and retired a synthetic prefix. Stale/reduction/reassignment/reactivation previews were rejected; a corrected floor row applied. Unauthorized Desk access and underlying Apply returned HTTP 403 with unchanged catalog, Item, allocation, and counter state. See session-handoff.md."
     }
   ]
 }

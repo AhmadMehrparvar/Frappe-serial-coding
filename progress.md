@@ -1,5 +1,9 @@
 # Progress
 
+## HPI Catalog Baseline import Desk verification, 2026-12-12
+
+- On marked disposable `hamers.localhost`, the authorized Desk user applied a leading-zero prefix baseline and safe floor increase, while stale preview, protected floor reduction, reassignment after issuance, and retired-prefix reactivation were rejected without unintended state changes. A corrected floor row was retried successfully; the unauthorized user was denied in Desk and by the app action. See the [session handoff](session-handoff.md) for exact messages, versions, counters, audit evidence, and commands.
+
 ## Direct specification synchronization fix, 2026-12-10
 
 - Desk Preview now sends the current coding type; Apply reuses the same arguments. The focused regression, all 57 app tests, fast harness, and authorized/restricted Desk checks passed. See the [session handoff](session-handoff.md) for results and the unrelated page-island/integration-version blockers.

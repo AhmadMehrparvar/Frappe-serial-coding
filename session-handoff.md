@@ -1,5 +1,90 @@
 # Session handoff
 
+## HPI Catalog Baseline Import in Desk, 2026-12-12
+
+**Pass for the requested authorized and unauthorized cases.** Tested the
+marked disposable site `hamers.localhost` with synthetic fixtures only. The
+checkout was on branch `work`, clean before this documentation update, at
+Hamers Item Coding 1.2.0 commit `d643ad2f3994da498385fba951be8b7665b9cea2`.
+Installed versions were Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`) and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`). The site marker identified it
+as disposable. No application code or live Sheet was changed.
+
+The authorized non-Administrator user
+`catalog-baseline-authorized-20261212@example.test` had System Manager, Item
+Manager, and Stock User roles. The unauthorized non-Administrator user
+`catalog-baseline-unauthorized-20261212@example.test` had Item Manager and
+Stock User roles, without System Manager. The authorized user could open and
+apply HPI Catalog Baseline Import rows; the unauthorized user could not read
+the staged record, did not see its Preview Baseline action, and was denied by
+the underlying Apply method. The unauthorized Apply response was HTTP 403;
+the captured prefix, Item, allocation, and counter state was unchanged.
+
+Created the synthetic family and two leaves through native Item Group Desk
+forms. Through the normal Data Import workflow, attached and imported a
+seven-row CSV into HPI Catalog Baseline Import. Data Import
+`HPI Catalog Baseline Import Import on 2026-12-12 05:28:35.474361` finished
+with status **Success**, payload count 7, and seven successful Data Import Log
+entries with empty message arrays. The leading-zero prefix stayed text as
+`000731`. An authorized Desk user reviewed its initial preview and applied
+the baseline. The imported initial row stored an audit snapshot with the
+actor, evidence text, prior state (`null`), approved ownership, retirement
+state, and prior counter.
+
+The initial catalog action and subsequent guards/retries were observed in the
+normal Desk form:
+
+| Desk case | Result and exact message | Persisted state |
+| --- | --- | --- |
+| Initial prefix `000731`, family/Leaf A, floor 0 | **Pass.** Preview `Ready`; Apply displayed “Approved baseline applied; ownership and allocation history were preserved.” | Prefix remained `000731`, active, owned by the synthetic family/Leaf A, floor 0. Preview did not change state. |
+| Issuance control | **Pass.** Created coding type `000731` through Desk and completed its migration. A normal Item form save created `0007310001`. | One Item, one `Issued` allocation, Series counter 1. |
+| Safe floor increase 0 → 5 | **Pass.** Preview `Ready`, showed counter 1; Apply displayed the success message above. | Prefix and coding type floor became 5; counter advanced 1 → 5. Item `0007310001` and its allocation were unchanged. Audit records actor, evidence, before/after floor and `counter_before=1`. |
+| Stale preview | **Pass.** After preview, edited the staged evidence in Desk, then attempted Apply with the old revision. HTTP 417 displayed “The row or catalog changed. Preview again.” | No catalog, coding type, Item, allocation, or counter change across the stale request. A fresh preview and apply then succeeded. |
+| Protected floor reduction 5 → 4 | **Pass.** Preview showed `Rejected`: “The protected historical floor cannot be lowered.” | State unchanged. Corrected the staged row in Desk to floor 5, previewed again, and applied successfully. Audit recorded the authorized actor and `counter_before=5`; counter remained 5. |
+| Reassignment after issuance | **Pass.** With `000731` already assigned to Leaf A and an issued Item, previewing a proposed Leaf B reassignment showed `Rejected`: “The prefix is already assigned to a different parent or leaf.” | Prefix ownership, Item, allocation, and counter were unchanged. The staged row was subsequently reused for the separately captured floor-reduction correction/retry. |
+| Retire prefix `000732` | **Pass.** Preview `Ready`; Apply displayed “Approved baseline applied; ownership and allocation history were preserved.” | Prefix assigned to the synthetic family/Leaf B with floor 0 and `retired=1`; audit captured actor, before/after and evidence. No coding type, Item, allocation, or Series counter was created for it. |
+| Reactivate retired `000732` | **Pass.** Preview showed `Rejected`: “A retired prefix cannot be reactivated through import.” | Prefix stayed retired and owned by Leaf B; no Item, allocation, type, or counter was created. |
+| Unauthorized Apply | **Pass.** Form read returned HTTP 403, action was hidden, underlying `hamers_item_coding.catalog_baseline_import.apply` returned HTTP 403. | No catalog, Item, allocation, or counter changes. |
+
+Final synthetic state: `000731` is active at family/Leaf A, floor 5, with
+coding type `000731`, Item `0007310001`, one Issued allocation, and counter 5.
+`000732` is retired at family/Leaf B, floor 0, with no coding type, Item,
+allocation, or counter. `000733` remains unassigned; its restricted staged row
+remains unapplied. Applied rows include the initial baseline, floor increase,
+the corrected floor row, and retirement. Reassignment and reactivation
+rejections were previews and did not mutate the catalog. All captured audit
+snapshots name the authorized operator and preserve the evidence string.
+
+Reproduction used the release and testing instructions in `docs/release.md`
+and `docs/testing.md`, then these environment commands from the disposable
+Bench:
+
+```sh
+/workspace/.hamers-cloud/bin/start-services
+cd /workspace/.hamers-cloud/bench
+source /workspace/.hamers-cloud/bin/bench-env
+bench version
+bench --site hamers.localhost list-apps
+bench --site hamers.localhost serve --port 3000 --noreload
+python /workspace/hamers-catalog-baseline/create_groups.py
+python /workspace/hamers-catalog-baseline/stage_import.py
+python /workspace/hamers-catalog-baseline/start_import.py
+python /workspace/hamers-catalog-baseline/apply_initial.py
+python /workspace/hamers-catalog-baseline/create_type_item.py
+python /workspace/hamers-catalog-baseline/test_floor_and_stale.py
+python /workspace/hamers-catalog-baseline/capture_pending_guards.py
+python /workspace/hamers-catalog-baseline/capture_floor_retry.py
+python /workspace/hamers-catalog-baseline/state.py
+```
+
+The Python scripts use Chromium against the Desk on port 3000 and keep
+credentials in a mode-0600 fixture file outside the repository. State
+snapshots query the disposable database for Item Groups, prefixes, coding
+types, Items, HPI Code Allocations, Series counters, staging audit snapshots,
+and Data Import logs. Browser captures and machine-readable evidence are in
+`/workspace/hamers-catalog-baseline/`; no credentials are tracked here.
+
 ## Direct specification synchronization fix, 2026-12-10
 
 Fixed the Desk dialog's missing `coding_type` argument in the checkout based on
