@@ -231,6 +231,22 @@
       "verification_method": "See session-handoff.md for the marked disposable site workflow, exact Desk steps, and state evidence.",
       "status": "verified",
       "evidence": "2026-12-12: On marked hamers.localhost, Frappe 16.65.0 / ERPNext 16.62.0 and Hamers 1.2.0 at d643ad2, seven staged Data Import rows logged success. Authorized Desk apply preserved the leading-zero prefix, safely raised floor 0→5, and retired a synthetic prefix. Stale/reduction/reassignment/reactivation previews were rejected; a corrected floor row applied. Unauthorized Desk access and underlying Apply returned HTTP 403 with unchanged catalog, Item, allocation, and counter state. See session-handoff.md."
+    },
+    {
+      "id": "feat-016",
+      "name": "Native Attribute edit concurrency coverage",
+      "description": "Verify signature consistency when Attribute edits race with coded Item and native Variant insertion.",
+      "acceptance_criteria": [
+        "On a marked disposable Bench, test Attribute-first contention against Item insertion and native Variant insertion using separate database sessions.",
+        "Record timeout behavior and verify that retries after the Attribute transaction completes succeed exactly once.",
+        "Reload native attributes, Hamers specifications, signatures, Item Codes, allocations, and counters; verify signatures recompute and remain unique. Preserve the 500-Variant limit."
+      ],
+      "dependencies": [
+        "feat-013"
+      ],
+      "verification_method": "See session-handoff.md for the two-session runner, versions, snapshots, and limits.",
+      "status": "verified",
+      "evidence": "2026-12-13: On marked hamers.localhost at Frappe 16.65.0 / ERPNext 16.62.0, Attribute-first races against ordinary Item insert and native Variant insert both produced QueryTimeoutError 1205 after 1.189s and 1.127s. After Attribute commit, retries succeeded once with new codes. Per-case snapshots verified native value propagation, Hamers values, recomputed unique signatures, Issued allocations, and counter 2→3. MAX_VARIANTS=500 unchanged. See session-handoff.md."
     }
   ]
 }

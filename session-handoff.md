@@ -1,5 +1,68 @@
 # Session handoff
 
+## Native Attribute concurrency follow-up, 2026-12-13
+
+**Pass for both additional orderings.** No application code changed. Checkout
+`main` was at `3f077989468800db5315a166dcaf8d8b5e8f5fcd`; the only local edit
+before testing was this handoff section, preserved from the previous attempt.
+The marked disposable site was `hamers.localhost`
+(`.agent-harness-disposable.json` contains `"disposable":true`). Bench reported
+Hamers 1.2.0 (`3f077989468800db5315a166dcaf8d8b5e8f5fcd`), Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`), and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`). MariaDB and Redis were started
+with `/workspace/.hamers-cloud/bin/start-services`; `bench --site
+hamers.localhost list-apps` then confirmed the installed app and versions.
+
+Used two independent spawned Python processes/connections per case. The
+Attribute process renamed native value `2` to `3`, completed the Item Attribute
+save and its signature hook, then held the transaction open. The competing
+process set `innodb_lock_wait_timeout=1` and attempted Item insertion or
+ERPNext native Variant creation followed by Item insertion. Both contenders
+waited on the coding-type lock and failed with exact error `(1205, 'Lock wait
+timeout exceeded; try restarting transaction')`. After the Attribute
+transaction committed, each failed operation was retried once from a fresh
+transaction and succeeded. Attribute value `5` remained an allowed value for
+the new Variant. The Hamers `size` specification was an explicit synthetic
+value on each Item; the renamed native Attribute was intentionally unmapped,
+matching the scope of `test_stage2_native_value_change_updates_signatures`.
+
+| Case / prefix | Lock order, result, duration | State and retry |
+| --- | --- | --- |
+| Ordinary Item insert, `980005` | Attribute edit saved and held its transaction first. Item insert waited 1.189 s and failed with `QueryTimeoutError` 1205. Attribute transaction committed in 1.837 s. | After the rejected attempt: native values `[1,3,5]`; existing Variant `9800050002` had native value `3`, size `1`, and a signature equal to recomputation. Items/allocations/counter remained 2/2/2. Retry committed once as `9800050003` in 0.020 s; final Items/Issued allocations/counter were 3/3/3. Existing Item Codes stayed unchanged. |
+| Native Variant insert, `980006` | Attribute edit saved and held its transaction first. ERPNext native `create_variant` plus Item insert waited 1.127 s and failed with `QueryTimeoutError` 1205. Attribute transaction committed in 1.674 s. | After the rejected attempt: native values `[1,3,5]`; existing Variant `9800060002` had native value `3`, size `1`, and a signature equal to recomputation. Items/allocations/counter remained 2/2/2. Retry created one Variant `9800060003` at native value `5`, size `2`, in 0.050 s; final Items/Issued allocations/counter were 3/3/3. Existing Item Codes stayed unchanged. |
+
+For both cases, the first failure left no partial Item or allocation. After
+retry, each successful new Item had one Issued allocation; all stored
+signatures matched `technical_signature` recomputation, signatures were
+unique, and no existing code changed. Snapshots include the native Attribute
+values, Variant values, Hamers specification values, signatures, Item Codes,
+allocation states, and Series counter. Exact JSON evidence is in
+`/tmp/attribute_race_results.json`; the temporary two-session runner is
+`/tmp/attribute_race.py`.
+
+Commands:
+
+```sh
+/workspace/.hamers-cloud/bin/start-services
+cd /workspace/.hamers-cloud/bench
+source /workspace/.hamers-cloud/bin/bench-env
+bench version
+bench --site hamers.localhost list-apps
+cd sites
+/workspace/.hamers-cloud/bench/env/bin/python /tmp/attribute_race.py
+```
+
+An initial harness attempt was discarded: its fixture selected a duplicate
+Attribute value and the timeout setting was missing. The final run used fresh
+prefixes `980005` and `980006` with the corrected coordination and one-second
+lock timeout. `MAX_VARIANTS = 500` was not changed. The previous opposite
+ordering remains as recorded below: Item save held the coding-type lock and
+the competing Attribute edit timed out after 3.35 s; both transactions rolled
+back. This follow-up covers Attribute-first ordering for Item insert and
+native Variant insert, but not concurrent multiple-Variant queue processing or
+a workload near the 500-Variant limit. The site was a disposable development
+environment, not a production benchmark.
+
 ## HPI Catalog Baseline Import in Desk, 2026-12-12
 
 **Pass for the requested authorized and unauthorized cases.** Tested the
