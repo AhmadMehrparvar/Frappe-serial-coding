@@ -247,6 +247,22 @@
       "verification_method": "See session-handoff.md for the two-session runner, versions, snapshots, and limits.",
       "status": "verified",
       "evidence": "2026-12-13: On marked hamers.localhost at Frappe 16.65.0 / ERPNext 16.62.0, Attribute-first races against ordinary Item insert and native Variant insert both produced QueryTimeoutError 1205 after 1.189s and 1.127s. After Attribute commit, retries succeeded once with new codes. Per-case snapshots verified native value propagation, Hamers values, recomputed unique signatures, Issued allocations, and counter 2→3. MAX_VARIANTS=500 unchanged. See session-handoff.md."
+    },
+    {
+      "id": "feat-017",
+      "name": "Explicitly mapped Attribute concurrency safety",
+      "description": "Verify that racing edits to a native Attribute mapped to a Hamers specification preserve consistency and reject unresolved conflicts safely.",
+      "acceptance_criteria": [
+        "On a marked disposable Bench, test mapped Attribute-first contention against ordinary Item and native Variant insertion with independent database sessions.",
+        "Test native Variant insertion holding the coding-type lock while a mapped Attribute edit competes; retry after the first transaction completes.",
+        "Verify native values, mapped specifications, recomputed unique signatures, Item Codes, allocations, counters, rollback, and the 500-Variant limit."
+      ],
+      "dependencies": [
+        "feat-016"
+      ],
+      "verification_method": "See session-handoff.md for controlled session ordering, exact messages, snapshots, and limits.",
+      "status": "verified",
+      "evidence": "2026-12-13: On marked hamers.localhost, explicit native Attribute→size mapping was tested in both transaction orders. Attribute-first Item and Variant inserts timed out at 1.183s / 1.203s; the mapping validation rejected the contradictory rename, then each insert retry succeeded once. Variant-first caused Attribute save timeout at 1.207s; retry after Variant commit safely rejected the still-conflicting rename. Every stored signature recomputed and remained unique; no partial allocations or counter gaps occurred. MAX_VARIANTS=500 unchanged. Frappe 16.65.0 / ERPNext 16.62.0. See session-handoff.md."
     }
   ]
 }

@@ -1,5 +1,66 @@
 # Session handoff
 
+## Explicitly mapped Attribute concurrency, 2026-12-13
+
+**Pass for the three requested mapped cases; no application code change was
+needed.** At test start, the checkout was `main`, commit
+`526d3f54c6e7c70466fe3e5642393f629e0f318b`, with the existing unmapped
+concurrency handoff changes committed locally and no working-tree edits. The
+Bench reported installed Hamers 1.2.0 at
+`526d3f54c6e7c70466fe3e5642393f629e0f318b`; this commit adds documentation
+only, so the app source matches `3f077989468800db5315a166dcaf8d8b5e8f5fcd`.
+Frappe was 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`) and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`). The site
+`hamers.localhost` has marker `{"app":"hamers_item_coding","disposable":true}`.
+
+Fixtures explicitly mapped a synthetic native Item Attribute to Decimal
+Hamers specification `size`. Each started with an existing Variant whose
+native value was `2`, mapped specification was `2`, and stored signature
+matched recomputation. Native values `1`, `2`, and `5` were configured. The
+tests attempted to rename `2` to `3`, which deliberately conflicts with the
+stored mapped specification `2`. Two spawned Frappe processes used separate
+MariaDB sessions. One-second `innodb_lock_wait_timeout` was set on the
+contending session. For Attribute-first cases, a test-only in-memory wrapper
+paused the normal `Item Attribute.on_update` signature inspection after it
+acquired coding-type and affected-Item locks; no application file was edited.
+
+| Order | Exact outcomes and timings | State and retry |
+| --- | --- | --- |
+| Mapped Attribute edit first; ordinary Item insert, prefix `981004` | The Item insert waited 1.183 s and failed with `QueryTimeoutError: (1205, 'Lock wait timeout exceeded; try restarting transaction')`. After releasing the pause, Attribute save failed with `ValidationError: Resolve mapped specification or duplicate conflicts before updating signatures.` (1.764 s total). | Attribute transaction rolled back the attempted rename; native values stayed `[1,2,5]`, existing Variant `9810040002` retained native `2` / size `2`, and Items / allocations / counter stayed 2/2/2. One Item retry succeeded as `9810040003` in 0.023 s; final Items / Issued allocations / counter were 3/3/3. |
+| Mapped Attribute edit first; native Variant creation, prefix `981005` | Native Variant insertion waited 1.203 s and failed with `QueryTimeoutError: (1205, 'Lock wait timeout exceeded; try restarting transaction')`. Attribute save then failed with the same mapped-conflict `ValidationError` (1.731 s total). | Rename rolled back; native values stayed `[1,2,5]`, existing Variant retained native `2` / size `2`, and Items / allocations / counter stayed 2/2/2. One retry through Hamers' ERPNext `create_variant` adapter succeeded as `9810050003` with native `5` / size `5` in 0.042 s; final Items / Issued allocations / counter were 3/3/3. |
+| Native Variant insert first; mapped Attribute edit competes, prefix `981006` | Variant `9810060003` was inserted at native `5` / size `5` and held the transaction; Attribute edit failed after 1.207 s with `QueryTimeoutError: (1205, 'Lock wait timeout exceeded; try restarting transaction')`. Variant committed in 1.664 s. | After the first failed Attribute attempt, the stored native value remained `2`, size remained `2`, and Items / allocations / counter were 3/3/3. Retrying Attribute save once after Variant commit failed in 0.018 s with `ValidationError: Resolve mapped specification or duplicate conflicts before updating signatures.` It rolled back; final native values remained `[1,2,5]`, both Variants remained mapped consistently, and all existing/new codes and allocations remained intact. |
+
+The rejected attempts left no partial Item, allocation, or counter increment.
+All final stored signatures matched `technical_signature` recomputation, were
+unique, and no existing Item Code changed. The mapping guard deliberately
+rejects an Attribute rename while it would contradict an existing mapped
+specification; after the competing Variant has committed, the retry is still
+rejected for the same reason. An operator must resolve/reconcile mapped values
+explicitly before such a rename can be accepted. This is consistent with the
+reviewed conflict workflow. Exact per-Item snapshots and results are in
+`/tmp/mapped_attribute_race_results.json`; the temporary two-session runner is
+`/tmp/mapped_attribute_race.py`.
+
+Commands:
+
+```sh
+cd /workspace/.hamers-cloud/bench
+source /workspace/.hamers-cloud/bin/bench-env
+bench version
+bench --site hamers.localhost list-apps
+cat sites/hamers.localhost/.agent-harness-disposable.json
+cd sites
+/workspace/.hamers-cloud/bench/env/bin/python /tmp/mapped_attribute_race.py
+```
+
+The run covered mapped Attribute-first contention against ordinary Item
+insertion and native Variant insertion, plus native Variant-first contention
+against Attribute edit. It did not test a reconciled explicit specification
+change in the same transaction, queue-based multiple Variant creation, or
+capacity near `MAX_VARIANTS`. The application limit remains 500. No worker,
+production site, push, merge, or deployment was involved.
+
 ## Native Attribute concurrency follow-up, 2026-12-13
 
 **Pass for both additional orderings.** No application code changed. Checkout

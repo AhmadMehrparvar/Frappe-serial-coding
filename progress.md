@@ -1,5 +1,9 @@
 # Progress
 
+## Explicitly mapped Attribute concurrency, 2026-12-13
+
+- Tested Attribute-first contention against Item and native Variant insertion, plus Variant-first contention against a mapped Attribute edit. Lock timeouts and mapped-value validation safely rolled back; retries either created one valid Item/Variant or safely rejected the still-contradictory rename. Native values, specifications, signatures, codes, allocations, and counters remained consistent. See the [session handoff](session-handoff.md).
+
 ## Native Attribute concurrency follow-up, 2026-12-13
 
 - On marked disposable `hamers.localhost`, Attribute-first races against ordinary Item insertion and native Variant insertion both timed out with MariaDB 1205, then each retry succeeded once after the Attribute transaction committed. Reloaded signatures matched recomputation; Item Codes, allocations, and counters remained consistent. The existing Item-first timeout remains the only opposite-order control. See the [session handoff](session-handoff.md) for per-case snapshots and limits.
