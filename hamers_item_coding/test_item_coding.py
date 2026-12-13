@@ -240,6 +240,48 @@ class TestItemCoding(IntegrationTestCase):
         apply(coding_type.name, definitions, result["revision"])
         self.assertEqual(coding_type.reload().specifications[0].native_attribute, attribute)
 
+    def test_specification_migration_preview_endpoint_requires_coding_type_and_permission(self):
+        from frappe.tests.classes.context_managers import set_user
+
+        coding_type = self.make_type()
+        method = "hamers_item_coding.specification_migration.preview"
+        apply_method = "hamers_item_coding.specification_migration.apply"
+        definitions = frappe.as_json([
+            {
+                "attribute_key": "size",
+                "attribute_label": "Size",
+                "meaning_key": "test_size",
+                "value_kind": "Decimal",
+                "unit": "mm",
+                "required_value": 1,
+                "native_attribute": "",
+            }
+        ])
+
+        result = frappe.call(method, coding_type=coding_type.name, definitions=definitions, factors="{}")
+        self.assertEqual(result["items"], 0)
+        self.assertEqual(result["changes"], [])
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["meaning_changes"], [])
+        self.assertTrue(result["revision"])
+
+        with set_user("Guest"), self.assertRaises(frappe.PermissionError):
+            frappe.call(method, coding_type=coding_type.name, definitions=definitions, factors="{}")
+        with set_user("Guest"), self.assertRaises(frappe.PermissionError):
+            frappe.call(
+                apply_method,
+                coding_type=coding_type.name,
+                definitions=definitions,
+                factors="{}",
+                revision=result["revision"],
+            )
+
+        self.assertEqual(
+            frappe.utils.get_datetime(frappe.db.get_value(TYPE_DOCTYPE, coding_type.name, "modified")),
+            frappe.utils.get_datetime(coding_type.modified),
+        )
+        self.assertEqual(frappe.db.count("Item", {TYPE_FIELD: coding_type.name}), 0)
+
     def test_stage1_data_import_rejects_conflicting_update(self):
         from hamers_item_coding.variant_creation import create_variant
 

@@ -1,5 +1,339 @@
 # Session handoff
 
+## HPI Catalog Baseline Import in Desk, 2026-12-12
+
+**Pass for the requested authorized and unauthorized cases.** Tested the
+marked disposable site `hamers.localhost` with synthetic fixtures only. The
+checkout was on branch `work`, clean before this documentation update, at
+Hamers Item Coding 1.2.0 commit `d643ad2f3994da498385fba951be8b7665b9cea2`.
+Installed versions were Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`) and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`). The site marker identified it
+as disposable. No application code or live Sheet was changed.
+
+The authorized non-Administrator user
+`catalog-baseline-authorized-20261212@example.test` had System Manager, Item
+Manager, and Stock User roles. The unauthorized non-Administrator user
+`catalog-baseline-unauthorized-20261212@example.test` had Item Manager and
+Stock User roles, without System Manager. The authorized user could open and
+apply HPI Catalog Baseline Import rows; the unauthorized user could not read
+the staged record, did not see its Preview Baseline action, and was denied by
+the underlying Apply method. The unauthorized Apply response was HTTP 403;
+the captured prefix, Item, allocation, and counter state was unchanged.
+
+Created the synthetic family and two leaves through native Item Group Desk
+forms. Through the normal Data Import workflow, attached and imported a
+seven-row CSV into HPI Catalog Baseline Import. Data Import
+`HPI Catalog Baseline Import Import on 2026-12-12 05:28:35.474361` finished
+with status **Success**, payload count 7, and seven successful Data Import Log
+entries with empty message arrays. The leading-zero prefix stayed text as
+`000731`. An authorized Desk user reviewed its initial preview and applied
+the baseline. The imported initial row stored an audit snapshot with the
+actor, evidence text, prior state (`null`), approved ownership, retirement
+state, and prior counter.
+
+The initial catalog action and subsequent guards/retries were observed in the
+normal Desk form:
+
+| Desk case | Result and exact message | Persisted state |
+| --- | --- | --- |
+| Initial prefix `000731`, family/Leaf A, floor 0 | **Pass.** Preview `Ready`; Apply displayed “Approved baseline applied; ownership and allocation history were preserved.” | Prefix remained `000731`, active, owned by the synthetic family/Leaf A, floor 0. Preview did not change state. |
+| Issuance control | **Pass.** Created coding type `000731` through Desk and completed its migration. A normal Item form save created `0007310001`. | One Item, one `Issued` allocation, Series counter 1. |
+| Safe floor increase 0 → 5 | **Pass.** Preview `Ready`, showed counter 1; Apply displayed the success message above. | Prefix and coding type floor became 5; counter advanced 1 → 5. Item `0007310001` and its allocation were unchanged. Audit records actor, evidence, before/after floor and `counter_before=1`. |
+| Stale preview | **Pass.** After preview, edited the staged evidence in Desk, then attempted Apply with the old revision. HTTP 417 displayed “The row or catalog changed. Preview again.” | No catalog, coding type, Item, allocation, or counter change across the stale request. A fresh preview and apply then succeeded. |
+| Protected floor reduction 5 → 4 | **Pass.** Preview showed `Rejected`: “The protected historical floor cannot be lowered.” | State unchanged. Corrected the staged row in Desk to floor 5, previewed again, and applied successfully. Audit recorded the authorized actor and `counter_before=5`; counter remained 5. |
+| Reassignment after issuance | **Pass.** With `000731` already assigned to Leaf A and an issued Item, previewing a proposed Leaf B reassignment showed `Rejected`: “The prefix is already assigned to a different parent or leaf.” | Prefix ownership, Item, allocation, and counter were unchanged. The staged row was subsequently reused for the separately captured floor-reduction correction/retry. |
+| Retire prefix `000732` | **Pass.** Preview `Ready`; Apply displayed “Approved baseline applied; ownership and allocation history were preserved.” | Prefix assigned to the synthetic family/Leaf B with floor 0 and `retired=1`; audit captured actor, before/after and evidence. No coding type, Item, allocation, or Series counter was created for it. |
+| Reactivate retired `000732` | **Pass.** Preview showed `Rejected`: “A retired prefix cannot be reactivated through import.” | Prefix stayed retired and owned by Leaf B; no Item, allocation, type, or counter was created. |
+| Unauthorized Apply | **Pass.** Form read returned HTTP 403, action was hidden, underlying `hamers_item_coding.catalog_baseline_import.apply` returned HTTP 403. | No catalog, Item, allocation, or counter changes. |
+
+Final synthetic state: `000731` is active at family/Leaf A, floor 5, with
+coding type `000731`, Item `0007310001`, one Issued allocation, and counter 5.
+`000732` is retired at family/Leaf B, floor 0, with no coding type, Item,
+allocation, or counter. `000733` remains unassigned; its restricted staged row
+remains unapplied. Applied rows include the initial baseline, floor increase,
+the corrected floor row, and retirement. Reassignment and reactivation
+rejections were previews and did not mutate the catalog. All captured audit
+snapshots name the authorized operator and preserve the evidence string.
+
+Reproduction used the release and testing instructions in `docs/release.md`
+and `docs/testing.md`, then these environment commands from the disposable
+Bench:
+
+```sh
+/workspace/.hamers-cloud/bin/start-services
+cd /workspace/.hamers-cloud/bench
+source /workspace/.hamers-cloud/bin/bench-env
+bench version
+bench --site hamers.localhost list-apps
+bench --site hamers.localhost serve --port 3000 --noreload
+python /workspace/hamers-catalog-baseline/create_groups.py
+python /workspace/hamers-catalog-baseline/stage_import.py
+python /workspace/hamers-catalog-baseline/start_import.py
+python /workspace/hamers-catalog-baseline/apply_initial.py
+python /workspace/hamers-catalog-baseline/create_type_item.py
+python /workspace/hamers-catalog-baseline/test_floor_and_stale.py
+python /workspace/hamers-catalog-baseline/capture_pending_guards.py
+python /workspace/hamers-catalog-baseline/capture_floor_retry.py
+python /workspace/hamers-catalog-baseline/state.py
+```
+
+The Python scripts use Chromium against the Desk on port 3000 and keep
+credentials in a mode-0600 fixture file outside the repository. State
+snapshots query the disposable database for Item Groups, prefixes, coding
+types, Items, HPI Code Allocations, Series counters, staging audit snapshots,
+and Data Import logs. Browser captures and machine-readable evidence are in
+`/workspace/hamers-catalog-baseline/`; no credentials are tracked here.
+
+## Direct specification synchronization fix, 2026-12-10
+
+Fixed the Desk dialog's missing `coding_type` argument in the checkout based on
+`1d9f3fb439eebbac0ccd1ff09b0f3b14cbea5f81` on branch `work`. The dialog now
+adds the current form's coding type to the values used by Preview; the Apply
+callback reuses those same arguments. Server permission checks and validation
+were unchanged, as was HPI Specification Import. Hamers Item Coding is 1.2.0;
+the marked disposable `hamers.localhost` has Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`) and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`).
+The fix and evidence were committed locally as
+`389a264cce88fd7a286332df463738396464b1ca` on `work`.
+
+The focused regression test calls the Preview endpoint with `coding_type`,
+checks the report, and verifies Guest is denied on Preview and Apply. It
+passed. The complete app module passed 57/57 tests. The authorized Desk user
+(`spec-desk-allow-995@example.test`, System Manager, Item Manager, Stock User)
+and restricted user (`spec-desk-deny-995@example.test`, Item Manager, Stock
+User) used separate Chromium contexts on the normal coding-type form.
+
+| Desk case | Result |
+| --- | --- |
+| Authorized Preview | **Pass, HTTP 200.** The rendered report showed 3 affected Items, no item value changes, one meaning change from empty to `direct_desk_fix_regression`, no incomplete values, and no blocking errors. |
+| Authorized Apply | **Pass, HTTP 200.** The dialog applied the preview and the saved specification row had meaning key `direct_desk_fix_regression`. |
+| Restricted action | **Pass.** The synchronization button was hidden. Direct Preview and Apply requests both returned HTTP 403, `frappe.exceptions.PermissionError`. |
+
+The exact preview report was:
+
+```json
+{
+  "Affected Items": 3,
+  "Changes": [],
+  "Meaning changes": [
+    {"key": "size", "before": "", "after": "direct_desk_fix_regression"}
+  ],
+  "Missing Required Values": [],
+  "Blocking Errors": []
+}
+```
+
+The before/after snapshots had the same five Items (`9950010001`,
+`9950010002`, `9950010003`, `9950030001`, `9950040001`), seven allocation
+records, native mapping `Synthetic Desk Native Size 995`, and counters
+`995001=3`, `995002=2`, `995003=1`, `995004=1`. Preview changed no state.
+Apply changed only the synthetic meaning key. The restricted Preview and Apply
+requests changed no captured state. Browser automation and JSON snapshots are
+in `/workspace/hamers-spec-desk/direct-fix-desk.json`; the rendered Preview
+capture is `/workspace/hamers-spec-desk/direct-fix-preview.png`.
+
+Checks and commands:
+
+- `UV_CACHE_DIR=/tmp/hamers-uv-cache uv venv --python /usr/bin/python3 /tmp/hamers-fix-check`
+  and `UV_CACHE_DIR=/tmp/hamers-uv-cache uv pip install --python /tmp/hamers-fix-check/bin/python -r requirements-dev.txt`
+  installed Ruff outside the checkout. `PATH=/tmp/hamers-fix-check/bin:$PATH ./init.sh`
+  passed.
+- `PATH=/tmp/hamers-fix-check/bin:$PATH ./scripts/verify.sh fast` passed at
+  100/100. `PATH=/tmp/hamers-fix-check/bin:$PATH python -B -m unittest
+  discover -s tests -v` passed 13 tests.
+- On the marked site, `bench --site hamers.localhost run-tests --module
+  hamers_item_coding.test_item_coding --test
+  test_specification_migration_preview_endpoint_requires_coding_type_and_permission`
+  passed; the same module command without `--test` passed all 57 tests.
+- `python3 /workspace/hamers-spec-desk/verify_direct_fix.py` passed the real
+  Desk Preview, Apply, and restricted-user checks.
+- `bench build --app hamers_item_coding` linked and built the app JavaScript,
+  then exited with the unrelated Frappe page-island error `Rolldown failed to
+  resolve import "@framework/ui/island"`. The rebuilt Desk dialog loaded and
+  passed in Chromium.
+- The tracked integration check remains pinned to Frappe/ERPNext 16.61.0. With
+  `FRAPPE_BENCH=/workspace/.hamers-cloud/bench`, it stopped because this
+  disposable Bench has Frappe 16.65.0. App tests and Desk checks above ran on
+  the actual installed versions.
+
+## Specification workflows in Desk, 2026-12-10
+
+Tested Hamers Item Coding 1.2.0 at `0746ab6` on `work`, Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`), and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`) on marked disposable
+`hamers.localhost`. Used synthetic fixtures and separate Chromium sessions.
+The authorized operator had System Manager, Item Manager, and Stock User.
+The restricted operator had Item Manager and Stock User, and could write the
+source Items. Both were non-Administrator users.
+
+| Operation | Authorized result | Restricted or stale result |
+| --- | --- | --- |
+| Synchronize Item Specifications on an existing type | **Fail.** Preview returned HTTP 500 before offering Apply, both before and after the conflict was resolved. | **Pass.** The action was hidden and a browser-session apply request returned HTTP 403. |
+| HPI Specification Import, Change `size.native_attribute` | **Pass.** Preview showed both values. Apply rejected the conflict, then succeeded after explicit resolution and a fresh preview. | **Pass.** Reading the staged record and calling Apply returned HTTP 403. |
+| Resolve Variant Specification | **Pass.** Desk saved the reviewed native value and recorded the old value, new value, attribute, and reason in the Item comment. | **Pass.** Restricted user had no button and the action returned HTTP 403. Resubmitting stale values in the authorized dialog returned HTTP 417. |
+| Move Diameter to Width | **Pass.** Preview left Width blank. Entered and confirmed Width 9 mm. Desk opened the new Item and recorded the move audit. | **Pass.** No button. Preview and confirmation returned HTTP 403. |
+| Move Diameter to Outside Diameter, approved same meaning | **Pass.** Preview carried 11 mm across different keys. Reviewed the carried value and confirmed the move. | **Pass.** No button. Preview and confirmation returned HTTP 403. |
+
+The synchronization call returned
+`TypeError: preview() missing 1 required positional argument: 'coding_type'`.
+The dialog sends the proposed definitions and factors without the coding type.
+It displayed no application message or Apply action. The existing mapping
+and specifications stayed intact. The documented staging route worked in Desk.
+
+HPI Specification Import row `k9cvi4jqhj` on coding type `995001` proposed
+`{"native_attribute":"Synthetic Desk Native Size 995"}` for `size`. Preview
+reported Item `9950010003`, native value `3`, and specification value `1`.
+Apply stored status `Rejected` and displayed “Resolve all invalid values and
+duplicate specifications before applying.” The value stayed `1`, the mapping
+stayed empty, and counter `995001` stayed at 3 with the same allocations.
+After review and explicit resolution to `3`, a fresh preview and apply stored
+status `Applied`, linked `size` to `Synthetic Desk Native Size 995`, and
+displayed “The specification and affected Items were synchronized.” Applying
+the mapping preserved the now-agreeing values, allocations, and counter.
+
+For the first resolution, Item `9950010002` had a Hamers value of `1` and a
+native value of `2`. Desk displayed “Specification updated. Preview the
+mapping again.” The saved Item held `2` on both fields. Its comment was
+“Variant specification size reconciled from 1 to 2 using Synthetic Desk
+Native Size 995. Reason: Synthetic reviewed native value”. The stale
+submission displayed “The values changed or the native value is empty.
+Refresh and review again.” It added no comment and changed no recorded state.
+
+Each move preview and restricted confirmation preserved the original Item,
+allocation records, audits, and destination counter at 0. The authorized
+operator entered a reason and confirmed the checkbox for reviewing destination
+values and external references. Desk showed “Review for the destination” next
+to the blank Width field, and “Carried from the current Item” next to the
+prefilled Outside Diameter field.
+
+| Source → destination code | Saved destination and audit values | Destination counter |
+| --- | --- | --- |
+| `9950020001` → `9950030001` | Width 9 mm. Audit `3223e0dbe71c4fe892fc3aa5b342888c` records Diameter 8 mm → Width 9 mm, the operator, and reason “Reviewed synthetic width”. | 0 → 1 |
+| `9950020002` → `9950040001` | Outside Diameter 11 mm. Audit `f1d35c252e3e43b5b2273d3a2c371f6a` records Diameter 11 mm → Outside Diameter 11 mm, the operator, and reason “Reviewed synthetic control”. | 0 → 1 |
+
+The original codes retained their Issued allocations and both new codes had
+one Issued allocation. The source prefix counter stayed at 2. The old Item
+codes no longer resolved to Item rows. Restricted action requests displayed
+“You do not have enough permissions to access this resource. Please contact
+your manager to get access.”
+
+To reproduce, use a mapped-attribute candidate with a contradictory saved
+Variant, and two standalone non-stock Diameter Items with a shared approved
+meaning only on the Outside Diameter destination. From the coding type use
+Synchronize Item Specifications to reproduce the Preview error, then stage
+the same change through HPI Specification Import. Preview and try Apply,
+resolve both reviewed values through the coding type action, then preview and
+apply again. From each standalone Item use Move to Item Group and Preview Move.
+Compare Items, allocations, and destination counters before preview, after
+restricted confirmation, and after authorized confirmation. Browser evidence
+and state snapshots are in `/workspace/hamers-spec-desk`.
+
+## Persian duplicate Item warning in Desk, 2026-12-10
+
+**Pass for both roles.** Tested Hamers Item Coding 1.2.0 at
+`48f007d` (`work`), which contains translation fix
+`f7af16d6b943269462adee1f7783a2ec973b52ab`.
+The marked disposable `hamers.localhost` site ran Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`) and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`). The repository was accessible,
+the site ping returned HTTP 200, and Chromium rendered the login form.
+
+The synthetic coding type used prefix `996001` with a required decimal
+specification named Probe Size. The matching Item `9960010001` had
+`17.625 mm` and belonged to Administrator. Two non-Administrator System Users
+used separate Chromium contexts with Desk language `fa`. Both roles allowed
+Item creation. User A had Item read permission. User B had owner-only Item read
+permission. Their authenticated reads of the matching Item returned HTTP 200
+and HTTP 403, respectively.
+
+| User | Result | Display and link | Items / allocations / prefix counter |
+| --- | --- | --- | --- |
+| A | Pass, HTTP 417 | Detailed Persian warning with matching specifications and one link. The click opened Item `9960010001`. | 2 / 2 / 2 → 2 / 2 / 2 |
+| B | Pass, HTTP 417 | Generic Persian warning with no Item Code, link, or matching specifications. | 2 / 2 / 2 → 2 / 2 / 2 |
+
+Exact User A warning:
+
+> کالایی با همین مشخصات فنی از قبل وجود دارد. کالای موجود: 9960010001. مشخصات منطبق: Probe Size: 17.625 mm
+
+Exact User B warning:
+
+> کالایی با همین مشخصات فنی از قبل وجود دارد.
+
+The link targeted `/desk/item/9960010001` and opened
+`/desk/stock/item/9960010001#details`. Before taking either duplicate baseline,
+User B saved `29.375 mm` on the normal Item form and could read the resulting
+Item `9960010002`. That control raised Item count, Issued allocation count, and
+the prefix counter from 1 / 1 / 1 to 2 / 2 / 2. Both duplicate forms stayed
+unsaved. The before and after snapshots for each attempt contained only
+Items `9960010001` and `9960010002` and their two Issued allocations.
+
+To reproduce, create an active synthetic coding type and a coded Item owned by
+Administrator. Give two Persian Desk users Item create permission and access
+to the coding type, Item Group, and UOM. Give one user Item read permission and
+the other user owner-only Item read permission. Confirm the read difference.
+Sign in to each account in a separate browser context. From a new Item form,
+save a different value as the restricted user. Then record the prefix state,
+enter the existing value on a new Item form, and click Save. Repeat for the
+other user. Capture the modal, follow the detailed warning link, and compare
+the two stored states for each attempt. Browser evidence and JSON snapshots
+are in `/workspace/hamers-desk-verification`.
+
+## Data Import worker retry, 2026-12-10
+
+**Pass.** App commit `f7af16d6b943269462adee1f7783a2ec973b52ab` on
+`work` (Hamers 1.2.0), Frappe 16.65.0
+(`314dec450f578db4f4cd1987b152563648b32010`), and ERPNext 16.62.0
+(`76df2a3f07707d8741862b28f2dfa18078763580`).
+
+The marked `hamers.localhost` site used a restored disposable database on port
+13317 and fresh Redis on port 16389 in `/workspace/hamers-import-worker`.
+The operator `worker-import-997001@example.test` had System Manager and Item
+Manager roles. Authentication, Item create/import permissions, Data Import
+ownership, and the queued job's user were verified. Developer mode was off.
+The site's scheduler flag permitted imports. No scheduler process ran. The
+synthetic operator setup queued a contact-creation job. It was identified and
+canceled before starting either worker. Each burst worker saw exactly one
+verified Data Import job on the isolated default queue. Each queue drained,
+the worker logged `Job OK`, and RQ recorded `finished`.
+
+The setup template `9970010001` already had one Item, one Issued allocation,
+and a prefix counter of 1. The active synthetic prefix `997001` had a
+completed coding type mapping the native `Worker Size 997001` attribute to
+the Hamers `size` decimal specification. The Data Import record was
+`Item Import on 2026-12-10 07:45:48.436636`.
+
+| Run | Data Import status and row logs | Total Items / allocations / prefix counter |
+| --- | --- | --- |
+| Original | Partial Success. Line 2 succeeded as `9970010002`. Line 3 failed without a document name. | 1 / 1 / 1 → 2 / 2 / 2 |
+| Retry | Success. Line 2 retained its success log for `9970010002`. Line 3 succeeded as `9970010003`; the stale failure log was replaced. | 2 / 2 / 2 → 3 / 3 / 3 |
+
+The exact failure message was “Specification Size conflicts with native Item
+Attribute Worker Size 997001.” Both success logs had empty message arrays.
+All three allocations were Issued and matched their Item codes. The two
+imported Items belonged to the operator. The failed first attempt on line 3
+left no Item, allocation, or serial gap.
+
+To reproduce, create the mapped template and an operator on an isolated,
+marked disposable site. Create an Item Data Import for Insert New Records
+with two Variant rows. Give line 2 native/specification values `2/2` and line 3
+values `3/1`. Attach the CSV and call the standard Start Import endpoint,
+`frappe.core.doctype.data_import.data_import.form_start_import`, as the
+operator. Confirm that the isolated default queue contains only that job and
+run a Frappe worker with `--queue default --burst` from the Bench. Read the
+Data Import status and `get_import_logs` output. Download Error Rows returned
+only line 3. For the tested retry, keep the same Data Import record and
+preserve both CSV rows in their original positions. Change line 3 to `3/3`,
+replace the attachment, and call Start Import again. Repeat the queue
+inspection, worker run, and Item, allocation, and Series checks. A
+failed-only upload was unnecessary for this same-record retry.
+
+This run used the authenticated server endpoints behind the Data Import
+workflow. It did not verify the browser controls. The local run directory
+contains the input CSVs, failed-row export, both worker logs, and before/after
+JSON evidence.
+
 ## Persian duplicate warning fix, 2026-12-09
 
 The full source string passed to `__()` by `duplicate_item_message` is now an

@@ -1,5 +1,25 @@
 # Progress
 
+## HPI Catalog Baseline import Desk verification, 2026-12-12
+
+- On marked disposable `hamers.localhost`, the authorized Desk user applied a leading-zero prefix baseline and safe floor increase, while stale preview, protected floor reduction, reassignment after issuance, and retired-prefix reactivation were rejected without unintended state changes. A corrected floor row was retried successfully; the unauthorized user was denied in Desk and by the app action. See the [session handoff](session-handoff.md) for exact messages, versions, counters, audit evidence, and commands.
+
+## Direct specification synchronization fix, 2026-12-10
+
+- Desk Preview now sends the current coding type; Apply reuses the same arguments. The focused regression, all 57 app tests, fast harness, and authorized/restricted Desk checks passed. See the [session handoff](session-handoff.md) for results and the unrelated page-island/integration-version blockers.
+
+## Specification workflow Desk verification, 2026-12-10
+
+- Specification Import, explicit conflict resolution, stale and restricted rejection, and both Item moves passed. Synchronize Item Specifications Preview failed with a missing coding type argument. See the [session handoff](session-handoff.md).
+
+## Persian Desk warning verification, 2026-12-10
+
+- Both Persian Desk role cases passed. The matching Item link opened for the reader, and the owner-only user could save a control Item and saw only the generic warning on the duplicate. Both rejected saves left Item, allocation, and counter state intact. See the [session handoff](session-handoff.md).
+
+## Data Import worker verification, 2026-12-10
+
+- The isolated Frappe worker processed the original Item import and the same-record retry. The conflicting row used no serial, and the corrected row issued one code. See the [session handoff](session-handoff.md).
+
 ## Persian duplicate warning fix, 2026-12-09
 
 Added the exact full-message key used by `duplicate_item_message` to the Persian
