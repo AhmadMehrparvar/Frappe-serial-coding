@@ -12,6 +12,14 @@ python -B -m unittest discover -s tests -v
 Fast verification checks Harness lint and formatting, shell and app syntax, app structure and static policy, feature state, and skill pins.
 Host unit tests exercise Harness behavior without a Frappe database.
 
+Run the finance projection tests with the Bench Python, which has the app package installed:
+
+```bash
+"$FRAPPE_BENCH/env/bin/python" -B -m unittest hamers_item_coding.eiva_cfo_reporting.test_semantic_levels -v
+```
+
+These tests cover balance projection. Desk access and migration have separate acceptance checks.
+
 ## Manual app verification gate
 
 The tracked integration gate uses a linked Bench on Frappe and ERPNext v16.61.0. Prepare it using [Hamers development](hamers-development.md).

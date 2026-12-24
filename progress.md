@@ -1,5 +1,10 @@
 # Progress
 
+## CFO Reporting foundation, 2026-12-24
+
+- Added the Eiva CFO Reporting module to the existing `hamers_item_coding` app. Implemented the account-level balance projection and verified five focused cases with Bench Python. The fast Harness and its 13 host tests passed.
+- Started the existing database and Redis containers and ran a read-only inventory. The active site contains two USD companies and 14 synthetic GL rows in `QA-T01`. Native Trial Balance returned six posting-account rows. All amounts stayed in the reconciliation output when no approved level mappings were supplied. See the [session handoff](session-handoff.md).
+
 ## Explicitly mapped Attribute concurrency, 2026-12-13
 
 - Tested Attribute-first contention against Item and native Variant insertion, plus Variant-first contention against a mapped Attribute edit. Lock timeouts and mapped-value validation safely rolled back; retries either created one valid Item/Variant or safely rejected the still-contradictory rename. Native values, specifications, signatures, codes, allocations, and counters remained consistent. See the [session handoff](session-handoff.md).

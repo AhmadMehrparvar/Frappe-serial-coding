@@ -1,5 +1,15 @@
 # Session handoff
 
+## CFO Reporting foundation, 2026-12-24
+
+The approved structure uses one Frappe app with two components. The app ID remains `hamers_item_coding`. Frappe discovers `Eiva CFO Reporting` from `modules.txt`, and its Python package is `hamers_item_coding.eiva_cfo_reporting`. Site migration and report registration are pending.
+
+Reused the DB and Redis containers for `/workspace/.hamers-cloud/bench`. An explicit read-only transaction on `hamers.localhost` confirmed Frappe 16.65.0, ERPNext 16.62.0 and Hamers 1.2.0. Hamers Cloud Development and QA-T01 are both USD companies. They have 97 and 100 Account records, respectively, and no account numbers. QA-T01 has 14 GL rows, of which 10 are active. There are six enabled system users excluding built-ins, no Accounting Dimension records, no Account/GL custom fields, and no installed Persian Calendar or `hamerz_eoms` app. This site supports technical comparison with synthetic data. Finance acceptance for the IRR company in the requirements remains unverified.
+
+The read-only Trial Balance smoke used Administrator for the QA-T01 fiscal year. It returned six posting accounts. With no approved level mapping, all six were uncovered and the full USD 1,205,000,000 debit and credit turnover reconciled separately. User access was outside this smoke check. Five finance unit tests, 13 host Harness tests and `./scripts/verify.sh fast` passed. The tracked integration pin remains 16.61.0. For the Cloud pair run `scripts/harness/site_smoke.py` from Bench `sites` with `hamers.localhost hamers_item_coding 16.65.0 16.62.0` as arguments. The full migration and mutation suite still requires a separate authorized disposable site.
+
+Next feature (`feat-019`): native Desk Trial Balance with the site setting off by default, authorization before aggregation, and explicit coverage output. Establish the approved mapping input contract before enabling named account levels on business data. Verify report execution, exports and the off switch with non-Administrator roles. Keep global voucher numbering and the treasury category gated until their definitions are agreed.
+
 ## Explicitly mapped Attribute concurrency, 2026-12-13
 
 **Pass for the three requested mapped cases; no application code change was
