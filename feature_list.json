@@ -295,7 +295,7 @@
       ],
       "verification_method": "Run unit and read-only ERPNext checks, then compare Desk results and exports under distinct roles on the existing site.",
       "status": "in_progress",
-      "evidence": "Eight finance unit tests passed. Main site read-only smoke used the native ledger with new metadata mocked. Existing isolated worker migration passed. Its report runner denied disabled and unauthorized requests, returned balanced USD 17 turnover under Accounts Manager, exported CSV, and denied export when disabled. Browser and target-site acceptance are pending."
+      "evidence": "Eight finance unit tests passed. Existing isolated worker migration passed. Under Accounts Manager the synthetic USD 17 turnover and CSV reconciled, and disabled and unauthorized requests were denied. Main Cloud site migrated with matching before/after accounting and coding row fingerprints. Authenticated Desk showed five levels and the unchecked switch; disabled HTTP request returned 403. The installed report reconciled QA-T01 turnover in a read-only transaction with an in-memory enable override. Live activation and IRR business acceptance remain pending."
     }
   ]
 }

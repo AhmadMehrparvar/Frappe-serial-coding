@@ -1,5 +1,13 @@
 # Session handoff
 
+## Cloud deployment of Eiva Trial Balance
+
+Deployed `888fa99` to the existing `hamers.localhost` on the main Cloud Bench (MariaDB port 13306). Frappe 16.65.0 and ERPNext 16.62.0 remained in place. The database and site files backup passed archive, SQL completion and checksum checks before migration. The protected backup and migration log are under the Cloud workspace path `scratch/eiva-main-pre-migrate-888fa99.h31AHihD`.
+
+Ran `python -B -m frappe.utils.bench_helper frappe --site hamers.localhost migrate --skip-search-index` with Bench Python from `sites`. The new module and Script Report registered. Compared complete row fingerprints before and after for Company (2), Account (197), GL Entry (14), Item (51), Item Group (40) and HPI Code Allocation (53). All matched. The `Eiva Persian Frappe` app title and original app identity resolved from the installed hooks. The Cloud Desk web service responded on port 3000.
+
+An authenticated Chromium session reached Desk, opened the settings with its unchecked switch and loaded the five report levels. An authenticated report request while off returned HTTP 403. In a separate read-only Bench session, substituted only the enabled value in memory and ran the actual installed report on QA-T01. Both sides reconciled to USD 1,205,000,000 as uncovered. The stored switch remained off and the approved mapping stayed empty. Live activation and finance acceptance using the IRR company remain pending.
+
 ## Eiva title and semantic Trial Balance
 
 The title from the installed app hooks is `Eiva Persian Frappe`. The Bench and package ID remains `hamers_item_coding`. The `Eiva Semantic Trial Balance` Script Report accepts company, fiscal year, dates, account level and native Finance Book and closing controls. An administrator configures the explicit account links in `Eiva CFO Reporting Settings`. The report defaults to off. Account or ledger row restrictions and unsupported custom source permission rules deny execution before aggregation. Voucher, dimension and drilldown features belong to later slices.

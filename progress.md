@@ -1,5 +1,10 @@
 # Progress
 
+## Eiva Trial Balance on the main Cloud site
+
+- Backed up and migrated the existing `hamers.localhost` to `888fa99`. Company, Account, GL Entry, Item, Item Group and allocation row fingerprints matched before and after.
+- Verified the app title, authenticated Desk, five report levels and the disabled HTTP 403. Existing QA-T01 turnover reconciled in a read-only smoke. See [handoff](session-handoff.md) for deployment evidence and pending finance acceptance.
+
 ## Eiva title and Trial Balance
 
 - Set the app title to Eiva Persian Frappe. Kept the installed app ID and Item Coding module.
