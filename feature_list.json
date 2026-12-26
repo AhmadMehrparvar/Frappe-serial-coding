@@ -310,8 +310,8 @@
         "feat-019"
       ],
       "verification_method": "Run the finance tests, marked-worker transaction checks and read-only Cloud verification in session-handoff.md.",
-      "status": "in_progress",
-      "evidence": "On the marked worker under Accounts Manager, all three CSV exports, exact source-range filtering, independent ledger range, cancelled voucher exclusion, paged posting evidence and native/analytical Balance Sheet reconciliation passed."
+      "status": "verified",
+      "evidence": "On the marked worker under Accounts Manager, all three CSV exports, exact source-range filtering, independent ledger range, cancelled voucher exclusion, paged posting evidence and native/analytical Balance Sheet reconciliation passed. Main site migration preserved six accounting and coding row fingerprints. Authenticated Desk opened all three reports and refused execution while disabled. Read-only QA-T01 checks reconciled the reports. Broader financial acceptance on an approved IRR dataset remains pending."
     }
   ]
 }

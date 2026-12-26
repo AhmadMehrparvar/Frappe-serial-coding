@@ -1,5 +1,10 @@
 # Progress
 
+## Three CFO reports on Cloud
+
+- Installed Account Ledgers and Semantic Balance Sheet alongside Semantic Trial Balance. Added shared analytical filters, approved ledger-number and category maps, and paged analytical posting evidence.
+- Checked all three report routes and the default off switch in authenticated Desk. Accounting and coding row fingerprints matched before and after migration. Verified native and analytical totals and CSV on the isolated worker. See [handoff](session-handoff.md).
+
 ## Eiva Trial Balance on the main Cloud site
 
 - Backed up and migrated the existing `hamers.localhost` to `888fa99`. Company, Account, GL Entry, Item, Item Group and allocation row fingerprints matched before and after.

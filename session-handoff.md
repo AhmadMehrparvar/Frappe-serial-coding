@@ -1,5 +1,15 @@
 # Session handoff
 
+## Three finance reports on the main Cloud site
+
+Deployed `8e43bf4` to the existing main `hamers.localhost` with Frappe 16.65.0 and ERPNext 16.62.0. Verified a fresh database and files backup before migration. The protected backup and migration log are under `scratch/eiva-full-main-pre-migrate.7vQTrNIj`. Company, Account, GL Entry, Item, Item Group and HPI Code Allocation rows had identical fingerprints before and after. Restored the existing port 3000 web service.
+
+The authenticated Desk check opened all three reports, loaded their filters and confirmed an HTTP 403 while the setting was off. The evidence script returned HTTP 200. With an in-memory enable override in a read-only transaction, the installed Trial Balance and ledgers both showed QA-T01 turnover of USD 1,205,000,000 per side. The Balance Sheet reconciliation difference was zero. The persisted reporting switch is off.
+
+On the existing marked worker, migrated the settings and reports and used posted Journal Entries, an actual cancel and a temporary Accounts Manager role in a rollback transaction. Trial Balance returned 50 debit and credit in an exact source series range and excluded unrelated opening. The cash ledger returned 160 opening, 50 debit and 10 credit, with three source postings. Analytical evidence returned the one expected posting for the combined series and Cost Center selection. Native Balance Sheet showed assets 200, equity 160 and profit 40. The cash-only analytical report showed an imbalance of 200. All three native CSV exports and 11 finance unit tests passed.
+
+Live activation, approved IRR mapping, cross-DocType official numbering, and validation at production volume remain pending. The initial limits are documented in the [Persian user guide](docs/eiva-cfo-guide.fa.md). For exact analytical source checks rerun `/workspace/scratch/eiva-full-worker.py` with Bench Python from the marked worker `sites` directory. Do not run that script on the main site.
+
 ## Cloud deployment of Eiva Trial Balance
 
 Deployed `888fa99` to the existing `hamers.localhost` on the main Cloud Bench (MariaDB port 13306). Frappe 16.65.0 and ERPNext 16.62.0 remained in place. The database and site files backup passed archive, SQL completion and checksum checks before migration. The protected backup and migration log are under the Cloud workspace path `scratch/eiva-main-pre-migrate-888fa99.h31AHihD`.
