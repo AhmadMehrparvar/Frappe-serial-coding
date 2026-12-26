@@ -221,6 +221,19 @@ def read_activity(filters, shared, accounts, *, extra_fields=(), detailed=False)
     ledger_numbers = {
         row.account: row.ledger_number for row in settings.account_levels if row.get("ledger_number")
     }
+    account_numbers = (
+        dict(
+            frappe.get_list(
+                "Account",
+                filters={"company": filters.company},
+                fields=["name", "account_number"],
+                as_list=True,
+                page_length=0,
+            )
+        )
+        if shared.ledger
+        else {}
+    )
     year_start = frappe.get_cached_value("Fiscal Year", filters.fiscal_year, "year_start_date")
     paths = {}
     filtered = []
@@ -239,11 +252,16 @@ def read_activity(filters, shared, accounts, *, extra_fields=(), detailed=False)
                     if accounts[node].level == AccountLevel.GENERAL
                 ]
             matches = paths[row.account]
-            if len(matches) != 1 or matches[0] not in ledger_numbers:
+            if len(matches) != 1:
                 frappe.throw(
                     _("The ledger range requires approved numbers for every eligible General Account.")
                 )
-            if not shared.ledger.contains(ledger_numbers[matches[0]]):
+            number = ledger_numbers.get(matches[0]) or account_numbers.get(matches[0])
+            if not number or not number.isascii() or not number.isdecimal():
+                frappe.throw(
+                    _("The ledger range requires approved numbers for every eligible General Account.")
+                )
+            if not shared.ledger.contains(number):
                 continue
         filtered.append(row)
     return filtered
