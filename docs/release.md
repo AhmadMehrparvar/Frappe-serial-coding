@@ -100,15 +100,18 @@ the new finance reports. Do not uninstall the app or run `install-app` again.
 
 Schedule a maintenance window, stop background workers and web processes using
 the Bench's normal service manager, then take a database and files backup.
-Record the current app commit and Frappe/ERPNext versions. Fetch and checkout
-the reviewed release commit from main:
+Record the current app commit and Frappe/ERPNext versions. The Bench app is
+linked from the repository root (the directory containing this `pyproject.toml`),
+even though the importable Frappe package is `hamers_item_coding`. Set
+`REPO_CHECKOUT` to that root checkout path and fetch the reviewed release from
+main:
 
 ```sh
 bench --site SITE backup --with-files
-git -C apps/hamers_item_coding fetch origin main
-git -C apps/hamers_item_coding checkout main
-git -C apps/hamers_item_coding pull --ff-only origin main
-./env/bin/pip install -e apps/hamers_item_coding
+git -C "$REPO_CHECKOUT" fetch origin main
+git -C "$REPO_CHECKOUT" checkout main
+git -C "$REPO_CHECKOUT" pull --ff-only origin main
+./env/bin/pip install -e "$REPO_CHECKOUT"
 bench build --app hamers_item_coding
 bench --site SITE migrate
 bench version
