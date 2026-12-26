@@ -15,6 +15,7 @@ upgrading.
 
 - [Development and verification](docs/hamers-development.md)
 - [Persian operator guide](docs/operator-guide.fa.md)
+- [Persian CFO reporting guide](docs/eiva-cfo-guide.fa.md)
 - [Implementation plan](docs/implementation-plan.md)
 - [Reusable harness tools](docs/reusable-harness.md)
 - [Pinned skills and license notes](docs/skills.md)

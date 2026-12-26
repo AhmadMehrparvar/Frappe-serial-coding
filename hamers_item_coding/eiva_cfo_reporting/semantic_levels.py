@@ -7,7 +7,6 @@ from enum import StrEnum
 
 
 class AccountLevel(StrEnum):
-
     GROUP = "group"
     GENERAL = "general"
     SUBSIDIARY = "subsidiary"
@@ -17,7 +16,6 @@ class AccountLevel(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class AccountNode:
-
     parent: str | None
     is_group: bool
     level: AccountLevel | None = None
@@ -25,7 +23,6 @@ class AccountNode:
 
 @dataclass(frozen=True, slots=True)
 class Balance:
-
     opening_debit: Decimal = Decimal(0)
     opening_credit: Decimal = Decimal(0)
     period_debit: Decimal = Decimal(0)
@@ -46,7 +43,6 @@ class Balance:
 
 @dataclass(frozen=True, slots=True)
 class LevelProjection:
-
     rows: dict[str, Balance]
     missing: dict[str, Balance]
     ambiguous: dict[str, Balance]
@@ -87,10 +83,13 @@ def project_account_level(
     return LevelProjection(rows, missing, ambiguous, covered_total, uncovered_total)
 
 
-def _matching_ancestors(
-    accounts: Mapping[str, AccountNode], leaf: str, level: AccountLevel
-) -> list[str]:
-    matches = []
+def _matching_ancestors(accounts: Mapping[str, AccountNode], leaf: str, level: AccountLevel) -> list[str]:
+    return [account for account in account_path(accounts, leaf) if accounts[account].level == level]
+
+
+def account_path(accounts: Mapping[str, AccountNode], leaf: str) -> list[str]:
+    """Return the validated path from the leaf to its root."""
+    ordered = []
     path: set[str] = set()
     account: str | None = leaf
     while account:
@@ -102,7 +101,6 @@ def _matching_ancestors(
         if account != leaf and not node.is_group:
             raise ValueError(f"Non-group ancestor {account} for posting account {leaf}")
         path.add(account)
-        if node.level == level:
-            matches.append(account)
+        ordered.append(account)
         account = node.parent
-    return matches
+    return ordered

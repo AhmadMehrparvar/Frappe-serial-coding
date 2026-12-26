@@ -38,20 +38,35 @@ REPORT_FILTERS = {
 
 
 def execute(filters: dict | None = None):
-    get_report_doc(REPORT)
-    if not cint(frappe.db.get_single_value(SETTINGS, "enabled")):
-        frappe.throw(_("Eiva CFO Reporting is disabled on this site."), frappe.PermissionError)
+    from hamers_item_coding.eiva_cfo_reporting.activity import analytical_filters, read_activity, summarize
 
     filters = filters or {}
-    _require_ledger_scope(_required_text(filters, "company", _("Company")))
-    native_filters, level = _validate_filters(filters)
+    require_reporting(REPORT, filters)
+    shared = analytical_filters(filters)
+    native_filters, level = _validate_filters({k: v for k, v in filters.items() if k not in shared.keys})
     accounts, labels, currency = _company_accounts(native_filters.company)
-    _native_columns, native_rows = trial_balance.execute(native_filters)
-    posting_balances = [
-        (row["account"], Balance(*(Decimal(str(row[field])) for field in AMOUNT_FIELDS)))
-        for row in native_rows or []
-        if row.get("account") and "is_group_account" in row and not row["is_group_account"]
-    ]
+    if shared.active:
+        posting_balances = summarize(read_activity(native_filters, shared, accounts), native_filters).items()
+    else:
+        _native_columns, native_rows = trial_balance.execute(native_filters)
+        posting_balances = [
+            (row["account"], Balance(*(Decimal(str(row[field])) for field in AMOUNT_FIELDS)))
+            for row in native_rows or []
+            if row.get("account") and "is_group_account" in row and not row["is_group_account"]
+        ]
+    return render_trial_balance(
+        accounts, labels, currency, posting_balances, level, native_filters, shared.active
+    )
+
+
+def require_reporting(report_name, filters):
+    get_report_doc(report_name)
+    if not cint(frappe.db.get_single_value(SETTINGS, "enabled")):
+        frappe.throw(_("Eiva CFO Reporting is disabled on this site."), frappe.PermissionError)
+    _require_ledger_scope(_required_text(filters, "company", _("Company")))
+
+
+def render_trial_balance(accounts, labels, currency, posting_balances, level, native_filters, analytical):
     projection = project_account_level(accounts, posting_balances, level)
 
     def report_row(label, balance, account_number=None, *, group=False):
@@ -68,10 +83,12 @@ def execute(filters: dict | None = None):
             **dict(zip(AMOUNT_FIELDS, amounts, strict=True)),
         }
 
-    rows = [
-        report_row(labels[account][0], balance, labels[account][1], group=accounts[account].is_group)
-        for account, balance in sorted(projection.rows.items(), key=lambda item: labels[item[0]])
-    ]
+    rows = []
+    for account, balance in sorted(projection.rows.items(), key=lambda item: labels[item[0]]):
+        row = report_row(labels[account][0], balance, labels[account][1], group=accounts[account].is_group)
+        if analytical:
+            row["evidence_account"] = account
+        rows.append(row)
     rows.append(report_row(_("Covered total (posting accounts)"), projection.covered_total))
     for entries, label in (
         (projection.missing, _("Uncovered: no level mapping ({0} accounts)")),
@@ -89,7 +106,8 @@ def execute(filters: dict | None = None):
         *(column for column in trial_balance.get_columns() if column["fieldname"] in AMOUNT_FIELDS),
         {"fieldname": "currency", "label": _("Currency"), "fieldtype": "Data", "width": 85},
     ]
-    return columns, rows, None, None, None, True
+    message = _("Analytical opening and activity use the same selected filters.") if analytical else None
+    return columns, rows, message, None, None, True
 
 
 def _validate_filters(filters):
@@ -142,7 +160,7 @@ def _require_ledger_scope(company):
             _("This report requires full ledger access within the selected company."), frappe.PermissionError
         )
     source_fields = {
-        "Account": {"account_name", "account_number", "parent_account", "is_group", "company"},
+        "Account": {"account_name", "account_number", "parent_account", "is_group", "company", "root_type"},
         "GL Entry": {"account", "debit", "credit", "company", "finance_book", "posting_date"},
         "Account Closing Balance": {"account", "debit", "credit", "company", "finance_book"},
     }

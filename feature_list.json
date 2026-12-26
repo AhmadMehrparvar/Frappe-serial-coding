@@ -294,8 +294,24 @@
         "feat-018"
       ],
       "verification_method": "Run unit and read-only ERPNext checks, then compare Desk results and exports under distinct roles on the existing site.",
-      "status": "in_progress",
+      "status": "verified",
       "evidence": "Eight finance unit tests passed. Existing isolated worker migration passed. Under Accounts Manager the synthetic USD 17 turnover and CSV reconciled, and disabled and unauthorized requests were denied. Main Cloud site migrated with matching before/after accounting and coding row fingerprints. Authenticated Desk showed five levels and the unchecked switch; disabled HTTP request returned 403. The installed report reconciled QA-T01 turnover in a read-only transaction with an in-memory enable override. Live activation and IRR business acceptance remain pending."
+    },
+    {
+      "id": "feat-020",
+      "name": "Semantic ledgers and balance sheet",
+      "description": "Add Account Ledgers, Balance Sheet, shared analytical filters and paged posting evidence.",
+      "acceptance_criteria": [
+        "Reconcile both reports to posted ERPNext transactions and native accounting semantics.",
+        "Verify selected levels, analytical filters, number boundaries, opening evidence and CSV under a permitted user.",
+        "Register all reports on the main Cloud site without changing existing accounting or coding rows."
+      ],
+      "dependencies": [
+        "feat-019"
+      ],
+      "verification_method": "Run the finance tests, marked-worker transaction checks and read-only Cloud verification in session-handoff.md.",
+      "status": "in_progress",
+      "evidence": "On the marked worker under Accounts Manager, all three CSV exports, exact source-range filtering, independent ledger range, cancelled voucher exclusion, paged posting evidence and native/analytical Balance Sheet reconciliation passed."
     }
   ]
 }

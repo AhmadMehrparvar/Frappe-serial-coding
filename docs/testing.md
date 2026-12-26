@@ -17,7 +17,8 @@ Run the finance projection and access tests with the Bench Python, which has the
 ```bash
 "$FRAPPE_BENCH/env/bin/python" -B -m unittest \
   hamers_item_coding.eiva_cfo_reporting.test_semantic_levels \
-  hamers_item_coding.eiva_cfo_reporting.test_desktop_trial_balance -v
+  hamers_item_coding.eiva_cfo_reporting.test_desktop_trial_balance \
+  hamers_item_coding.eiva_cfo_reporting.test_activity -v
 ```
 
 These tests cover balance projection and early access denial. Verify migration, report execution and CSV on a marked test site. Use an Accounts Manager or Auditor with full ledger access. Compare one mapped row, an uncovered row and the posting-account total with native Trial Balance. Switch reporting off and retry the report and export.

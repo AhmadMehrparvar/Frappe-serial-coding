@@ -1,10 +1,11 @@
 {
  "doctype": "DocType",
  "engine": "InnoDB",
- "field_order": ["enabled", "account_levels"],
+ "field_order": ["enabled", "account_levels", "voucher_categories"],
  "fields": [
   {"fieldname": "enabled", "fieldtype": "Check", "label": "Enable Eiva CFO Reporting", "default": "0"},
-  {"fieldname": "account_levels", "fieldtype": "Table", "options": "Eiva CFO Account Level", "label": "Approved Account Levels"}
+  {"fieldname": "account_levels", "fieldtype": "Table", "options": "Eiva CFO Account Level", "label": "Approved Account Levels"},
+  {"fieldname": "voucher_categories", "fieldtype": "Table", "options": "Eiva CFO Voucher Category", "label": "Approved Voucher Categories"}
  ],
  "issingle": 1,
  "module": "Eiva CFO Reporting",
