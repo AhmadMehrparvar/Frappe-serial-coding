@@ -1,5 +1,29 @@
 # Install and release Hamers Item Coding
 
+## First-install demo scope
+
+The Eiva CFO Reporting component is included in the existing
+`hamers_item_coding` app. It adds three native Desk reports and its own
+settings and mapping DocTypes. Finance reports default to disabled. An
+administrator must configure account levels and explicitly enable the feature
+before a finance user can open them. Item Coding remains in the same app.
+
+This is suitable for a first installation and a guided demonstration on a
+prepared ERPNext site. It is not a completed CFO acceptance release: the
+cross-DocType global accounting voucher-number range is not implemented, and
+the prior synthetic USD checks do not replace company-specific accounting
+acceptance. Source-document series filters and the General Account number
+ledger filter are available. The finance guide lists the current scope and
+configuration. Do not describe D05/D06 as complete or use this build for
+production financial sign-off.
+
+For a new site, run the **Install on an existing ERPNext site** commands below.
+If the site already has `hamers_item_coding`, follow **Upgrade an installed
+site** instead; do not install a second copy or uninstall the existing app.
+After migration, open **Eiva CFO Reporting Settings**, review the map records,
+and enable reports only for the demonstration. Leave unreviewed account-level
+rows unmapped and keep production voucher numbering unconfigured.
+
 ## Release status
 
 Package version **1.2.0** is the release candidate. The user supplied an Excel

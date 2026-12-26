@@ -1,5 +1,11 @@
 # Progress
 
+## Eiva CFO first-install demo release
+
+- Prepared the installation guide for a guided first-install demonstration of the three CFO reports in the existing `hamers_item_coding` app. The reports remain disabled by default; an administrator must review mappings before enabling them.
+- Kept D05/D06 open: cross-DocType global voucher numbering is not implemented, and company-specific financial acceptance was deferred for this demo build. The release guide and Persian operator guide state this limit.
+- Fast Harness verification passed (100/100); all 13 Harness host tests passed. No IRR dataset was used or required for this pass.
+
 ## Persian finance report UI and Excel
 
 - Verified the three layouts in Persian Desk and tested the standard Excel dialog. Verified exported XLSX numeric cells and Persian headers. The prior Item Coding suite passed all 57 tests after the upgrade. See [handoff](session-handoff.md).

@@ -304,14 +304,15 @@
       "acceptance_criteria": [
         "Reconcile both reports to posted ERPNext transactions and native accounting semantics.",
         "Verify selected levels, analytical filters, number boundaries, opening evidence and CSV under a permitted user.",
+        "Support an inclusive global accounting voucher-number range across applicable source DocTypes, independently of source-document series ranges.",
         "Register all reports on the main Cloud site without changing existing accounting or coding rows."
       ],
       "dependencies": [
         "feat-019"
       ],
       "verification_method": "Run the finance tests, marked-worker transaction checks and read-only Cloud verification in session-handoff.md.",
-      "status": "verified",
-      "evidence": "On the marked worker under Accounts Manager, all three CSV exports, exact source-range filtering, independent ledger range, cancelled voucher exclusion, paged posting evidence and native/analytical Balance Sheet reconciliation passed. Main site migration preserved six accounting and coding row fingerprints. Authenticated Desk opened all three reports and refused execution while disabled. Read-only QA-T01 checks reconciled the reports. Broader financial acceptance on an approved IRR dataset remains pending."
+      "status": "in_progress",
+      "evidence": "Synthetic worker checks passed for all three CSV exports, exact source-range filtering, independent ledger range, cancelled voucher exclusion, paged posting evidence and native/analytical Balance Sheet reconciliation. Main site migration preserved six accounting and coding row fingerprints. Authenticated Desk opened all three reports and refused execution while disabled. Read-only QA-T01 checks reconciled the reports. Global cross-DocType voucher numbering is not implemented. Company-specific IRR acceptance and the wider D06 matrix were explicitly deferred by the user for the initial demonstration build."
     }
   ]
 }

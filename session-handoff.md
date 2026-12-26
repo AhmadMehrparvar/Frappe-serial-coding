@@ -994,3 +994,29 @@ A move locks the two coding types in prefix order, then the source Item and dest
 ## Next Session
 
 Sprint 4 is the stop point for this delivery. Follow [AGENTS.md](AGENTS.md), inspect Git state, and use the acceptance record before starting any separately scoped work.
+# Eiva CFO first-install demo preparation
+
+The requested first-install demo is scoped to the existing `hamers_item_coding`
+Frappe app, displayed as **Eiva Persian Frappe**. Three native Desk reports and
+the CFO settings/mapping DocTypes are present in the release branch. The report
+switch defaults off. Installation does not populate approved mappings or
+activate reports.
+
+The current build is suitable for a guided demonstration after an administrator
+reviews account mappings and enables reporting. It is not a completed D05/D06
+acceptance release. Inclusive global voucher-number mapping across source
+DocTypes is not implemented; source-series ranges remain available. No company
+IRR records or additional D06 tests were used, at the user's direction.
+
+Verification for this preparation:
+
+- `PATH=/workspace/.hamers-cloud/host/bin:$PATH ./init.sh` — pass.
+- `PATH=/workspace/.hamers-cloud/host/bin:$PATH ./scripts/verify.sh fast` — pass; Harness 100/100.
+- `PATH=/workspace/.hamers-cloud/host/bin:$PATH python3 -B -m unittest discover -s tests -v` — 13 tests passed.
+- `git diff --check` — pass.
+
+The production-site/IRR acceptance matrix, report screenshots and workbook
+samples remain outside this first-install demo preparation. Keep the finance
+feature enabled only after a reviewer confirms mappings and permissions for the
+demonstration company. Continue D05/D06 from `feature_list.json` before any
+financial production sign-off.
