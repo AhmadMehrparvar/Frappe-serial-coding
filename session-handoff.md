@@ -1,5 +1,11 @@
 # Session handoff
 
+## Persian Desk, upgrade and Excel review
+
+Verified all three report pages in authenticated Chromium on the existing isolated worker site with the Administrator language temporarily set to Persian. At a 1440 px viewport, the page direction was RTL, opening and closing Advanced Filters worked, and the translated Export Excel button opened the standard Frappe dialog with Excel selected. Fixed the ledger MultiSelectList initial default, which otherwise opened an error modal on the first report request. Restored the worker's settings and language afterward.
+
+The native Excel path initially serialized Decimal amounts as text. The adapters now return numeric amounts after Decimal calculations. Generated and reopened three `.xlsx` files on the marked worker under the Accounts Manager role with Persian headers and numeric cells. The sample outputs in `/workspace/results` contain synthetic USD data. All 57 Item Coding integration tests passed on the upgraded marked worker. The recorded real Cloud migrations preserved fingerprints for Item, Item Group, allocation, Account and GL Entry rows. The update procedure uses the original Bench app ID `hamers_item_coding`; the app title is Eiva Persian Frappe.
+
 ## Three finance reports on the main Cloud site
 
 Deployed `8e43bf4` to the existing main `hamers.localhost` with Frappe 16.65.0 and ERPNext 16.62.0. Verified a fresh database and files backup before migration. The protected backup and migration log are under `scratch/eiva-full-main-pre-migrate.7vQTrNIj`. Company, Account, GL Entry, Item, Item Group and HPI Code Allocation rows had identical fingerprints before and after. Restored the existing port 3000 web service.

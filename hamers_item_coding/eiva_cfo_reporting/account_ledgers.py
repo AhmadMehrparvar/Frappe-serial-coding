@@ -90,7 +90,7 @@ def execute(filters=None):
                 evidence.update(
                     posting_date=entry.posting_date,
                     posting_account=entry.account,
-                    running_balance=None if opening else running,
+                    running_balance=None if opening else float(running),
                     gl_entry=entry.name,
                 )
                 _add_source(evidence, entry, readable_vouchers)
@@ -170,12 +170,12 @@ def _record(label, balance, currency, indent):
             zip(
                 AMOUNT_FIELDS,
                 (
-                    balance.opening_debit,
-                    balance.opening_credit,
-                    balance.period_debit,
-                    balance.period_credit,
-                    balance.closing_debit,
-                    balance.closing_credit,
+                    float(balance.opening_debit),
+                    float(balance.opening_credit),
+                    float(balance.period_debit),
+                    float(balance.period_credit),
+                    float(balance.closing_debit),
+                    float(balance.closing_credit),
                 ),
                 strict=True,
             )

@@ -69,6 +69,11 @@ until the catalog and counters have been reviewed.
 
 ## Upgrade an installed site
 
+Eiva Persian Frappe is the display name for the existing `hamers_item_coding`
+app. If `bench --site SITE list-apps` lists `hamers_item_coding`, upgrade that
+checkout in place. The same app owns the existing Item Coding DocTypes and
+the new finance reports. Do not uninstall the app or run `install-app` again.
+
 Schedule a maintenance window, stop background workers and web processes using
 the Bench's normal service manager, then take a database and files backup.
 Record the current app commit and Frappe/ERPNext versions. Fetch and checkout

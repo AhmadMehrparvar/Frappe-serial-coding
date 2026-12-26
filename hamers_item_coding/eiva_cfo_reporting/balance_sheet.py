@@ -163,9 +163,9 @@ def _row(section, title, balance, currency, sign=1, code=None):
         "section": section,
         "account_name": title,
         "account_number": code,
-        "opening": opening,
-        "movement": closing - opening,
-        "ending": closing,
+        "opening": float(opening),
+        "movement": float(closing - opening),
+        "ending": float(closing),
         "currency": currency,
     }
 

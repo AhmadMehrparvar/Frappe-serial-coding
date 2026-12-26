@@ -1,5 +1,6 @@
 frappe.query_reports["Eiva Semantic Trial Balance"] = {
     onload(report) {
+        frappe.require("/assets/hamers_item_coding/js/eiva_report_controls.js", () => eiva.finance.setup_report_controls(report, __("Advanced Filters"), __("Export Excel")));
         $(report.page.wrapper).off("click.eiva-evidence").on("click.eiva-evidence", "[data-eiva-evidence]", function (event) {
             event.preventDefault();
             const account = this.dataset.eivaEvidence;

@@ -1,5 +1,9 @@
 # Progress
 
+## Persian finance report UI and Excel
+
+- Verified the three layouts in Persian Desk and tested the standard Excel dialog. Verified exported XLSX numeric cells and Persian headers. The prior Item Coding suite passed all 57 tests after the upgrade. See [handoff](session-handoff.md).
+
 ## Three CFO reports on Cloud
 
 - Installed Account Ledgers and Semantic Balance Sheet alongside Semantic Trial Balance. Added shared analytical filters, approved ledger-number and category maps, and paged analytical posting evidence.

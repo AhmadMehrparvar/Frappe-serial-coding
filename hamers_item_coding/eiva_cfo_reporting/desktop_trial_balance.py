@@ -80,7 +80,7 @@ def render_trial_balance(accounts, labels, currency, posting_balances, level, na
             "account_name": label,
             "account_number": account_number,
             "currency": currency,
-            **dict(zip(AMOUNT_FIELDS, amounts, strict=True)),
+            **dict(zip(AMOUNT_FIELDS, map(float, amounts), strict=True)),
         }
 
     rows = []
