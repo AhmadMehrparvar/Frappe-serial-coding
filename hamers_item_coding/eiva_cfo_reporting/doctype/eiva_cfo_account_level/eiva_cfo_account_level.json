@@ -1,0 +1,15 @@
+{
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "field_order": ["account", "account_level", "ledger_number"],
+ "fields": [
+  {"fieldname": "account", "fieldtype": "Link", "options": "Account", "label": "Account", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "account_level", "fieldtype": "Select", "options": "group\ngeneral\nsubsidiary\nfixed_detail_1\nfixed_detail_2", "label": "Account Level", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "ledger_number", "fieldtype": "Data", "label": "Approved Ledger Number", "in_list_view": 1}
+ ],
+ "istable": 1,
+ "module": "Eiva CFO Reporting",
+ "name": "Eiva CFO Account Level",
+ "permissions": []
+}

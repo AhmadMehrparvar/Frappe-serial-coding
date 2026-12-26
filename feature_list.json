@@ -263,6 +263,56 @@
       "verification_method": "See session-handoff.md for controlled session ordering, exact messages, snapshots, and limits.",
       "status": "verified",
       "evidence": "2026-12-13: On marked hamers.localhost, explicit native Attribute→size mapping was tested in both transaction orders. Attribute-first Item and Variant inserts timed out at 1.183s / 1.203s; the mapping validation rejected the contradictory rename, then each insert retry succeeded once. Variant-first caused Attribute save timeout at 1.207s; retry after Variant commit safely rejected the still-conflicting rename. Every stored signature recomputed and remained unique; no partial allocations or counter gaps occurred. MAX_VARIANTS=500 unchanged. Frappe 16.65.0 / ERPNext 16.62.0. See session-handoff.md."
+    },
+    {
+      "id": "feat-018",
+      "name": "CFO Reporting module and account-level projection",
+      "description": "Prepare the finance component in the existing Frappe app and verify projection without guessed levels.",
+      "acceptance_criteria": [
+        "Discover the finance module from the existing package without changing the app ID or Item Coding hooks.",
+        "Roll up uneven account branches once and reconcile missing or ambiguous level mappings.",
+        "Record the site inventory and compare the unclassified projection with the native Trial Balance in a read-only transaction."
+      ],
+      "dependencies": [
+        "feat-008"
+      ],
+      "verification_method": "Run the finance unit tests with Bench Python and the read-only projection of native Trial Balance leaf rows recorded in session-handoff.md.",
+      "status": "verified",
+      "evidence": "2026-12-24: Frappe discovered the finance module from source. Five focused tests passed. Native Trial Balance on QA-T01 yielded six posting accounts with USD 1,205,000,000 debit and credit turnover. All six reconciled as uncovered without an approved map. The fast Harness and 13 host tests passed."
+    },
+    {
+      "id": "feat-019",
+      "name": "Semantic Trial Balance in Desk",
+      "description": "Provide the first guarded financial report through the native Desk interface.",
+      "acceptance_criteria": [
+        "Keep the finance component off by default and deny direct execution and export while off.",
+        "Apply company, date and authorized ledger scope before computing balances.",
+        "Show explicitly mapped accounts for the selected level and reconcile missing or ambiguous amounts.",
+        "Verify Desk access, posting totals and exports against the existing ERPNext site under approved user roles."
+      ],
+      "dependencies": [
+        "feat-018"
+      ],
+      "verification_method": "Run unit and read-only ERPNext checks, then compare Desk results and exports under distinct roles on the existing site.",
+      "status": "verified",
+      "evidence": "Eight finance unit tests passed. Existing isolated worker migration passed. Under Accounts Manager the synthetic USD 17 turnover and CSV reconciled, and disabled and unauthorized requests were denied. Main Cloud site migrated with matching before/after accounting and coding row fingerprints. Authenticated Desk showed five levels and the unchecked switch; disabled HTTP request returned 403. The installed report reconciled QA-T01 turnover in a read-only transaction with an in-memory enable override. Live activation and IRR business acceptance remain pending."
+    },
+    {
+      "id": "feat-020",
+      "name": "Semantic ledgers and balance sheet",
+      "description": "Add Account Ledgers, Balance Sheet, shared analytical filters and paged posting evidence.",
+      "acceptance_criteria": [
+        "Reconcile both reports to posted ERPNext transactions and native accounting semantics.",
+        "Verify selected levels, analytical filters, number boundaries, opening evidence and CSV under a permitted user.",
+        "Support an inclusive global accounting voucher-number range across applicable source DocTypes, independently of source-document series ranges.",
+        "Register all reports on the main Cloud site without changing existing accounting or coding rows."
+      ],
+      "dependencies": [
+        "feat-019"
+      ],
+      "verification_method": "Run the finance tests, marked-worker transaction checks and read-only Cloud verification in session-handoff.md.",
+      "status": "in_progress",
+      "evidence": "Synthetic worker checks passed for all three CSV exports, exact source-range filtering, independent ledger range, cancelled voucher exclusion, paged posting evidence and native/analytical Balance Sheet reconciliation. Main site migration preserved six accounting and coding row fingerprints. Authenticated Desk opened all three reports and refused execution while disabled. Read-only QA-T01 checks reconciled the reports. Global cross-DocType voucher numbering is not implemented. Company-specific IRR acceptance and the wider D06 matrix were explicitly deferred by the user for the initial demonstration build."
     }
   ]
 }

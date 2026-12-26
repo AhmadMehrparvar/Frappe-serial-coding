@@ -1,5 +1,47 @@
 # Session handoff
 
+## Persian Desk, upgrade and Excel review
+
+Verified all three report pages in authenticated Chromium on the existing isolated worker site with the Administrator language temporarily set to Persian. At a 1440 px viewport, the page direction was RTL, opening and closing Advanced Filters worked, and the translated Export Excel button opened the standard Frappe dialog with Excel selected. Fixed the ledger MultiSelectList initial default, which otherwise opened an error modal on the first report request. Restored the worker's settings and language afterward.
+
+The native Excel path initially serialized Decimal amounts as text. The adapters now return numeric amounts after Decimal calculations. Generated and reopened three `.xlsx` files on the marked worker under the Accounts Manager role with Persian headers and numeric cells. The sample outputs in `/workspace/results` contain synthetic USD data. All 57 Item Coding integration tests passed on the upgraded marked worker. The recorded real Cloud migrations preserved fingerprints for Item, Item Group, allocation, Account and GL Entry rows. The update procedure uses the original Bench app ID `hamers_item_coding`; the app title is Eiva Persian Frappe.
+
+## Three finance reports on the main Cloud site
+
+Deployed `8e43bf4` to the existing main `hamers.localhost` with Frappe 16.65.0 and ERPNext 16.62.0. Verified a fresh database and files backup before migration. The protected backup and migration log are under `scratch/eiva-full-main-pre-migrate.7vQTrNIj`. Company, Account, GL Entry, Item, Item Group and HPI Code Allocation rows had identical fingerprints before and after. Restored the existing port 3000 web service.
+
+The authenticated Desk check opened all three reports, loaded their filters and confirmed an HTTP 403 while the setting was off. The evidence script returned HTTP 200. With an in-memory enable override in a read-only transaction, the installed Trial Balance and ledgers both showed QA-T01 turnover of USD 1,205,000,000 per side. The Balance Sheet reconciliation difference was zero. The persisted reporting switch is off.
+
+On the existing marked worker, migrated the settings and reports and used posted Journal Entries, an actual cancel and a temporary Accounts Manager role in a rollback transaction. Trial Balance returned 50 debit and credit in an exact source series range and excluded unrelated opening. The cash ledger returned 160 opening, 50 debit and 10 credit, with three source postings. Analytical evidence returned the one expected posting for the combined series and Cost Center selection. Native Balance Sheet showed assets 200, equity 160 and profit 40. The cash-only analytical report showed an imbalance of 200. All three native CSV exports and 11 finance unit tests passed.
+
+Live activation, approved IRR mapping, cross-DocType official numbering, and validation at production volume remain pending. The initial limits are documented in the [Persian user guide](docs/eiva-cfo-guide.fa.md). For exact analytical source checks rerun `/workspace/scratch/eiva-full-worker.py` with Bench Python from the marked worker `sites` directory. Do not run that script on the main site.
+
+## Cloud deployment of Eiva Trial Balance
+
+Deployed `888fa99` to the existing `hamers.localhost` on the main Cloud Bench (MariaDB port 13306). Frappe 16.65.0 and ERPNext 16.62.0 remained in place. The database and site files backup passed archive, SQL completion and checksum checks before migration. The protected backup and migration log are under the Cloud workspace path `scratch/eiva-main-pre-migrate-888fa99.h31AHihD`.
+
+Ran `python -B -m frappe.utils.bench_helper frappe --site hamers.localhost migrate --skip-search-index` with Bench Python from `sites`. The new module and Script Report registered. Compared complete row fingerprints before and after for Company (2), Account (197), GL Entry (14), Item (51), Item Group (40) and HPI Code Allocation (53). All matched. The `Eiva Persian Frappe` app title and original app identity resolved from the installed hooks. The Cloud Desk web service responded on port 3000.
+
+An authenticated Chromium session reached Desk, opened the settings with its unchecked switch and loaded the five report levels. An authenticated report request while off returned HTTP 403. In a separate read-only Bench session, substituted only the enabled value in memory and ran the actual installed report on QA-T01. Both sides reconciled to USD 1,205,000,000 as uncovered. The stored switch remained off and the approved mapping stayed empty. Live activation and finance acceptance using the IRR company remain pending.
+
+## Eiva title and semantic Trial Balance
+
+The title from the installed app hooks is `Eiva Persian Frappe`. The Bench and package ID remains `hamers_item_coding`. The `Eiva Semantic Trial Balance` Script Report accepts company, fiscal year, dates, account level and native Finance Book and closing controls. An administrator configures the explicit account links in `Eiva CFO Reporting Settings`. The report defaults to off. Account or ledger row restrictions and unsupported custom source permission rules deny execution before aggregation. Voucher, dimension and drilldown features belong to later slices.
+
+On the main Cloud site's existing QA-T01 company, an explicit read-only test used the real native ledger and mocked only the new report/settings metadata. All USD 1,205,000,000 of debit and credit turnover reconciled as uncovered. No migration ran on the main Cloud database.
+
+Backed up and migrated the existing marked `/workspace/hamers-import-worker` site against its separate MariaDB instance on port 13317. From its `sites` directory, ran Bench Python with `-m frappe.utils.bench_helper frappe --site hamers.localhost migrate --skip-search-index`. Frappe registered the module, settings and report. On this disposable site, `/workspace/scratch/eiva-trial-balance-worker.py` used the standard report runner and CSV export, with a temporary role and an ERPNext Journal Entry in a rollback transaction. A user without a report role was denied. With Accounts Manager the mapped debit and the uncovered credit each matched USD 17. CSV completed. Turning reporting off denied export. All code focused tests and fast checks passed. Browser rendering and production role acceptance remain unverified.
+
+## CFO Reporting foundation, 2026-12-24
+
+The approved structure uses one Frappe app with two components. The app ID remains `hamers_item_coding`. Frappe discovers `Eiva CFO Reporting` from `modules.txt`, and its Python package is `hamers_item_coding.eiva_cfo_reporting`. Site migration and report registration are pending.
+
+Reused the DB and Redis containers for `/workspace/.hamers-cloud/bench`. An explicit read-only transaction on `hamers.localhost` confirmed Frappe 16.65.0, ERPNext 16.62.0 and Hamers 1.2.0. Hamers Cloud Development and QA-T01 are both USD companies. They have 97 and 100 Account records, respectively, and no account numbers. QA-T01 has 14 GL rows, of which 10 are active. There are six enabled system users excluding built-ins, no Accounting Dimension records, no Account/GL custom fields, and no installed Persian Calendar or `hamerz_eoms` app. This site supports technical comparison with synthetic data. Finance acceptance for the IRR company in the requirements remains unverified.
+
+The read-only Trial Balance smoke used Administrator for the QA-T01 fiscal year. It returned six posting accounts. With no approved level mapping, all six were uncovered and the full USD 1,205,000,000 debit and credit turnover reconciled separately. User access was outside this smoke check. Five finance unit tests, 13 host Harness tests and `./scripts/verify.sh fast` passed. The tracked integration pin remains 16.61.0. For the Cloud pair run `scripts/harness/site_smoke.py` from Bench `sites` with `hamers.localhost hamers_item_coding 16.65.0 16.62.0` as arguments. The full migration and mutation suite still requires a separate authorized disposable site.
+
+Next feature (`feat-019`): native Desk Trial Balance with the site setting off by default, authorization before aggregation, and explicit coverage output. Establish the approved mapping input contract before enabling named account levels on business data. Verify report execution, exports and the off switch with non-Administrator roles. Keep global voucher numbering and the treasury category gated until their definitions are agreed.
+
 ## Explicitly mapped Attribute concurrency, 2026-12-13
 
 **Pass for the three requested mapped cases; no application code change was
@@ -952,3 +994,29 @@ A move locks the two coding types in prefix order, then the source Item and dest
 ## Next Session
 
 Sprint 4 is the stop point for this delivery. Follow [AGENTS.md](AGENTS.md), inspect Git state, and use the acceptance record before starting any separately scoped work.
+# Eiva CFO first-install demo preparation
+
+The requested first-install demo is scoped to the existing `hamers_item_coding`
+Frappe app, displayed as **Eiva Persian Frappe**. Three native Desk reports and
+the CFO settings/mapping DocTypes are present in the release branch. The report
+switch defaults off. Installation does not populate approved mappings or
+activate reports.
+
+The current build is suitable for a guided demonstration after an administrator
+reviews account mappings and enables reporting. It is not a completed D05/D06
+acceptance release. Inclusive global voucher-number mapping across source
+DocTypes is not implemented; source-series ranges remain available. No company
+IRR records or additional D06 tests were used, at the user's direction.
+
+Verification for this preparation:
+
+- `PATH=/workspace/.hamers-cloud/host/bin:$PATH ./init.sh` — pass.
+- `PATH=/workspace/.hamers-cloud/host/bin:$PATH ./scripts/verify.sh fast` — pass; Harness 100/100.
+- `PATH=/workspace/.hamers-cloud/host/bin:$PATH python3 -B -m unittest discover -s tests -v` — 13 tests passed.
+- `git diff --check` — pass.
+
+The production-site/IRR acceptance matrix, report screenshots and workbook
+samples remain outside this first-install demo preparation. Keep the finance
+feature enabled only after a reviewer confirms mappings and permissions for the
+demonstration company. Continue D05/D06 from `feature_list.json` before any
+financial production sign-off.

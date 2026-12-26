@@ -1,5 +1,35 @@
 # Progress
 
+## Eiva CFO first-install demo release
+
+- Prepared the installation guide for a guided first-install demonstration of the three CFO reports in the existing `hamers_item_coding` app. The reports remain disabled by default; an administrator must review mappings before enabling them.
+- Kept D05/D06 open: cross-DocType global voucher numbering is not implemented, and company-specific financial acceptance was deferred for this demo build. The release guide and Persian operator guide state this limit.
+- Fast Harness verification passed (100/100); all 13 Harness host tests passed. No IRR dataset was used or required for this pass.
+
+## Persian finance report UI and Excel
+
+- Verified the three layouts in Persian Desk and tested the standard Excel dialog. Verified exported XLSX numeric cells and Persian headers. The prior Item Coding suite passed all 57 tests after the upgrade. See [handoff](session-handoff.md).
+
+## Three CFO reports on Cloud
+
+- Installed Account Ledgers and Semantic Balance Sheet alongside Semantic Trial Balance. Added shared analytical filters, approved ledger-number and category maps, and paged analytical posting evidence.
+- Checked all three report routes and the default off switch in authenticated Desk. Accounting and coding row fingerprints matched before and after migration. Verified native and analytical totals and CSV on the isolated worker. See [handoff](session-handoff.md).
+
+## Eiva Trial Balance on the main Cloud site
+
+- Backed up and migrated the existing `hamers.localhost` to `888fa99`. Company, Account, GL Entry, Item, Item Group and allocation row fingerprints matched before and after.
+- Verified the app title, authenticated Desk, five report levels and the disabled HTTP 403. Existing QA-T01 turnover reconciled in a read-only smoke. See [handoff](session-handoff.md) for deployment evidence and pending finance acceptance.
+
+## Eiva title and Trial Balance
+
+- Set the app title to Eiva Persian Frappe. Kept the installed app ID and Item Coding module.
+- Added the native Desk Script Report, per-site switch and explicit level map. Migrated the existing isolated Import worker site and verified the report and CSV with a temporary Accounts Manager role and a synthetic journal. See [handoff](session-handoff.md) for proof and remaining checks.
+
+## CFO Reporting foundation, 2026-12-24
+
+- Added the Eiva CFO Reporting module to the existing `hamers_item_coding` app. Implemented the account-level balance projection and verified five focused cases with Bench Python. The fast Harness and its 13 host tests passed.
+- Started the existing database and Redis containers and ran a read-only inventory. The active site contains two USD companies and 14 synthetic GL rows in `QA-T01`. Native Trial Balance returned six posting-account rows. All amounts stayed in the reconciliation output when no approved level mappings were supplied. See the [session handoff](session-handoff.md).
+
 ## Explicitly mapped Attribute concurrency, 2026-12-13
 
 - Tested Attribute-first contention against Item and native Variant insertion, plus Variant-first contention against a mapped Attribute edit. Lock timeouts and mapped-value validation safely rolled back; retries either created one valid Item/Variant or safely rejected the still-contradictory rename. Native values, specifications, signatures, codes, allocations, and counters remained consistent. See the [session handoff](session-handoff.md).

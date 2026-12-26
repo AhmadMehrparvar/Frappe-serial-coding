@@ -1,5 +1,5 @@
 app_name = "hamers_item_coding"
-app_title = "Hamers Item Coding"
+app_title = "Eiva Persian Frappe"
 app_publisher = "Hamers Plasma"
 app_description = "Ten-digit item coding and technical specifications"
 app_email = ""

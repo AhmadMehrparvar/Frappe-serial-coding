@@ -1,9 +1,10 @@
-# Hamers Item Coding
+# Eiva Persian Frappe
 
-Ten digit item coding, approved catalog reconciliation, and technical
-specifications for ERPNext. This repository also contains the development
-harness. The current release candidate is **1.2.0**. Catalog reconciliation
-against the live approved Sheet is still a prerequisite to release.
+Eiva Persian Frappe contains Hamers Item Coding and Eiva CFO Reporting for ERPNext.
+Its Bench app ID and Python package remain `hamers_item_coding`. This repository
+also contains the shared development Harness. The current release candidate is
+**1.2.0**. Catalog reconciliation against the live approved Sheet is still a
+prerequisite to release the item coding changes.
 
 The app package accepts Frappe `>=16.60.2,<17` and ERPNext `>=16.60.0,<17`
 with Python 3.14. The latest stable Frappe 16.65.0 / ERPNext 16.62.0 pair
@@ -14,6 +15,7 @@ upgrading.
 
 - [Development and verification](docs/hamers-development.md)
 - [Persian operator guide](docs/operator-guide.fa.md)
+- [Persian CFO reporting guide](docs/eiva-cfo-guide.fa.md)
 - [Implementation plan](docs/implementation-plan.md)
 - [Reusable harness tools](docs/reusable-harness.md)
 - [Pinned skills and license notes](docs/skills.md)
