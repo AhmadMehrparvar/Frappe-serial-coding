@@ -1,5 +1,10 @@
 # Progress
 
+## Eiva title and Trial Balance
+
+- Set the app title to Eiva Persian Frappe. Kept the installed app ID and Item Coding module.
+- Added the native Desk Script Report, per-site switch and explicit level map. Migrated the existing isolated Import worker site and verified the report and CSV with a temporary Accounts Manager role and a synthetic journal. See [handoff](session-handoff.md) for proof and remaining checks.
+
 ## CFO Reporting foundation, 2026-12-24
 
 - Added the Eiva CFO Reporting module to the existing `hamers_item_coding` app. Implemented the account-level balance projection and verified five focused cases with Bench Python. The fast Harness and its 13 host tests passed.

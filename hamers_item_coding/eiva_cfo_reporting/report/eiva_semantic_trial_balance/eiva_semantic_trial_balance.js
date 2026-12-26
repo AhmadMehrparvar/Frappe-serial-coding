@@ -1,0 +1,26 @@
+frappe.query_reports["Eiva Semantic Trial Balance"] = {
+    filters: [
+        { fieldname: "company", label: __("Company"), fieldtype: "Link", options: "Company", reqd: 1,
+            default: frappe.defaults.get_user_default("Company") },
+        { fieldname: "fiscal_year", label: __("Fiscal Year"), fieldtype: "Link", options: "Fiscal Year", reqd: 1,
+            default: erpnext.utils.get_fiscal_year(frappe.datetime.get_today()) },
+        { fieldname: "from_date", label: __("From Date"), fieldtype: "Date", reqd: 1,
+            default: erpnext.utils.get_fiscal_year(frappe.datetime.get_today(), true)[1] },
+        { fieldname: "to_date", label: __("To Date"), fieldtype: "Date", reqd: 1,
+            default: erpnext.utils.get_fiscal_year(frappe.datetime.get_today(), true)[2] },
+        { fieldname: "account_level", label: __("Account Level"), fieldtype: "Select", reqd: 1,
+            default: "general", options: [
+                { label: __("Account Group"), value: "group" },
+                { label: __("General Account"), value: "general" },
+                { label: __("Subsidiary Account"), value: "subsidiary" },
+                { label: __("Fixed Detail 1"), value: "fixed_detail_1" },
+                { label: __("Fixed Detail 2"), value: "fixed_detail_2" },
+            ] },
+        { fieldname: "finance_book", label: __("Finance Book"), fieldtype: "Link", options: "Finance Book" },
+        { fieldname: "include_default_book_entries", label: __("Include Default Book Entries"), fieldtype: "Check", default: 1 },
+        { fieldname: "show_net_values", label: __("Show Net Values"), fieldtype: "Check", default: 1 },
+        { fieldname: "with_period_closing_entry_for_opening", label: __("Include Period Closing Entry for Opening"), fieldtype: "Check", default: 1 },
+        { fieldname: "with_period_closing_entry_for_current_period", label: __("Include Period Closing Entry for Current Period"), fieldtype: "Check" },
+        { fieldname: "show_unclosed_fy_pl_balances", label: __("Show Unclosed Fiscal Year Profit and Loss"), fieldtype: "Check" },
+    ],
+};

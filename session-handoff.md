@@ -1,5 +1,13 @@
 # Session handoff
 
+## Eiva title and semantic Trial Balance
+
+The title from the installed app hooks is `Eiva Persian Frappe`. The Bench and package ID remains `hamers_item_coding`. The `Eiva Semantic Trial Balance` Script Report accepts company, fiscal year, dates, account level and native Finance Book and closing controls. An administrator configures the explicit account links in `Eiva CFO Reporting Settings`. The report defaults to off. Account or ledger row restrictions and unsupported custom source permission rules deny execution before aggregation. Voucher, dimension and drilldown features belong to later slices.
+
+On the main Cloud site's existing QA-T01 company, an explicit read-only test used the real native ledger and mocked only the new report/settings metadata. All USD 1,205,000,000 of debit and credit turnover reconciled as uncovered. No migration ran on the main Cloud database.
+
+Backed up and migrated the existing marked `/workspace/hamers-import-worker` site against its separate MariaDB instance on port 13317. From its `sites` directory, ran Bench Python with `-m frappe.utils.bench_helper frappe --site hamers.localhost migrate --skip-search-index`. Frappe registered the module, settings and report. On this disposable site, `/workspace/scratch/eiva-trial-balance-worker.py` used the standard report runner and CSV export, with a temporary role and an ERPNext Journal Entry in a rollback transaction. A user without a report role was denied. With Accounts Manager the mapped debit and the uncovered credit each matched USD 17. CSV completed. Turning reporting off denied export. All code focused tests and fast checks passed. Browser rendering and production role acceptance remain unverified.
+
 ## CFO Reporting foundation, 2026-12-24
 
 The approved structure uses one Frappe app with two components. The app ID remains `hamers_item_coding`. Frappe discovers `Eiva CFO Reporting` from `modules.txt`, and its Python package is `hamers_item_coding.eiva_cfo_reporting`. Site migration and report registration are pending.

@@ -12,13 +12,15 @@ python -B -m unittest discover -s tests -v
 Fast verification checks Harness lint and formatting, shell and app syntax, app structure and static policy, feature state, and skill pins.
 Host unit tests exercise Harness behavior without a Frappe database.
 
-Run the finance projection tests with the Bench Python, which has the app package installed:
+Run the finance projection and access tests with the Bench Python, which has the app package installed:
 
 ```bash
-"$FRAPPE_BENCH/env/bin/python" -B -m unittest hamers_item_coding.eiva_cfo_reporting.test_semantic_levels -v
+"$FRAPPE_BENCH/env/bin/python" -B -m unittest \
+  hamers_item_coding.eiva_cfo_reporting.test_semantic_levels \
+  hamers_item_coding.eiva_cfo_reporting.test_desktop_trial_balance -v
 ```
 
-These tests cover balance projection. Desk access and migration have separate acceptance checks.
+These tests cover balance projection and early access denial. Verify migration, report execution and CSV on a marked test site. Use an Accounts Manager or Auditor with full ledger access. Compare one mapped row, an uncovered row and the posting-account total with native Trial Balance. Switch reporting off and retry the report and export.
 
 ## Manual app verification gate
 

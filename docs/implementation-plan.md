@@ -8,11 +8,11 @@ See [Hamers development](hamers-development.md) for the current setup and [testi
 
 ## Eiva CFO Reporting component
 
-Keep one installable Frappe app with package identity `hamers_item_coding`. Keep Item Coding in its current module. Put finance reports under `hamers_item_coding.eiva_cfo_reporting`. Use the existing Harness, `AGENTS.md`, feature tracker, CI and release process for both components.
+Keep one installable Frappe app titled **Eiva Persian Frappe**, with package identity `hamers_item_coding`. Keep Item Coding in its current module. Put finance reports under `hamers_item_coding.eiva_cfo_reporting`. Use the existing Harness, `AGENTS.md`, feature tracker, CI and release process for both components.
 
 Start with Trial Balance. Build an authorized ledger query and project posting-account balances onto explicit account levels. Report missing and ambiguous mappings separately. Add Account Ledgers, Balance Sheet and numbering adapters as separate features.
 
-Gate the first Desk report with a site setting that defaults to off. Keep role, company and source permissions in force when reporting is enabled. Design any switch for Item Coding separately. Stopping issuance on an existing site must preserve prior codes, allocation history and protection for existing records.
+The first Desk report uses the **Eiva CFO Reporting Settings** switch, which defaults to off. Users need an approved finance role and full read access to the relevant ledger data. The report rejects row-restricted access pending coverage for every native source, including closing snapshots. Design any switch for Item Coding separately. Stopping issuance on an existing site must preserve prior codes, allocation history and protection for existing records.
 
 Use the existing `hamers.localhost` site for read-only report verification. Use an approved account-level map for finance acceptance and the existing synthetic `QA-T01` transactions for technical comparison. See the [handoff](../session-handoff.md) for the site inventory and test results.
 

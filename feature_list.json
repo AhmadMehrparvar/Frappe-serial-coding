@@ -294,7 +294,8 @@
         "feat-018"
       ],
       "verification_method": "Run unit and read-only ERPNext checks, then compare Desk results and exports under distinct roles on the existing site.",
-      "status": "pending"
+      "status": "in_progress",
+      "evidence": "Eight finance unit tests passed. Main site read-only smoke used the native ledger with new metadata mocked. Existing isolated worker migration passed. Its report runner denied disabled and unauthorized requests, returned balanced USD 17 turnover under Accounts Manager, exported CSV, and denied export when disabled. Browser and target-site acceptance are pending."
     }
   ]
 }
