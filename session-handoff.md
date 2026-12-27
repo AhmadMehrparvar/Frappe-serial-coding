@@ -1118,3 +1118,7 @@ reconciliation and Excel generation passed. Print, all saved-filter paths,
 all financial edge cases and custom subtype hooks remain unverified. The branch
 contains earlier unfinished voucher filter and grouped-header work, so passing
 these checks does not constitute full financial production acceptance.
+
+## Native report filter controls
+
+The three CFO reports now use native collapsible filters and a separate checkbox area. The clear action restores advanced defaults while retaining primary filters. The report-specific collapse adjustment computes the visible row from actual positions in RTL and after resizing. Fast verification passed using Ruff 0.15.6; 15 financial tests and 13 harness tests passed. Persian browser checks on the marked disposable worker covered all reports at 1400px and 390px, and a resize from desktop to mobile. Synthetic combined voucher, category, date, account, cost center and ledger filters passed. Excel export was inspected for Persian labels and numeric cells. Frappe print HTML and Chromium PDFs rendered for all reports; Frappe's own PDF endpoint returned 500 due to missing wkhtmltopdf. No physical printing or production-site verification was performed. Temporary worker settings and language were restored.

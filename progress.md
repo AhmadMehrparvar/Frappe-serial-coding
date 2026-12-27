@@ -169,3 +169,7 @@ See [Hamers development](docs/hamers-development.md) for runtime commands, versi
 - The original foundation was verified on Frappe 16.56.0. The independent scaffold and reuse checks are recorded in [validation evidence](docs/validation.md).
 - Studio support verified eight pinned skills, including an independent source and SHA256 check for the Studio skill at Frappe 16.60.2. Fast checks scored 100/100 and eight host tests passed. Studio runtime was outside that test run.
 - On 2026-12-02, `feat-007` verified local Conventional Commits and independent state for generated projects. Initialization passed on repeat, fast checks scored 100/100, all 10 host tests passed, and `git diff --check` passed.
+
+## Native financial report filters
+
+The three financial reports use Frappe's collapsible filters and separate checkbox area. Added a reset action, hidden-filter count, and report-scoped RTL and resize handling. Fast checks, 15 finance unit tests, 13 harness tests, synthetic combined filters, Persian Desk at desktop and mobile widths, and spreadsheet exports passed. Print HTML and Chromium PDF rendered. Frappe PDF returned HTTP 500 because wkhtmltopdf is absent; physical printing and production data were not tested.

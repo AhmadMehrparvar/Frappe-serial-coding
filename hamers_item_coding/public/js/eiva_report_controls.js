@@ -40,83 +40,82 @@ eiva.finance.setup_report_controls = (report, advancedLabel, excelLabel) => {
         "Eiva Semantic Balance Sheet": __("Semantic Balance Sheet"),
     };
     if (titles[report.report_name]) report.page.set_title(titles[report.report_name]);
-    eiva.finance.group_filters(report);
+    eiva.finance.enhance_collapse(report);
+    report.page.add_inner_button(__("Clear filters"), async () => {
+        const primary = new Set(["company", "fiscal_year", "from_date", "to_date", "account_level", "account_levels", "trial_balance_format"]);
+        const filters = report.filters.filter((filter) => !primary.has(filter.df.fieldname));
+        report._no_refresh = true;
+        try {
+            for (const filter of filters) {
+                await filter.set_value(filter.df.default ?? (filter.df.fieldtype === "Check" ? 0 : ""));
+            }
+        } finally {
+            report._no_refresh = false;
+        }
+        report.previous_filters = null;
+        report.refresh(true);
+        report.page.page_form.trigger("eiva:filters-updated");
+    });
     if (frappe.model.can_export(report.report_doc.ref_doctype)) {
         report.page.add_inner_button(excelLabel, () => report.export_report());
     }
 };
 
 
-eiva.finance.group_filters = (report) => {
-    const definitions = [
-        [__("Accounts and Finance Book"), ["account_scope", "finance_book", "ledger_from", "ledger_to", "include_default_book_entries"]],
-        [__("Documents and Voucher Number Range"), ["voucher_type", "voucher_subtype", "voucher_category", "voucher_from", "voucher_to"]],
-        [__("Accounting Dimensions"), ["cost_center", "project", "dimension_field", "dimension_value", "floating_axis"]],
-        [__("Calculation Settings"), ["show_net_values", "with_period_closing_entry_for_opening", "with_period_closing_entry_for_current_period", "show_unclosed_fy_pl_balances", "show_details"]],
-    ];
-    const form = report.page.page_form;
-    form.addClass("eiva-finance-filters");
-    if (!document.getElementById("eiva-finance-filter-styles")) {
-        $("<style id='eiva-finance-filter-styles'>.eiva-finance-filters .control-label { display: block !important; visibility: visible !important; } .eiva-finance-filters[dir=rtl] input, .eiva-finance-filters[dir=rtl] select { direction: rtl; text-align: right; }</style>").appendTo("head");
-    }
-    for (const control of report.filters) {
-        if (control.$wrapper.closest(".eiva-filter-groups").length) control.$wrapper.appendTo(form);
-        if (control.df.fieldtype !== "Check" && !control.$wrapper.find(".eiva-filter-label").length) {
-            const label = $("<label class='eiva-filter-label'></label>").text(__(control.df.label));
-            const input = control.$wrapper.find("input,select,textarea").first();
-            const id = input.attr("id") || frappe.dom.get_unique_id();
-            input.attr("id", id);
-            label.attr("for", id).css({display: "block", fontSize: "12px", marginBottom: "4px"});
-            control.$wrapper.prepend(label);
+eiva.finance.enhance_collapse = (report) => {
+    const button = report.$collapse_button;
+    if (!button) return;
+    button.attr({role: "button", tabindex: "0"});
+    const layout = () => {
+        const collapsed = !report.filters_hidden;
+        button.parent().css({display: "", "align-items": "", gap: ""});
+        button.detach();
+        report.filters.forEach((filter) => $(filter.wrapper).removeClass("hidden"));
+        const inputs = report.filters.filter((filter) => filter.df.fieldtype !== "Check");
+        const firstTop = inputs[0].wrapper.getBoundingClientRect().top;
+        let count = 0;
+        for (const filter of inputs) {
+            if (Math.abs(filter.wrapper.getBoundingClientRect().top - firstTop) > 2) break;
+            count++;
         }
-    }
-    form.find(".eiva-filter-groups").remove();
-    const groups = $('<div class="eiva-filter-groups"></div>').appendTo(form);
-    groups.css({width: "100%", display: "grid", gap: "6px"});
-    for (const [label, fields] of definitions) {
-        const controls = fields.map((name) => report.get_filter(name)).filter(Boolean);
-        if (!controls.length) continue;
-        const section = $('<section class="eiva-filter-group"></section>').appendTo(groups);
-        const button = $('<button type="button" class="btn btn-default btn-sm"></button>').appendTo(section);
-        const count = $('<span class="eiva-filter-count"></span>');
-        button.append(document.createTextNode(label + " "), count);
-        const panel = $('<div class="eiva-filter-panel"></div>').appendTo(section);
-        panel.css({display: "flex", flexWrap: "wrap", gap: "12px", padding: "10px 0"});
-        const id = frappe.dom.get_unique_id();
-        panel.attr("id", id);
-        button.attr({"aria-expanded": "false", "aria-controls": id});
-        panel.hide();
-        for (const control of controls) {
-            control.$wrapper.appendTo(panel).css({minWidth: "170px", flex: "1 1 190px", margin: "0"});
-            control.$wrapper.find(".control-label").show();
+        if (count) {
+            report.filter_row_length = count;
+            const wrapper = $(inputs[count - 1].wrapper);
+            wrapper.append(button).css({display: "flex", "align-items": "center", gap: "5px"});
+            report.handle_filter_styles(wrapper);
         }
-        if (fields.includes("voucher_from")) {
-            $('<small class="text-muted w-100"></small>')
-                .text(__("Select a voucher type before entering a source voucher range."))
-                .appendTo(panel);
+        if (collapsed) {
+            report.filters_hidden = true;
+            report.toggle_filter_visiblity();
         }
-        const updateCount = () => {
-            const active = controls.filter((control) => {
-                const value = control.get_value();
-                const initial = control.df.default ?? "";
-                const normalized = (item) => Array.isArray(item) ? JSON.stringify(item) : String(item ?? "");
-                if (control.df.fieldtype === "Check") {
-                    return String(Number(value || 0)) !== String(Number(initial || 0));
-                }
-                return normalized(value) !== normalized(initial) && !["", "0", "[]"].includes(normalized(value));
-            }).length;
-            count.text(active ? __("{0} active filters", [active]) : "");
-        };
-        button.on("click", () => {
-            const open = button.attr("aria-expanded") !== "true";
-            button.attr("aria-expanded", String(open));
-            panel.toggle(open);
-        });
-        panel.on("change input", "input, select", () => setTimeout(updateCount, 0));
-        updateCount();
-    }
-    if (frappe.boot.lang === "fa") {
-        groups.attr("dir", "rtl").css("text-align", "right");
-        form.attr("dir", "rtl").css("text-align", "right");
-    }
+    };
+    layout();
+    const update = () => {
+        const expanded = !!report.filters_hidden;
+        const hidden = report.filters.filter((filter) => $(filter.wrapper).hasClass("hidden") || (!expanded && filter.df.fieldtype === "Check"));
+        const active = hidden.filter((filter) => {
+            const value = filter.get_value();
+            const initial = filter.df.default ?? (filter.df.fieldtype === "Check" ? 0 : "");
+            return JSON.stringify(value ?? "") !== JSON.stringify(initial);
+        }).length;
+        button.attr({"aria-expanded": String(expanded), "aria-label": expanded ? __("Collapse filters") : __("Expand filters")});
+        button.find(".eiva-active-count").remove();
+        if (active) $("<span class='eiva-active-count'></span>").text(active).appendTo(button);
+    };
+    button.off("click.eiva keydown.eiva").on("click.eiva", () => setTimeout(update, 0)).on("keydown.eiva", (event) => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); button.trigger("click"); }
+    });
+    report.page.page_form.off("change.eiva input.eiva eiva:filters-updated.eiva")
+        .on("change.eiva input.eiva", "input,select", () => setTimeout(update, 0))
+        .on("eiva:filters-updated.eiva", update);
+    let resizeTimer;
+    $(window).off("resize.eiva-finance").on("resize.eiva-finance", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            if (frappe.query_report !== report || !button.closest("body").length) return;
+            layout();
+            update();
+        }, 150);
+    });
+    update();
 };
