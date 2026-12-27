@@ -173,3 +173,7 @@ See [Hamers development](docs/hamers-development.md) for runtime commands, versi
 ## Native financial report filters
 
 The three financial reports use Frappe's collapsible filters and separate checkbox area. Added a reset action, hidden-filter count, and report-scoped RTL and resize handling. Fast checks, 15 finance unit tests, 13 harness tests, synthetic combined filters, Persian Desk at desktop and mobile widths, and spreadsheet exports passed. Print HTML and Chromium PDF rendered. Frappe PDF returned HTTP 500 because wkhtmltopdf is absent; physical printing and production data were not tested.
+
+## Account-level proposals
+
+Added a settings dialog for company-scoped, reviewable account-level proposals. Only four explicit HamersPlasma rules are proposed after matching account title and parent number; other accounts remain unclassified. The dialog adds only selected rows to the unsaved settings form and preserves existing mappings. Two focused unit tests and a read-only Desk exercise passed; 179 accounts returned four suggestions. Save and reload on the isolated site passed, including excluding the saved mapping on the next proposal. Persian browser rendering remains unverified.
