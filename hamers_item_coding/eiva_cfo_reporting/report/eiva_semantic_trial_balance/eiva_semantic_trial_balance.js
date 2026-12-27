@@ -1,4 +1,13 @@
 frappe.query_reports["Eiva Semantic Trial Balance"] = {
+    get_datatable_options(options) {
+        options.disableReorderColumn = true;
+        return options;
+    },
+    after_datatable_render(datatable) {
+        frappe.require("/assets/hamers_item_coding/js/eiva_trial_balance_headers.js", () => {
+            eiva.finance.trial_balance_headers(datatable);
+        });
+    },
     onload(report) {
         frappe.require("/assets/hamers_item_coding/js/eiva_report_controls.js", () => eiva.finance.setup_report_controls(report, __("Advanced Filters"), __("Export Excel")));
         $(report.page.wrapper).off("click.eiva-evidence").on("click.eiva-evidence", "[data-eiva-evidence]", function (event) {

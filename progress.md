@@ -1,5 +1,10 @@
 # Progress
 
+## Trial Balance grouped headers — Sprint 3
+
+- Added report-specific two-row monetary headers with Persian labels. DataTable column reordering is disabled for this report to keep each pair together.
+- A standalone browser fixture using installed frappe-datatable 1.22.0 passed three formats, repeated switches, English and Persian, sorting and resize interactions. The running ERPNext site was unavailable; live Desk, scroll, accessibility and Excel regression remain unverified. Standard Excel export retains individual column labels without merged groups.
+
 ## Trial Balance format selector — Sprint 2
 
 - Added two-, four- and six-column display formats on the existing report; six is the default. The report retains its calculation paths and returns the same row values.

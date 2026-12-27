@@ -1049,3 +1049,19 @@ and existing synthetic filters. The fast Harness passed. Real Desk interaction,
 same-page refresh, RTL and export were not tested in this sprint. Grouped headers
 and grouped Excel headers are reserved for Sprint 3. Prior voucher-category work
 on this branch remains unfinished as documented below; do not deploy as complete.
+# Trial Balance grouped headers — Sprint 3
+
+The report-specific DataTable adapter adds a parent row using measured header
+cell bounds, labels each monetary pair, and reapplies it after header rebuilds.
+Column reordering is disabled for this report; sorting and resizing remain.
+The installed DataTable package (1.22.0) was exercised in a standalone
+Chromium/Playwright fixture in English and Persian for two, four and six
+monetary columns, repeated switches, sort and resize. Three headers per six
+column layout and one header per two column layout were observed, with one
+parent row only. Screenshots are in `/workspace/results/trial-balance-headers/`.
+This fixture is not the ERPNext Desk page: the site listener on port 3000 was
+unavailable. Horizontal scrolling, real Desk lifecycle, screen readers and the
+Excel download need independent verification. Standard Excel continues to use
+Frappe's single-row labels; its export pipeline has no grouped-header hook.
+The prior voucher filter work on this branch remains unfinished. Do not deploy
+until those issues and live acceptance are addressed.
