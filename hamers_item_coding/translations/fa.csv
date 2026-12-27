@@ -178,3 +178,11 @@ Internal Transfer,انتقال داخلی
 Expand filters,نمایش فیلترها
 Collapse filters,جمع کردن فیلترها
 Clear filters,پاک کردن فیلترها
+Suggest Account Levels,دریافت و پیشنهاد سطوح حساب
+Account Levels for Review,سطوح حساب برای بررسی
+Add Reviewed Levels,افزودن سطوح بررسی‌شده
+"Review the suggested levels. Blank levels require manual selection. Existing mappings will be preserved. Save the settings to approve your changes.","سطوح پیشنهادی را بررسی کنید. سطوح خالی به انتخاب دستی نیاز دارند. نگاشت‌های موجود حفظ می‌شوند. برای تأیید تغییرات تنظیمات را ذخیره کنید."
+"{0} account levels added. Save to approve.","{0} سطح حساب اضافه شد. برای تأیید ذخیره کنید."
+"Review and select the rows to add. Blank levels require manual selection. Existing mappings will be preserved. Save the settings to approve your changes.","ردیف‌های موردنظر را بررسی و انتخاب کنید. سطوح خالی به انتخاب دستی نیاز دارند. نگاشت‌های موجود حفظ می‌شوند. برای تأیید تغییرات تنظیمات را ذخیره کنید."
+Select at least one account row.,دست‌کم یک ردیف حساب انتخاب کنید.
+Select an account level for each selected row.,برای هر ردیف انتخاب‌شده سطح حساب را مشخص کنید.
