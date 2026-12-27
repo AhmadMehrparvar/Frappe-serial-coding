@@ -1,3 +1,13 @@
+frappe.ui.form.on("Eiva CFO Reporting Settings", {
+    refresh(frm) {
+        frm.page.set_title(__("Financial Reporting Settings"));
+        frm.set_df_property("enabled", "label", __("Enable Financial Reporting"));
+        if (frappe.boot.lang === "fa") {
+            frm.page.wrapper.attr("dir", "rtl").css("text-align", "right");
+        }
+    },
+});
+
 frappe.ui.form.on("Eiva CFO Voucher Category", {
     voucher_type(frm, cdt, cdn) {
         frappe.model.set_value(cdt, cdn, "voucher_subtype", "");

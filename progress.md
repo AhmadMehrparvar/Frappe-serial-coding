@@ -1,5 +1,10 @@
 # Progress
 
+## Financial report filter UX
+
+- Grouped existing controls into independently expandable sections, added visible labels, localized display titles and added Persian translations. Report identifiers and filter names are unchanged.
+- On the isolated worker Desk, all three reports opened at desktop and mobile widths in English and Persian; section toggles preserved filter values. The marked worker migration and all 57 Item Coding integration tests passed. XLSX generation and synthetic financial reconciliation passed. Live-site and print acceptance remain separate.
+
 ## Trial Balance Sprint 4 acceptance — partial
 
 - On the marked isolated worker, compared four posting accounts to native ERPNext Trial Balance to two decimal places at fiscal-year start and mid-year; all six values and the balance equation matched. Tested three formats, cancelled journal exclusion and readable XLSX. A filtered single-account case now warns that the subset can be unbalanced and is not the whole company.

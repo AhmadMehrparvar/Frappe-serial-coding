@@ -1087,3 +1087,18 @@ also contains unfinished voucher subtype/category changes. Do not deploy as a
 fully accepted release. Follow docs/release.md for backup and in-place upgrade
 after approval; restore matching database and files plus prior app revision if
 rollback is required.
+# Financial report filter UX
+
+The report controls now group existing filters, retain values when collapsed,
+show changed-filter counts, retain visible labels, and use Persian RTL. Report
+and settings page titles omit Eiva while internal names and routes stay intact.
+On the marked worker at DB port 13317, migration succeeded and 57 Item Coding
+tests passed. The three reports were opened in Frappe Desk through a temporary
+local web server with local assets served by the browser test; desktop and mobile
+widths and Persian/English titles and controls were checked. See screenshots
+`/workspace/results/filters-fa-1280-0.png` and `filters-fa-390-0.png`. The
+standalone fixture verified counts and value preservation. Synthetic report
+reconciliation and Excel generation passed. Print, all saved-filter paths,
+all financial edge cases and custom subtype hooks remain unverified. The branch
+contains earlier unfinished voucher filter and grouped-header work, so passing
+these checks does not constitute full financial production acceptance.
