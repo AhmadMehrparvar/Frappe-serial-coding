@@ -2,6 +2,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from hamers_item_coding.eiva_cfo_reporting.voucher_subtypes import validate_mapping
+
 
 class EivaCFOReportingSettings(Document):
     def validate(self):
@@ -27,6 +29,7 @@ class EivaCFOReportingSettings(Document):
 
         categories = set()
         for row in self.get("voucher_categories", []):
+            validate_mapping(row)
             key = (row.category, row.voucher_type, row.voucher_subtype)
             if key in categories:
                 frappe.throw(_("Remove duplicate voucher category mappings."))

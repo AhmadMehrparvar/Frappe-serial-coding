@@ -3,9 +3,9 @@ source,translation
 "An Item with the same technical specifications already exists. Existing Item: {0}. Matching specifications: {1}","کالایی با همین مشخصات فنی از قبل وجود دارد. کالای موجود: {0}. مشخصات منطبق: {1}"
 "{0}: {1} {2}","{0}: {1} {2}"
 "No technical specifications","مشخصات فنی ثبت نشده است"
-"Eiva Semantic Trial Balance","تراز آزمایشی ایوا به تفکیک سطح حساب"
-"Eiva CFO Reporting Settings","تنظیمات گزارش‌های مالی ایوا"
-"Enable Eiva CFO Reporting","فعال‌سازی گزارش‌های مالی ایوا"
+"Eiva Semantic Trial Balance","تراز آزمایشی به تفکیک سطح حساب"
+"Eiva CFO Reporting Settings","تنظیمات گزارش‌های مالی"
+"Enable Eiva CFO Reporting","فعال‌سازی گزارش‌های مالی"
 "Approved Account Levels","سطوح مصوب حساب‌ها"
 "Account Level","سطح حساب"
 "Account Group","گروه حساب"
@@ -17,9 +17,9 @@ source,translation
 "Uncovered: no level mapping ({0} accounts)","فاقد نگاشت سطح ({0} حساب)"
 "Uncovered: ambiguous level mapping ({0} accounts)","نگاشت سطح مبهم ({0} حساب)"
 "Total (posting accounts)","جمع کل حساب‌های دارای ثبت"
-"Eiva CFO Reporting is disabled on this site.","گزارش‌های مالی ایوا در این سایت غیرفعال است."
-"Eiva Account Ledgers","دفاتر حسابداری چندسطحی ایوا"
-"Eiva Semantic Balance Sheet","ترازنامه ایوا به تفکیک سطح حساب"
+"Eiva CFO Reporting is disabled on this site.","گزارش‌های مالی در این سایت غیرفعال است."
+"Eiva Account Ledgers","دفاتر حسابداری چندسطحی"
+"Eiva Semantic Balance Sheet","ترازنامه به تفکیک سطح حساب"
 "Floating Detail","تفصیلی شناور"
 "Unspecified floating detail","تفصیلی شناور نامشخص"
 "Uncovered account level","سطح حساب فاقد پوشش"
@@ -103,7 +103,7 @@ source,translation
 "Invalid posting evidence page.","صفحه جزئیات ثبت نامعتبر است."
 "Ledger numbers must be unique within a company.","شماره‌های دفتر کل باید در هر شرکت یکتا باشند."
 "Map each account only once. Duplicate account: {0}","برای هر حساب فقط یک نگاشت ثبت کنید. حساب تکراری: {0}"
-"Remove duplicate account mappings in Eiva CFO Reporting Settings.","نگاشت‌های تکراری حساب را از تنظیمات گزارش‌های مالی ایوا حذف کنید."
+"Remove duplicate account mappings in Eiva CFO Reporting Settings.","نگاشت‌های تکراری حساب را از تنظیمات گزارش‌های مالی حذف کنید."
 "Remove duplicate voucher category mappings.","نگاشت‌های تکراری دسته سند را حذف کنید."
 "Select General Account, Subsidiary Account, Fixed Detail or Floating Detail.","حساب کل، حساب معین، تفصیلی ثابت یا تفصیلی شناور را انتخاب کنید."
 "Select Party or an active accounting dimension for floating detail.","برای تفصیلی شناور، طرف حساب یا یک بُعد حسابداری فعال را انتخاب کنید."
@@ -137,3 +137,40 @@ source,translation
 "Enter both endpoints from the same source document series.","هر دو انتها را از یک سری سند مبدأ وارد کنید."
 "Enter both numeric range endpoints.","هر دو انتهای بازه عددی را وارد کنید."
 "The start of the number range must not exceed its end.","ابتدای بازه شماره نباید از انتهای آن بزرگ‌تر باشد."
+Analytical difference (may result from filters),اختلاف تحلیلی (ممکن است ناشی از فیلترها باشد)
+Trial Balance Format,نوع تراز
+Two-column,دو ستونی
+Four-column,چهار ستونی
+Six-column,شش ستونی
+Select a valid Trial Balance Format.,نوع تراز معتبر انتخاب کنید.
+Opening Balance,مانده ابتدای دوره
+Period Turnover,گردش طی دوره
+Closing Balance,مانده پایان دوره
+Debit,بدهکار
+Credit,بستانکار
+Analytical opening and activity use the same selected filters. A filtered subset may not balance and does not represent the whole company.,افتتاحیه و گردش تحلیلی با فیلترهای یکسان محاسبه می‌شوند. داده‌های فیلترشده ممکن است تراز نباشند و نماینده کل شرکت نیستند.
+Account Ledgers,دفاتر حسابداری
+Accounting Dimensions,ابعاد حسابداری
+Accounts and Finance Book,حساب‌ها و دفتر مالی
+Calculation Settings,تنظیمات محاسبات
+Documents and Voucher Number Range,اسناد و بازه شماره سند
+Financial Reporting Settings,تنظیمات گزارش‌های مالی
+Select a voucher type before entering a source voucher range.,پیش از وارد کردن بازه شماره سند، نوع سند را انتخاب کنید.
+Semantic Balance Sheet,ترازنامه به تفکیک سطح حساب
+Semantic Trial Balance,تراز آزمایشی به تفکیک سطح حساب
+{0} active filters,{0} فیلتر فعال
+Eiva CFO Reporting,گزارش‌های مالی
+Enable Financial Reporting,فعال‌سازی گزارش‌های مالی
+Cannot verify the source document for a voucher subtype.,امکان بررسی سند مبدأ برای زیرنوع سند وجود ندارد.
+Cannot verify the source document voucher subtype.,امکان بررسی زیرنوع سند مبدأ وجود ندارد.
+Enter a category without leading or trailing spaces.,نام دسته را بدون فاصله ابتدا و انتها وارد کنید.
+Select a valid voucher subtype for {0}.,یک زیرنوع سند معتبر برای {0} انتخاب کنید.
+Invalid report,گزارش نامعتبر است
+group,گروه حساب
+general,حساب کل
+subsidiary,حساب معین
+fixed_detail_1,تفصیلی ثابت ۱
+fixed_detail_2,تفصیلی ثابت ۲
+Receive,دریافت
+Pay,پرداخت
+Internal Transfer,انتقال داخلی

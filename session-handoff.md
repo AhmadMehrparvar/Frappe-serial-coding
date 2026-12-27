@@ -1020,3 +1020,101 @@ samples remain outside this first-install demo preparation. Keep the finance
 feature enabled only after a reviewer confirms mappings and permissions for the
 demonstration company. Continue D05/D06 from `feature_list.json` before any
 financial production sign-off.
+# CFO native alignment: unfinished work
+
+The `codex/cfo-native-alignment` branch contains preliminary changes for voucher
+category and subtype selection, source-document subtype resolution and analytical
+balance labels. These changes have not been deployed. Do not treat them as ready
+for installation until Desk, security and financial acceptance have been completed.
+
+On the marked isolated worker, the existing synthetic scenario reported assets
+200, equity 160, provisional profit 40 and a difference of 0; a filtered cash
+scenario showed a 200 analytical difference. Fourteen finance unit tests and the
+fast Harness checks passed. Source-access denial and invalid subtype have unit
+coverage. This is not a full native reconciliation across fiscal years.
+
+Next: verify the dependent controls in Desk; test historical/mismatched GL
+subtypes and permission restrictions against real source documents, all supported
+source types and hooks; reconcile opening, prior-year unclosed profit and period
+closing cases directly with native ERPNext; review existing settings compatibility,
+company isolation and performance. Do not deploy without completing these checks.
+# Trial Balance format selector — Sprint 2
+
+The existing Eiva Semantic Trial Balance accepts `trial_balance_format` values
+`two`, `four`, and `six`; omission defaults to `six`. This controls returned
+columns after the normal calculation. Existing monetary row values are unchanged.
+Unit tests cover column sets, default, net group balances and gross turnover.
+The marked disposable worker exercised all formats with the same closing values
+and existing synthetic filters. The fast Harness passed. Real Desk interaction,
+same-page refresh, RTL and export were not tested in this sprint. Grouped headers
+and grouped Excel headers are reserved for Sprint 3. Prior voucher-category work
+on this branch remains unfinished as documented below; do not deploy as complete.
+# Trial Balance grouped headers — Sprint 3
+
+The report-specific DataTable adapter adds a parent row using measured header
+cell bounds, labels each monetary pair, and reapplies it after header rebuilds.
+Column reordering is disabled for this report; sorting and resizing remain.
+The installed DataTable package (1.22.0) was exercised in a standalone
+Chromium/Playwright fixture in English and Persian for two, four and six
+monetary columns, repeated switches, sort and resize. Three headers per six
+column layout and one header per two column layout were observed, with one
+parent row only. Screenshots are in `/workspace/results/trial-balance-headers/`.
+This fixture is not the ERPNext Desk page: the site listener on port 3000 was
+unavailable. Horizontal scrolling, real Desk lifecycle, screen readers and the
+Excel download need independent verification. Standard Excel continues to use
+Frappe's single-row labels; its export pipeline has no grouped-header hook.
+The prior voucher filter work on this branch remains unfinished. Do not deploy
+until those issues and live acceptance are addressed.
+# Trial Balance Sprint 4 — partial acceptance
+
+Executed `/workspace/scratch/eiva-sprint4.py` with PYTHONPATH pointing to this
+worktree, on the marked disposable worker database at port 13317. Synthetic
+entries and setting edits were rolled back. Four posting accounts reconciled to
+native ERPNext Trial Balance for 2026-01-01 and 2026-04-01 starts, at precision
+0.01; for each the opening plus period equation equaled closing. For the April
+start cash was 100/0, 70/30, 140/0; equity 0/100, 30/70, 0/140; an expense
+changed 10/0, 0/20, 0/10. Each pair is debit/credit. Three format outputs
+returned identical underlying row values and the selected column sets. A
+cancelled 11 journal was excluded. Three Excel files were generated and opened
+with openpyxl; all had zero merged ranges. A filtered cash report returned
+100/0, 70/30, 140/0 and the analytical subset warning. Tests covered no
+custom Finance Book, no opening-flag voucher or period-closing voucher.
+
+The Frappe DataTable standalone RTL/LTR fixture from Sprint 3 is not a live
+Desk acceptance. Excel grouping, live report switching, actual fiscal year-end
+and multiple Finance Books need acceptance before production use. The branch
+also contains unfinished voucher subtype/category changes. Do not deploy as a
+fully accepted release. Follow docs/release.md for backup and in-place upgrade
+after approval; restore matching database and files plus prior app revision if
+rollback is required.
+# Financial report filter UX
+
+Deployment follow-up: the existing main Cloud site at DB port 13306 was
+upgraded to code `5906f67`; asset build and site migration completed. A
+missing local `node_modules/@framework/ui` link initially broke Frappe's
+page-island build; restoring the local dependency link made the subsequent
+build succeed. Standard Bench backup failed because the host dump executable
+was unavailable. A verified MariaDB container dump and public/private files
+archive were saved at `/workspace/scratch/ux-site-backup/`. Before/after
+fingerprints of Company, Account, GL Entry, Item, Item Group and HPI Code
+Allocation matched. Frappe 16.65.0 and ERPNext 16.62.0 remained installed.
+All three reports rendered using QA-T01 and fiscal year 2026 on the actual
+site at desktop and mobile widths; the tested account was English. Persian
+Desk testing used the isolated worker. The main site's finance feature was
+already enabled and user language was not modified. The only configured
+company for Fiscal Year 2026 on the main site is QA-T01. Temporary development
+web servers were stopped after testing; normal service management is separate.
+
+The report controls now group existing filters, retain values when collapsed,
+show changed-filter counts, retain visible labels, and use Persian RTL. Report
+and settings page titles omit Eiva while internal names and routes stay intact.
+On the marked worker at DB port 13317, migration succeeded and 57 Item Coding
+tests passed. The three reports were opened in Frappe Desk through a temporary
+local web server with local assets served by the browser test; desktop and mobile
+widths and Persian/English titles and controls were checked. See screenshots
+`/workspace/results/filters-fa-1280-0.png` and `filters-fa-390-0.png`. The
+standalone fixture verified counts and value preservation. Synthetic report
+reconciliation and Excel generation passed. Print, all saved-filter paths,
+all financial edge cases and custom subtype hooks remain unverified. The branch
+contains earlier unfinished voucher filter and grouped-header work, so passing
+these checks does not constitute full financial production acceptance.

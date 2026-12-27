@@ -1,5 +1,30 @@
 # Progress
 
+## Financial report filter UX
+
+- Grouped existing controls into independently expandable sections, added visible labels, localized display titles and added Persian translations. Report identifiers and filter names are unchanged.
+- On the isolated worker Desk, all three reports opened at desktop and mobile widths in English and Persian; section toggles preserved filter values. The marked worker migration and all 57 Item Coding integration tests passed. XLSX generation and synthetic financial reconciliation passed. The existing main Cloud site was upgraded at 5906f67 and its English Desk was checked on QA-T01; Persian main-site and print acceptance remain unverified. See session-handoff.md.
+
+## Trial Balance Sprint 4 acceptance — partial
+
+- On the marked isolated worker, compared four posting accounts to native ERPNext Trial Balance to two decimal places at fiscal-year start and mid-year; all six values and the balance equation matched. Tested three formats, cancelled journal exclusion and readable XLSX. A filtered single-account case now warns that the subset can be unbalanced and is not the whole company.
+- Opening-entry flags, multiple Finance Books, period-closing entries, live Desk and merged Excel headers remain unverified. This is not final production acceptance. See session-handoff.md.
+
+## Trial Balance grouped headers — Sprint 3
+
+- Added report-specific two-row monetary headers with Persian labels. DataTable column reordering is disabled for this report to keep each pair together.
+- A standalone browser fixture using installed frappe-datatable 1.22.0 passed three formats, repeated switches, English and Persian, sorting and resize interactions. The running ERPNext site was unavailable; live Desk, scroll, accessibility and Excel regression remain unverified. Standard Excel export retains individual column labels without merged groups.
+
+## Trial Balance format selector — Sprint 2
+
+- Added two-, four- and six-column display formats on the existing report; six is the default. The report retains its calculation paths and returns the same row values.
+- Focused unit tests and the marked worker scenario passed for all three column sets and unchanged closing values. Real Desk refresh and grouped headers remain unverified; grouped headers belong to Sprint 3. See session-handoff.md.
+
+## CFO native alignment work in progress
+
+- Added preliminary voucher category and subtype selection, mapping validation, permission-checked source subtype resolution, and a distinct analytical difference label. The work is not release ready.
+- Fourteen finance unit tests passed; the isolated worker synthetic balance case reported assets 200, equity 160, profit 40 and difference 0. Fast Harness checks passed. Desk selection, all source types and custom hooks, and year-end reconciliation remain unverified. See session-handoff.md.
+
 ## Eiva CFO first-install demo release
 
 - Prepared the installation guide for a guided first-install demonstration of the three CFO reports in the existing `hamers_item_coding` app. The reports remain disabled by default; an administrator must review mappings before enabling them.

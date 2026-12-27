@@ -1,4 +1,13 @@
 frappe.query_reports["Eiva Semantic Trial Balance"] = {
+    get_datatable_options(options) {
+        options.disableReorderColumn = true;
+        return options;
+    },
+    after_datatable_render(datatable) {
+        frappe.require("/assets/hamers_item_coding/js/eiva_trial_balance_headers.js", () => {
+            eiva.finance.trial_balance_headers(datatable);
+        });
+    },
     onload(report) {
         frappe.require("/assets/hamers_item_coding/js/eiva_report_controls.js", () => eiva.finance.setup_report_controls(report, __("Advanced Filters"), __("Export Excel")));
         $(report.page.wrapper).off("click.eiva-evidence").on("click.eiva-evidence", "[data-eiva-evidence]", function (event) {
@@ -15,6 +24,12 @@ frappe.query_reports["Eiva Semantic Trial Balance"] = {
         return default_formatter(value, row, column, data);
     },
     filters: [
+        { fieldname: "trial_balance_format", label: __("Trial Balance Format"), fieldtype: "Select", reqd: 1,
+            default: "six", options: [
+                { label: __("Two-column"), value: "two" },
+                { label: __("Four-column"), value: "four" },
+                { label: __("Six-column"), value: "six" },
+            ] },
         { fieldname: "company", label: __("Company"), fieldtype: "Link", options: "Company", reqd: 1,
             default: frappe.defaults.get_user_default("Company") },
         { fieldname: "fiscal_year", label: __("Fiscal Year"), fieldtype: "Link", options: "Fiscal Year", reqd: 1,
@@ -40,8 +55,8 @@ frappe.query_reports["Eiva Semantic Trial Balance"] = {
         { fieldname: "account_scope", label: __("Account Scope"), fieldtype: "Link", options: "Account",
             get_query: () => ({ filters: { company: frappe.query_report.get_filter_value("company") } }) },
         { fieldname: "voucher_type", label: __("Voucher Type"), fieldtype: "Link", options: "DocType" },
-        { fieldname: "voucher_subtype", label: __("Voucher Subtype"), fieldtype: "Data" },
-        { fieldname: "voucher_category", label: __("Voucher Category"), fieldtype: "Data" },
+        { fieldname: "voucher_subtype", label: __("Voucher Subtype"), fieldtype: "Select", options: "" },
+        { fieldname: "voucher_category", label: __("Voucher Category"), fieldtype: "Select", options: "" },
         { fieldname: "voucher_from", label: __("From Source Voucher"), fieldtype: "Data" },
         { fieldname: "voucher_to", label: __("To Source Voucher"), fieldtype: "Data" },
         { fieldname: "cost_center", label: __("Cost Center"), fieldtype: "Link", options: "Cost Center" },
