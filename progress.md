@@ -1,5 +1,10 @@
 # Progress
 
+## CFO native alignment work in progress
+
+- Added preliminary voucher category and subtype selection, mapping validation, permission-checked source subtype resolution, and a distinct analytical difference label. The work is not release ready.
+- Fourteen finance unit tests passed; the isolated worker synthetic balance case reported assets 200, equity 160, profit 40 and difference 0. Fast Harness checks passed. Desk selection, all source types and custom hooks, and year-end reconciliation remain unverified. See session-handoff.md.
+
 ## Eiva CFO first-install demo release
 
 - Prepared the installation guide for a guided first-install demonstration of the three CFO reports in the existing `hamers_item_coding` app. The reports remain disabled by default; an administrator must review mappings before enabling them.

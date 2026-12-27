@@ -86,9 +86,12 @@ def execute(filters=None):
     for label, amount in profits.items():
         rows.append(_row(_("Profit / Loss"), label, amount, currency))
         equation += _negate(amount)
-    rows.append(
-        _row(_("Reconciliation"), _("Assets less liabilities, equity and profit"), equation, currency)
+    difference_label = (
+        _("Analytical difference (may result from filters)")
+        if shared.active
+        else _("Assets less liabilities, equity and profit")
     )
+    rows.append(_row(_("Reconciliation"), difference_label, equation, currency))
     return _columns(), rows, message, None, None, True
 
 

@@ -10,6 +10,7 @@ from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import g
 from frappe import _
 
 from hamers_item_coding.eiva_cfo_reporting.semantic_levels import AccountLevel, Balance, account_path
+from hamers_item_coding.eiva_cfo_reporting.voucher_subtypes import resolve_subtype
 
 FILTER_KEYS = frozenset(
     {
@@ -140,7 +141,7 @@ def read_activity(filters, shared, accounts, *, extra_fields=(), detailed=False)
     """Use the same predicates for opening and period. Never read a closing snapshot here."""
     values = shared.values
     conditions = {"company": filters.company, "is_cancelled": 0, "posting_date": ("<=", filters.to_date)}
-    for key in ("voucher_type", "voucher_subtype"):
+    for key in ("voucher_type",):
         if values.get(key):
             conditions[key] = values[key]
 
@@ -236,9 +237,18 @@ def read_activity(filters, shared, accounts, *, extra_fields=(), detailed=False)
     )
     year_start = frappe.get_cached_value("Fiscal Year", filters.fiscal_year, "year_start_date")
     paths = {}
+    subtype_cache = {}
     filtered = []
     for row in rows:
-        if category and (row.voucher_type, row.voucher_subtype) not in members:
+        if category and row.voucher_type not in {doctype for doctype, _ in members}:
+            continue
+        if category or values.get("voucher_subtype"):
+            subtype = resolve_subtype(row, subtype_cache)
+        else:
+            subtype = row.voucher_subtype
+        if values.get("voucher_subtype") and subtype != values["voucher_subtype"]:
+            continue
+        if category and (row.voucher_type, subtype) not in members:
             continue
         if shared.series and (row.posting_date < year_start or not shared.series.contains(row.voucher_no)):
             continue

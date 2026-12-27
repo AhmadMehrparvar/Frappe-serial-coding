@@ -1020,3 +1020,21 @@ samples remain outside this first-install demo preparation. Keep the finance
 feature enabled only after a reviewer confirms mappings and permissions for the
 demonstration company. Continue D05/D06 from `feature_list.json` before any
 financial production sign-off.
+# CFO native alignment: unfinished work
+
+The `codex/cfo-native-alignment` branch contains preliminary changes for voucher
+category and subtype selection, source-document subtype resolution and analytical
+balance labels. These changes have not been deployed. Do not treat them as ready
+for installation until Desk, security and financial acceptance have been completed.
+
+On the marked isolated worker, the existing synthetic scenario reported assets
+200, equity 160, provisional profit 40 and a difference of 0; a filtered cash
+scenario showed a 200 analytical difference. Fourteen finance unit tests and the
+fast Harness checks passed. Source-access denial and invalid subtype have unit
+coverage. This is not a full native reconciliation across fiscal years.
+
+Next: verify the dependent controls in Desk; test historical/mismatched GL
+subtypes and permission restrictions against real source documents, all supported
+source types and hooks; reconcile opening, prior-year unclosed profit and period
+closing cases directly with native ERPNext; review existing settings compatibility,
+company isolation and performance. Do not deploy without completing these checks.

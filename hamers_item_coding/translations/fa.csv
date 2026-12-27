@@ -137,3 +137,4 @@ source,translation
 "Enter both endpoints from the same source document series.","هر دو انتها را از یک سری سند مبدأ وارد کنید."
 "Enter both numeric range endpoints.","هر دو انتهای بازه عددی را وارد کنید."
 "The start of the number range must not exceed its end.","ابتدای بازه شماره نباید از انتهای آن بزرگ‌تر باشد."
+Analytical difference (may result from filters),اختلاف تحلیلی (ممکن است ناشی از فیلترها باشد)
