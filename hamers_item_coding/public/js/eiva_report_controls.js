@@ -34,7 +34,7 @@ eiva.finance.setup_report_controls = (report, advancedLabel, excelLabel) => {
             },
         });
     }
-    const basic = new Set(["company", "fiscal_year", "from_date", "to_date", "account_level",
+    const basic = new Set(["company", "fiscal_year", "from_date", "to_date", "trial_balance_format", "account_level",
         "account_levels", "finance_book", "show_details"]);
     const advanced = report.filters.filter((filter) => !basic.has(filter.df.fieldname));
     let expanded = advanced.some((filter) => {

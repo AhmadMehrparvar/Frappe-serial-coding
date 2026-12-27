@@ -1,5 +1,10 @@
 # Progress
 
+## Trial Balance format selector — Sprint 2
+
+- Added two-, four- and six-column display formats on the existing report; six is the default. The report retains its calculation paths and returns the same row values.
+- Focused unit tests and the marked worker scenario passed for all three column sets and unchanged closing values. Real Desk refresh and grouped headers remain unverified; grouped headers belong to Sprint 3. See session-handoff.md.
+
 ## CFO native alignment work in progress
 
 - Added preliminary voucher category and subtype selection, mapping validation, permission-checked source subtype resolution, and a distinct analytical difference label. The work is not release ready.

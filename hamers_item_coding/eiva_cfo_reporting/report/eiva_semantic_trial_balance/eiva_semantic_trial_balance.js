@@ -15,6 +15,12 @@ frappe.query_reports["Eiva Semantic Trial Balance"] = {
         return default_formatter(value, row, column, data);
     },
     filters: [
+        { fieldname: "trial_balance_format", label: __("Trial Balance Format"), fieldtype: "Select", reqd: 1,
+            default: "six", options: [
+                { label: __("Two-column"), value: "two" },
+                { label: __("Four-column"), value: "four" },
+                { label: __("Six-column"), value: "six" },
+            ] },
         { fieldname: "company", label: __("Company"), fieldtype: "Link", options: "Company", reqd: 1,
             default: frappe.defaults.get_user_default("Company") },
         { fieldname: "fiscal_year", label: __("Fiscal Year"), fieldtype: "Link", options: "Fiscal Year", reqd: 1,

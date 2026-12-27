@@ -138,3 +138,8 @@ source,translation
 "Enter both numeric range endpoints.","هر دو انتهای بازه عددی را وارد کنید."
 "The start of the number range must not exceed its end.","ابتدای بازه شماره نباید از انتهای آن بزرگ‌تر باشد."
 Analytical difference (may result from filters),اختلاف تحلیلی (ممکن است ناشی از فیلترها باشد)
+Trial Balance Format,نوع تراز
+Two-column,دو ستونی
+Four-column,چهار ستونی
+Six-column,شش ستونی
+Select a valid Trial Balance Format.,نوع تراز معتبر انتخاب کنید.

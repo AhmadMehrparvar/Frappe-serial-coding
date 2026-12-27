@@ -1038,3 +1038,14 @@ subtypes and permission restrictions against real source documents, all supporte
 source types and hooks; reconcile opening, prior-year unclosed profit and period
 closing cases directly with native ERPNext; review existing settings compatibility,
 company isolation and performance. Do not deploy without completing these checks.
+# Trial Balance format selector — Sprint 2
+
+The existing Eiva Semantic Trial Balance accepts `trial_balance_format` values
+`two`, `four`, and `six`; omission defaults to `six`. This controls returned
+columns after the normal calculation. Existing monetary row values are unchanged.
+Unit tests cover column sets, default, net group balances and gross turnover.
+The marked disposable worker exercised all formats with the same closing values
+and existing synthetic filters. The fast Harness passed. Real Desk interaction,
+same-page refresh, RTL and export were not tested in this sprint. Grouped headers
+and grouped Excel headers are reserved for Sprint 3. Prior voucher-category work
+on this branch remains unfinished as documented below; do not deploy as complete.

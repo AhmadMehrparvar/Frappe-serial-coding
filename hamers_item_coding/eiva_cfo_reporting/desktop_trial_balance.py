@@ -21,7 +21,9 @@ from hamers_item_coding.eiva_cfo_reporting.semantic_levels import (
 REPORT = "Eiva Semantic Trial Balance"
 SETTINGS = "Eiva CFO Reporting Settings"
 AMOUNT_FIELDS = ("opening_debit", "opening_credit", "debit", "credit", "closing_debit", "closing_credit")
+FORMATS = {"two": AMOUNT_FIELDS[4:], "four": AMOUNT_FIELDS[2:], "six": AMOUNT_FIELDS}
 REPORT_FILTERS = {
+    "trial_balance_format",
     "company",
     "fiscal_year",
     "from_date",
@@ -42,6 +44,9 @@ def execute(filters: dict | None = None):
 
     filters = filters or {}
     require_reporting(REPORT, filters)
+    display_format = filters.get("trial_balance_format") or "six"
+    if not isinstance(display_format, str) or display_format not in FORMATS:
+        frappe.throw(_("Select a valid Trial Balance Format."))
     shared = analytical_filters(filters)
     native_filters, level = _validate_filters({k: v for k, v in filters.items() if k not in shared.keys})
     accounts, labels, currency = _company_accounts(native_filters.company)
@@ -55,7 +60,7 @@ def execute(filters: dict | None = None):
             if row.get("account") and "is_group_account" in row and not row["is_group_account"]
         ]
     return render_trial_balance(
-        accounts, labels, currency, posting_balances, level, native_filters, shared.active
+        accounts, labels, currency, posting_balances, level, native_filters, shared.active, display_format
     )
 
 
@@ -66,7 +71,7 @@ def require_reporting(report_name, filters):
     _require_ledger_scope(_required_text(filters, "company", _("Company")))
 
 
-def render_trial_balance(accounts, labels, currency, posting_balances, level, native_filters, analytical):
+def render_trial_balance(accounts, labels, currency, posting_balances, level, native_filters, analytical, display_format="six"):
     projection = project_account_level(accounts, posting_balances, level)
 
     def report_row(label, balance, account_number=None, *, group=False):
@@ -103,7 +108,7 @@ def render_trial_balance(accounts, labels, currency, posting_balances, level, na
     columns = [
         {"fieldname": "account_number", "label": _("Account Number"), "fieldtype": "Data", "width": 120},
         {"fieldname": "account_name", "label": _("Account"), "fieldtype": "Data", "width": 290},
-        *(column for column in trial_balance.get_columns() if column["fieldname"] in AMOUNT_FIELDS),
+        *(column for column in trial_balance.get_columns() if column["fieldname"] in FORMATS[display_format]),
         {"fieldname": "currency", "label": _("Currency"), "fieldtype": "Data", "width": 85},
     ]
     message = _("Analytical opening and activity use the same selected filters.") if analytical else None
