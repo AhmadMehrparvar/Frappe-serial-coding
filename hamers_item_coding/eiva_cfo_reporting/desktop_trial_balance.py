@@ -111,7 +111,11 @@ def render_trial_balance(accounts, labels, currency, posting_balances, level, na
         *(column for column in trial_balance.get_columns() if column["fieldname"] in FORMATS[display_format]),
         {"fieldname": "currency", "label": _("Currency"), "fieldtype": "Data", "width": 85},
     ]
-    message = _("Analytical opening and activity use the same selected filters.") if analytical else None
+    message = (
+        _("Analytical opening and activity use the same selected filters. A filtered subset may not balance and does not represent the whole company.")
+        if analytical
+        else None
+    )
     return columns, rows, message, None, None, True
 
 

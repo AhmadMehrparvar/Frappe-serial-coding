@@ -28,6 +28,17 @@ class TrialBalanceAccessTests(unittest.TestCase):
 
 
 class TrialBalanceFormatTests(TrialBalanceAccessTests):
+    def test_analytical_report_warns_about_partial_population(self):
+        account = {"a": AccountNode(None, False, AccountLevel.GENERAL)}
+        with patch.object(report, "_", side_effect=lambda text: text), patch.object(
+            report.trial_balance, "get_columns", return_value=[]
+        ):
+            result = report.render_trial_balance(
+                account, {"a": ("Cash", "01")}, "IRR", [("a", Balance())],
+                AccountLevel.GENERAL, frappe._dict(show_net_values=0), True,
+            )
+        self.assertIn("does not represent the whole company", result[2])
+
     def test_group_net_keeps_turnover_gross(self):
         account = {
             "g": AccountNode(None, True, AccountLevel.GENERAL),

@@ -148,3 +148,4 @@ Period Turnover,گردش طی دوره
 Closing Balance,مانده پایان دوره
 Debit,بدهکار
 Credit,بستانکار
+Analytical opening and activity use the same selected filters. A filtered subset may not balance and does not represent the whole company.,افتتاحیه و گردش تحلیلی با فیلترهای یکسان محاسبه می‌شوند. داده‌های فیلترشده ممکن است تراز نباشند و نماینده کل شرکت نیستند.

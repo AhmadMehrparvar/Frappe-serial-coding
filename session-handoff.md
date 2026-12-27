@@ -1065,3 +1065,25 @@ Excel download need independent verification. Standard Excel continues to use
 Frappe's single-row labels; its export pipeline has no grouped-header hook.
 The prior voucher filter work on this branch remains unfinished. Do not deploy
 until those issues and live acceptance are addressed.
+# Trial Balance Sprint 4 — partial acceptance
+
+Executed `/workspace/scratch/eiva-sprint4.py` with PYTHONPATH pointing to this
+worktree, on the marked disposable worker database at port 13317. Synthetic
+entries and setting edits were rolled back. Four posting accounts reconciled to
+native ERPNext Trial Balance for 2026-01-01 and 2026-04-01 starts, at precision
+0.01; for each the opening plus period equation equaled closing. For the April
+start cash was 100/0, 70/30, 140/0; equity 0/100, 30/70, 0/140; an expense
+changed 10/0, 0/20, 0/10. Each pair is debit/credit. Three format outputs
+returned identical underlying row values and the selected column sets. A
+cancelled 11 journal was excluded. Three Excel files were generated and opened
+with openpyxl; all had zero merged ranges. A filtered cash report returned
+100/0, 70/30, 140/0 and the analytical subset warning. Tests covered no
+custom Finance Book, no opening-flag voucher or period-closing voucher.
+
+The Frappe DataTable standalone RTL/LTR fixture from Sprint 3 is not a live
+Desk acceptance. Excel grouping, live report switching, actual fiscal year-end
+and multiple Finance Books need acceptance before production use. The branch
+also contains unfinished voucher subtype/category changes. Do not deploy as a
+fully accepted release. Follow docs/release.md for backup and in-place upgrade
+after approval; restore matching database and files plus prior app revision if
+rollback is required.

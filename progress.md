@@ -1,5 +1,10 @@
 # Progress
 
+## Trial Balance Sprint 4 acceptance — partial
+
+- On the marked isolated worker, compared four posting accounts to native ERPNext Trial Balance to two decimal places at fiscal-year start and mid-year; all six values and the balance equation matched. Tested three formats, cancelled journal exclusion and readable XLSX. A filtered single-account case now warns that the subset can be unbalanced and is not the whole company.
+- Opening-entry flags, multiple Finance Books, period-closing entries, live Desk and merged Excel headers remain unverified. This is not final production acceptance. See session-handoff.md.
+
 ## Trial Balance grouped headers — Sprint 3
 
 - Added report-specific two-row monetary headers with Persian labels. DataTable column reordering is disabled for this report to keep each pair together.
