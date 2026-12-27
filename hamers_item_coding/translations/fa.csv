@@ -174,3 +174,7 @@ fixed_detail_2,تفصیلی ثابت ۲
 Receive,دریافت
 Pay,پرداخت
 Internal Transfer,انتقال داخلی
+
+Expand filters,نمایش فیلترها
+Collapse filters,جمع کردن فیلترها
+Clear filters,پاک کردن فیلترها

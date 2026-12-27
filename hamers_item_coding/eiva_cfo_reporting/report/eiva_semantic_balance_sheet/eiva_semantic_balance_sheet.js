@@ -1,4 +1,6 @@
 frappe.query_reports["Eiva Semantic Balance Sheet"] = {
+    collapsible_filters: true,
+    separate_check_filters: true,
     onload(report) {
         frappe.require("/assets/hamers_item_coding/js/eiva_report_controls.js", () => eiva.finance.setup_report_controls(report, __("Advanced Filters"), __("Export Excel")));
         $(report.page.wrapper).off("click.eiva-evidence").on("click.eiva-evidence", "[data-eiva-evidence]", function (event) {
@@ -31,18 +33,18 @@ frappe.query_reports["Eiva Semantic Balance Sheet"] = {
                 { label: __("Fixed Detail 1"), value: "fixed_detail_1" },
                 { label: __("Fixed Detail 2"), value: "fixed_detail_2" },
             ] },
-        { fieldname: "finance_book", label: __("Finance Book"), fieldtype: "Link", options: "Finance Book" },
-        { fieldname: "include_default_book_entries", label: __("Include Default Book Entries"), fieldtype: "Check", default: 1 },
         { fieldname: "account_scope", label: __("Account Scope"), fieldtype: "Link", options: "Account",
             get_query: () => ({ filters: { company: frappe.query_report.get_filter_value("company") } }) },
+        { fieldname: "finance_book", label: __("Finance Book"), fieldtype: "Link", options: "Finance Book" },
         { fieldname: "voucher_type", label: __("Voucher Type"), fieldtype: "Link", options: "DocType" },
         { fieldname: "voucher_subtype", label: __("Voucher Subtype"), fieldtype: "Select", options: "" },
         { fieldname: "voucher_category", label: __("Voucher Category"), fieldtype: "Select", options: "" },
-        { fieldname: "voucher_from", label: __("From Source Voucher"), fieldtype: "Data" },
-        { fieldname: "voucher_to", label: __("To Source Voucher"), fieldtype: "Data" },
         { fieldname: "cost_center", label: __("Cost Center"), fieldtype: "Link", options: "Cost Center" },
         { fieldname: "project", label: __("Project"), fieldtype: "Link", options: "Project" },
+        { fieldname: "voucher_from", label: __("From Source Voucher"), fieldtype: "Data" },
+        { fieldname: "voucher_to", label: __("To Source Voucher"), fieldtype: "Data" },
         { fieldname: "dimension_field", label: __("Additional Dimension Field"), fieldtype: "Data" },
         { fieldname: "dimension_value", label: __("Additional Dimension Value"), fieldtype: "Data" },
+        { fieldname: "include_default_book_entries", label: __("Include Default Book Entries"), fieldtype: "Check", default: 1 },
     ],
 };

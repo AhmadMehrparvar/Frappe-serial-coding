@@ -1,4 +1,6 @@
 frappe.query_reports["Eiva Semantic Trial Balance"] = {
+    collapsible_filters: true,
+    separate_check_filters: true,
     get_datatable_options(options) {
         options.disableReorderColumn = true;
         return options;
@@ -24,12 +26,6 @@ frappe.query_reports["Eiva Semantic Trial Balance"] = {
         return default_formatter(value, row, column, data);
     },
     filters: [
-        { fieldname: "trial_balance_format", label: __("Trial Balance Format"), fieldtype: "Select", reqd: 1,
-            default: "six", options: [
-                { label: __("Two-column"), value: "two" },
-                { label: __("Four-column"), value: "four" },
-                { label: __("Six-column"), value: "six" },
-            ] },
         { fieldname: "company", label: __("Company"), fieldtype: "Link", options: "Company", reqd: 1,
             default: frappe.defaults.get_user_default("Company") },
         { fieldname: "fiscal_year", label: __("Fiscal Year"), fieldtype: "Link", options: "Fiscal Year", reqd: 1,
@@ -46,22 +42,28 @@ frappe.query_reports["Eiva Semantic Trial Balance"] = {
                 { label: __("Fixed Detail 1"), value: "fixed_detail_1" },
                 { label: __("Fixed Detail 2"), value: "fixed_detail_2" },
             ] },
+        { fieldname: "trial_balance_format", label: __("Trial Balance Format"), fieldtype: "Select", reqd: 1,
+            default: "six", options: [
+                { label: __("Two-column"), value: "two" },
+                { label: __("Four-column"), value: "four" },
+                { label: __("Six-column"), value: "six" },
+            ] },
+        { fieldname: "account_scope", label: __("Account Scope"), fieldtype: "Link", options: "Account",
+            get_query: () => ({ filters: { company: frappe.query_report.get_filter_value("company") } }) },
         { fieldname: "finance_book", label: __("Finance Book"), fieldtype: "Link", options: "Finance Book" },
+        { fieldname: "voucher_type", label: __("Voucher Type"), fieldtype: "Link", options: "DocType" },
+        { fieldname: "voucher_subtype", label: __("Voucher Subtype"), fieldtype: "Select", options: "" },
+        { fieldname: "voucher_category", label: __("Voucher Category"), fieldtype: "Select", options: "" },
+        { fieldname: "cost_center", label: __("Cost Center"), fieldtype: "Link", options: "Cost Center" },
+        { fieldname: "voucher_from", label: __("From Source Voucher"), fieldtype: "Data" },
+        { fieldname: "voucher_to", label: __("To Source Voucher"), fieldtype: "Data" },
+        { fieldname: "project", label: __("Project"), fieldtype: "Link", options: "Project" },
+        { fieldname: "dimension_field", label: __("Additional Dimension Field"), fieldtype: "Data" },
+        { fieldname: "dimension_value", label: __("Additional Dimension Value"), fieldtype: "Data" },
         { fieldname: "include_default_book_entries", label: __("Include Default Book Entries"), fieldtype: "Check", default: 1 },
         { fieldname: "show_net_values", label: __("Show Net Values"), fieldtype: "Check", default: 1 },
         { fieldname: "with_period_closing_entry_for_opening", label: __("Include Period Closing Entry for Opening"), fieldtype: "Check", default: 1 },
         { fieldname: "with_period_closing_entry_for_current_period", label: __("Include Period Closing Entry for Current Period"), fieldtype: "Check" },
         { fieldname: "show_unclosed_fy_pl_balances", label: __("Show Unclosed Fiscal Year Profit and Loss"), fieldtype: "Check" },
-        { fieldname: "account_scope", label: __("Account Scope"), fieldtype: "Link", options: "Account",
-            get_query: () => ({ filters: { company: frappe.query_report.get_filter_value("company") } }) },
-        { fieldname: "voucher_type", label: __("Voucher Type"), fieldtype: "Link", options: "DocType" },
-        { fieldname: "voucher_subtype", label: __("Voucher Subtype"), fieldtype: "Select", options: "" },
-        { fieldname: "voucher_category", label: __("Voucher Category"), fieldtype: "Select", options: "" },
-        { fieldname: "voucher_from", label: __("From Source Voucher"), fieldtype: "Data" },
-        { fieldname: "voucher_to", label: __("To Source Voucher"), fieldtype: "Data" },
-        { fieldname: "cost_center", label: __("Cost Center"), fieldtype: "Link", options: "Cost Center" },
-        { fieldname: "project", label: __("Project"), fieldtype: "Link", options: "Project" },
-        { fieldname: "dimension_field", label: __("Additional Dimension Field"), fieldtype: "Data" },
-        { fieldname: "dimension_value", label: __("Additional Dimension Value"), fieldtype: "Data" },
     ],
 };
