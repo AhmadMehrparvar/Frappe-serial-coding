@@ -3,7 +3,7 @@
 ## Financial report filter UX
 
 - Grouped existing controls into independently expandable sections, added visible labels, localized display titles and added Persian translations. Report identifiers and filter names are unchanged.
-- On the isolated worker Desk, all three reports opened at desktop and mobile widths in English and Persian; section toggles preserved filter values. The marked worker migration and all 57 Item Coding integration tests passed. XLSX generation and synthetic financial reconciliation passed. Live-site and print acceptance remain separate.
+- On the isolated worker Desk, all three reports opened at desktop and mobile widths in English and Persian; section toggles preserved filter values. The marked worker migration and all 57 Item Coding integration tests passed. XLSX generation and synthetic financial reconciliation passed. The existing main Cloud site was upgraded at 5906f67 and its English Desk was checked on QA-T01; Persian main-site and print acceptance remain unverified. See session-handoff.md.
 
 ## Trial Balance Sprint 4 acceptance — partial
 

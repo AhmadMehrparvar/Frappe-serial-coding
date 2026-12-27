@@ -1089,6 +1089,22 @@ after approval; restore matching database and files plus prior app revision if
 rollback is required.
 # Financial report filter UX
 
+Deployment follow-up: the existing main Cloud site at DB port 13306 was
+upgraded to code `5906f67`; asset build and site migration completed. A
+missing local `node_modules/@framework/ui` link initially broke Frappe's
+page-island build; restoring the local dependency link made the subsequent
+build succeed. Standard Bench backup failed because the host dump executable
+was unavailable. A verified MariaDB container dump and public/private files
+archive were saved at `/workspace/scratch/ux-site-backup/`. Before/after
+fingerprints of Company, Account, GL Entry, Item, Item Group and HPI Code
+Allocation matched. Frappe 16.65.0 and ERPNext 16.62.0 remained installed.
+All three reports rendered using QA-T01 and fiscal year 2026 on the actual
+site at desktop and mobile widths; the tested account was English. Persian
+Desk testing used the isolated worker. The main site's finance feature was
+already enabled and user language was not modified. The only configured
+company for Fiscal Year 2026 on the main site is QA-T01. Temporary development
+web servers were stopped after testing; normal service management is separate.
+
 The report controls now group existing filters, retain values when collapsed,
 show changed-filter counts, retain visible labels, and use Persian RTL. Report
 and settings page titles omit Eiva while internal names and routes stay intact.
