@@ -177,3 +177,7 @@ The three financial reports use Frappe's collapsible filters and separate checkb
 ## Account-level proposals
 
 Added a settings dialog for company-scoped, reviewable account-level proposals. Only four explicit HamersPlasma rules are proposed after matching account title and parent number; other accounts remain unclassified. The dialog adds only selected rows to the unsaved settings form and preserves existing mappings. Two focused unit tests and a read-only Desk exercise passed; 179 accounts returned four suggestions. Save and reload on the isolated site passed, including excluding the saved mapping on the next proposal. Persian browser rendering remains unverified.
+
+## Account-level proposal repeat and display checks
+
+On the isolated worker, adding a new mapping while one already existed, reopening before and after save, editing and deleting a mapping, and rejecting a duplicate all passed. A simulated out-of-order company response confirmed stale suggestions are discarded and the add action is disabled while loading. The Frappe MultiSelectList undefined description issue was corrected; English and Persian default labels were observed. Fast verification and 17 focused financial tests passed. The worker's test settings and user language were restored.
