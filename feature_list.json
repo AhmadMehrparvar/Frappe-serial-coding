@@ -313,6 +313,19 @@
       "verification_method": "Run the finance tests, marked-worker transaction checks and read-only Cloud verification in session-handoff.md.",
       "status": "in_progress",
       "evidence": "Synthetic worker checks passed for all three CSV exports, exact source-range filtering, independent ledger range, cancelled voucher exclusion, paged posting evidence and native/analytical Balance Sheet reconciliation. Main site migration preserved six accounting and coding row fingerprints. Authenticated Desk opened all three reports and refused execution while disabled. Read-only QA-T01 checks reconciled the reports. Global cross-DocType voucher numbering is not implemented. Company-specific IRR acceptance and the wider D06 matrix were explicitly deferred by the user for the initial demonstration build."
+    },
+    {
+      "id": "feat-021",
+      "name": "Isolated native balance sheet profit prototype",
+      "description": "Parse native balance sheet profit and totals on the disposable worker",
+      "acceptance_criteria": [
+        "Native result parser fails closed and preserves native amounts",
+        "Cross-year, retained earnings, permissions and remaining S02 cases are resolved before production"
+      ],
+      "dependencies": [],
+      "verification_method": "Focused worker tests and finance regressions; see session-handoff.md",
+      "status": "blocked",
+      "evidence": "English and Persian synthetic worker tests pass for closed zero, current profit, unclosed profit and loss. Cross-year native profit is cumulative and is rejected; see session-handoff.md."
     }
   ]
 }

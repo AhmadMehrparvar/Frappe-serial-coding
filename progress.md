@@ -181,3 +181,7 @@ Added a settings dialog for company-scoped, reviewable account-level proposals. 
 ## Account-level proposal repeat and display checks
 
 On the isolated worker, adding a new mapping while one already existed, reopening before and after save, editing and deleting a mapping, and rejecting a duplicate all passed. A simulated out-of-order company response confirmed stale suggestions are discarded and the add action is disabled while loading. The Frappe MultiSelectList undefined description issue was corrected; English and Persian default labels were observed. Fast verification and 17 focused financial tests passed. The worker's test settings and user language were restored.
+
+## S02 isolated native profit parser
+
+A non-whitelisted prototype parses ERPNext 16.62.0 Balance Sheet output on the marked S00 worker only. It rejects unknown structures, unsupported filters, cross-year comparisons, and unreconciled totals. Native accumulated multi-year profit combines years, so it cannot be called individual-year profit. Real English and Persian worker tests covered closed zero, current profit 75, unclosed profit 75, and loss -200. Tests used rollback. Seven parser tests, 17 finance tests, and fast checks passed. The prototype is not production-ready. Individual retained-earnings account identification, cross-year profit, more period and permission cases, native PDF, and template account coverage remain open. See session-handoff.md.
