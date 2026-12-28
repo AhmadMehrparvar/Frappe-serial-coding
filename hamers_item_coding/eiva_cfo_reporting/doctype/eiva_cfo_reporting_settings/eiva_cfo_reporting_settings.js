@@ -69,17 +69,26 @@ function eiva_suggest_account_levels(frm) {
         },
     });
     const company = dialog.get_field("company");
+    let requestId = 0;
     company.df.change = async () => {
         const selected = company.get_value();
-        if (!selected) { dialog.fields_dict.accounts.df.data = []; dialog.fields_dict.accounts.grid.refresh(); return; }
-        const {message} = await frappe.call({
-            method: "hamers_item_coding.eiva_cfo_reporting.account_level_suggestions.suggest_account_levels",
-            type: "GET", args: {company: selected},
-        });
-        if (company.get_value() !== selected) return;
-        const existing = new Set((frm.doc.account_levels || []).map((row) => row.account));
-        dialog.fields_dict.accounts.df.data = (message || []).filter((row) => !existing.has(row.account));
+        const currentRequest = ++requestId;
+        dialog.fields_dict.accounts.df.data = [];
         dialog.fields_dict.accounts.grid.refresh();
+        dialog.disable_primary_action();
+        if (!selected) return;
+        try {
+            const {message} = await frappe.call({
+                method: "hamers_item_coding.eiva_cfo_reporting.account_level_suggestions.suggest_account_levels",
+                type: "GET", args: {company: selected},
+            });
+            if (requestId !== currentRequest || company.get_value() !== selected) return;
+            const existing = new Set((frm.doc.account_levels || []).map((row) => row.account));
+            dialog.fields_dict.accounts.df.data = (message || []).filter((row) => !existing.has(row.account));
+            dialog.fields_dict.accounts.grid.refresh();
+        } finally {
+            if (requestId === currentRequest) dialog.enable_primary_action();
+        }
     };
     dialog.show();
 }
