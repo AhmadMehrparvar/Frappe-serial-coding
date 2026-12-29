@@ -101,3 +101,31 @@ class FormulaPathTests(unittest.TestCase):
 					{"A": 0, "T": 1},
 					None,
 				)
+		with (
+			patch(
+				"hamers_item_coding.eiva_cfo_reporting.s05_formula_coverage.frappe.db.get_value",
+				return_value="Asset",
+			),
+			patch(
+				"hamers_item_coding.eiva_cfo_reporting.s05_formula_coverage.frappe.safe_eval", return_value=0
+			),
+			patch(
+				"hamers_item_coding.eiva_cfo_reporting.s05_formula_coverage.rounded",
+				side_effect=ValueError("rounding failed"),
+			),
+		):
+			with self.assertRaisesRegex(UnsupportedFormula, "native_rounding_failed"):
+				_verify_inclusion(
+					entry,
+					{"reference": "T", "native_total": "asset"},
+					paths,
+					self.rows,
+					{"A": {"x": detail}},
+					{"A": [0]},
+					[frappe._dict(key="2027")],
+					lambda *_: calculator,
+					{"asset": 0},
+					{"A"},
+					{"A": 0, "T": 1},
+					None,
+				)

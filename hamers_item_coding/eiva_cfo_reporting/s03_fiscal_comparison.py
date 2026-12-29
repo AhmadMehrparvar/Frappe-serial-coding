@@ -92,6 +92,7 @@ def compare_fiscal_years(company, fiscal_years, options=None):
 				"currency": frappe.get_cached_value("Company", company, "default_currency"),
 				"current_profit": parsed["current_profit"][key],
 				"unclosed_profit": parsed["unclosed_profit"][key],
+				"profit_row_status": parsed["profit_row_status"],
 				"asset": parsed["asset"][key],
 				"liability": parsed["liability"][key],
 				"equity": parsed["equity"][key],

@@ -40,6 +40,10 @@ class NativeProfitParserTests(unittest.TestCase):
 	def test_valid_unnamed_zero(self):
 		result = parse_native_result(fixture())
 		self.assertEqual(result["current_profit"]["dec_2027"], 0)
+		self.assertEqual(
+			result["profit_row_status"],
+			{"current": "validated_unnamed_zero", "unclosed": "validated_absent_zero"},
+		)
 		self.assertEqual(result["equity"]["dec_2027"], 26275)
 
 	def test_named_loss_and_prior_profit(self):
@@ -52,6 +56,7 @@ class NativeProfitParserTests(unittest.TestCase):
 		result = parse_native_result((columns, rows))
 		self.assertEqual(result["current_profit"]["dec_2027"], -200)
 		self.assertEqual(result["unclosed_profit"]["dec_2027"], 75)
+		self.assertEqual(result["profit_row_status"], {"current": "named", "unclosed": "named"})
 
 	def test_duplicate_missing_and_wrong_order_fail_closed(self):
 		columns, rows = fixture()

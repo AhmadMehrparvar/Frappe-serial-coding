@@ -124,7 +124,16 @@ def parse_native_result(result, *, version=None):
 			totals["liability"][k] + totals["equity"][k] + prior[k] + current[k] - totals["total"][k]
 		) > Decimal("0.000001"):
 			raise UnsupportedNativeResult(f"Native totals do not reconcile for {k}")
-	return {"periods": keys, "current_profit": current, "unclosed_profit": prior, **totals}
+	return {
+		"periods": keys,
+		"current_profit": current,
+		"unclosed_profit": prior,
+		"profit_row_status": {
+			"current": "named" if found.get("profit") else "validated_unnamed_zero",
+			"unclosed": "named" if unclosed else "validated_absent_zero",
+		},
+		**totals,
+	}
 
 
 def require_disposable_site():

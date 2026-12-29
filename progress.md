@@ -203,3 +203,9 @@ The marked-worker validator records missing, overlapping and ambiguous posting-a
 A worker-only diagnostic traces native Account Data references through supported additive formulas to caller-selected totals. It keeps S04 selection status separate, checks native source values and independently calculated totals, and fails closed on unsupported paths and special profit sources. Tests covered repeated, cancelled and nested references, signs, closing years and permission denial. Target approval, special profit proof and public integration remain open. See `docs/s05-formula-inclusion.md`.
 
 Native `FinancialReportEngine` processing of the closed 2027 PoC returned GTA and GTL of 51,275 IRR but a PROFIT row of 75 IRR. The independent native Balance Sheet reported current and unclosed profit as zero. Matching grand totals did not validate the profit path. The prototype now also checks native dependency order and refuses disabled or hidden final targets.
+
+## S06 isolated native two-sided bridge
+
+A worker-only native template bridge injects independently validated current and unclosed profit into explicit zero placeholders, checks S04/S05 separately, traces both profit paths, reconciles each row to native and returns native segmented output. Synthetic three-year, closing, -200/75, contra, omission, overlap and duplicate cases were tested. PASS applies only to isolated numeric and segment structure; public reporting, approved targets, retained earnings, currency metadata, screen RTL and print/export remain unverified. See `docs/s06-two-sided-prototype.md`.
+
+The S06 bridge also refuses to render a numeric table when its native presentation collector differs from the earlier validated account balances. It only runs on the marked `hamers.localhost` worker with database port 13317. See the S06 evidence document for the financial checks and limitations.

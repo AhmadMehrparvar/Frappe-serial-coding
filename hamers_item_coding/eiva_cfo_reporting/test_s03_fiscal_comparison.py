@@ -16,6 +16,7 @@ class Year:
 def parsed(value):
 	return {
 		"periods": ["period"],
+		"profit_row_status": {"current": "named", "unclosed": "named"},
 		**{
 			key: {"period": value}
 			for key in ("current_profit", "unclosed_profit", "asset", "liability", "equity", "total")

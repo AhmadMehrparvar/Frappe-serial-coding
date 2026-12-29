@@ -6,6 +6,7 @@ from collections import Counter
 from decimal import Decimal
 
 import frappe
+from frappe.utils import rounded
 
 from hamers_item_coding.eiva_cfo_reporting.s02_native_profit import UnsupportedNativeResult
 from hamers_item_coding.eiva_cfo_reporting.s04_account_coverage import inspect_coverage
@@ -334,8 +335,14 @@ def _verify_inclusion(
 		if ref in cache:
 			return cache[ref]
 		row = rows[ref]
-		dependencies = {p["path"][1] for p in _trace_target(ref, rows) if len(p["path"]) > 1}
+		# A referenced calculated row may be the supported constant zero and
+		# therefore have no leaf path; the native evaluator still needs its value.
+		_trace_target(ref, rows)
+		expression = ast.parse(row.calculation_formula.strip(), mode="eval")
+		dependencies = {node.id for node in ast.walk(expression) if isinstance(node, ast.Name)}
 		for dep in dependencies:
+			if dep not in order or ref not in order or order[dep] >= order[ref]:
+				raise UnsupportedFormula("native_dependency_order_mismatch")
 			native_value(dep)
 		calculator = calculator_type(cache, periods)
 		if calculator.validator.validate(row).issues:
@@ -352,7 +359,12 @@ def _verify_inclusion(
 			valid = False
 		if not valid:
 			raise UnsupportedFormula("invalid_native_formula_result")
-		values = calculator.evaluate_formula(row)
+		# Native flt() hides conversion errors; use its rounding primitive directly.
+		try:
+			value = rounded(float(probe * (-1 if row.reverse_sign else 1)), calculator.precision)
+		except Exception as exc:
+			raise UnsupportedFormula("native_rounding_failed") from exc
+		values = [value]
 		if len(values) != 1 or not Decimal(str(values[0])).is_finite():
 			raise UnsupportedFormula("invalid_native_formula_result")
 		cache[ref] = values

@@ -215,6 +215,8 @@ class FormulaIntegrationTests(unittest.TestCase):
 			nested = rows("SUB", [formula(6, "SUB", "A")])
 			nested[0].hidden_calculation = 1
 			self.assertEqual(item(run(nested))["financial_total_inclusion"], "verified")
+			zero_dependency = rows("A+ZERO", [formula(6, "ZERO", "0")])
+			self.assertEqual(item(run(zero_dependency))["financial_total_inclusion"], "verified")
 			hidden_target = rows()
 			hidden_target[3].hidden_calculation = 1
 			self.assertEqual(item(run(hidden_target))["formula_reason"], "hidden_target_not_verified")
