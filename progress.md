@@ -185,3 +185,7 @@ On the isolated worker, adding a new mapping while one already existed, reopenin
 ## S02 isolated native profit parser
 
 A non-whitelisted prototype parses ERPNext 16.62.0 Balance Sheet output on the marked S00 worker only. It rejects unknown structures, unsupported filters, cross-year comparisons, and unreconciled totals. Native accumulated multi-year profit combines years, so it cannot be called individual-year profit. Real English and Persian worker tests covered closed zero, current profit 75, unclosed profit 75, and loss -200. Tests used rollback. Seven parser tests, 17 finance tests, and fast checks passed. The prototype is not production-ready. Individual retained-earnings account identification, cross-year profit, more period and permission cases, native PDF, and template account coverage remain open. See session-handoff.md.
+
+## S03 independent fiscal-year comparison
+
+A worker-only comparator runs the S02 parser once for each complete consecutive fiscal year. It validates fiscal-year records, company assignment, overlaps, permissions, and supported filters. On the S00 fixture, separate 2026 and 2027 reports returned profit 75 and loss -200 in English and Persian. Tests also covered closed zero, unclosed prior profit, two finance books and a book-specific entry, repeat runs, and rollback. A third year is blocked because the native 2025 report omits a root total required by S02. Individual retained earnings remains unidentified. This is not a public report or production feature. See session-handoff.md.

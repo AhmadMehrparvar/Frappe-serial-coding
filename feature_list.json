@@ -325,7 +325,7 @@
       "dependencies": [],
       "verification_method": "Focused worker tests and finance regressions; see session-handoff.md",
       "status": "blocked",
-      "evidence": "English and Persian synthetic worker tests pass for closed zero, current profit, unclosed profit and loss. Cross-year native profit is cumulative and is rejected; see session-handoff.md."
+      "evidence": "English and Persian synthetic worker tests pass for closed zero, current profit, unclosed profit and loss. Cross-year native profit is cumulative and is rejected; see session-handoff.md. S03 adds independent two-year comparison; three-year fixture is blocked by an omitted native root total. See session-handoff.md."
     }
   ]
 }

@@ -127,18 +127,9 @@ def parse_native_result(result, *, version=None):
 	return {"periods": keys, "current_profit": current, "unclosed_profit": prior, **totals}
 
 
-def execute_isolated(filters):
-	"""Run the experiment only on a marked disposable site with the S00 fixture.
-
-	This is not a whitelisted endpoint. Only complete, authorized ledger access
-	and native report filters explicitly listed here are supported.
-	"""
+def require_disposable_site():
 	import json
 	from pathlib import Path
-
-	from erpnext.accounts.report.balance_sheet import balance_sheet
-
-	from hamers_item_coding.eiva_cfo_reporting.desktop_trial_balance import require_reporting
 
 	marker = Path(frappe.get_site_path(".agent-harness-disposable.json"))
 	try:
@@ -147,6 +138,15 @@ def execute_isolated(filters):
 		raise UnsupportedNativeResult("Disposable site marker required") from None
 	if data.get("disposable") is not True or data.get("app") != "hamers_item_coding":
 		raise UnsupportedNativeResult("Invalid disposable site marker")
+
+
+def execute_isolated(filters):
+	"""Run the non-whitelisted experiment on the marked S00 worker only."""
+	from erpnext.accounts.report.balance_sheet import balance_sheet
+
+	from hamers_item_coding.eiva_cfo_reporting.desktop_trial_balance import require_reporting
+
+	require_disposable_site()
 	allowed = {
 		"company",
 		"from_fiscal_year",

@@ -103,6 +103,10 @@ def security(app):
 
 def has_unreviewed_call(app, file, tree):
 	rollbacks = {
+		(
+			"eiva_cfo_reporting/test_s03_integration.py",
+			"test_annual_comparison_against_native",
+		): "s03_fiscal_comparison",
 		("test_item_coding.py", "test_late_insert_failure_rolls_back_the_series"): "failed_item_insert",
 		(
 			"test_item_coding.py",
