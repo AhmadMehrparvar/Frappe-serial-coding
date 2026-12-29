@@ -1180,3 +1180,7 @@ The guarded `/s07-preview` website page calls `s07_preview.preview` and S06 only
 ## S07 output and access follow-up
 
 `s07_output.py` builds XLSX using Frappe from independently rerun S06 data. `/s07-print-preview` uses the same protected scope and checks GL Entry print permission. The browser print PDF is not the configured Frappe PDF path. The latter stalled for 120 seconds in CDP DOM.enable; the server PDF button is disabled. The permitted non-admin test required both Accounts Manager and System Manager. A temporary Account user permission was rejected and both synthetic records were rolled back. The -200/75 browser screenshot replays a response from an actual rollback-only calculation; it is not an end-to-end browser scenario. Actual EUR is outside the S00-only guards. See `docs/s07-isolated-preview.md`.
+
+## S08 finance preview access
+
+S06 invokes S05/S04 with semantic mapping disabled. S04 uses permission-checked Account records for company ancestry in that mode, while native coverage and formula checks remain active. `require_reporting` still checks the enabled flag, report and full ledger. The preview and output show semantic mapping as NOT EVALUATED. S04/S05 callers retain their old default behavior. Browser tests used and removed four temporary users without System Manager. The server PDF remains disabled. See `docs/s08-finance-preview-access.md`.

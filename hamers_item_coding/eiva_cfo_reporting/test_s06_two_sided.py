@@ -194,6 +194,8 @@ class TwoSidedIntegrationTests(unittest.TestCase):
 					}
 				),
 			)
+			self.assertEqual(row["semantic_mapping_review"], "NOT EVALUATED")
+			self.assertTrue(all(a["semantic_mapping"] == "not_evaluated" for a in row["accounts"]))
 			self.assertEqual(row["native_profit_semantics"]["status"], "PASS")
 			self.assertEqual(row["selection_coverage"]["status"], "PASS")
 			self.assertTrue(

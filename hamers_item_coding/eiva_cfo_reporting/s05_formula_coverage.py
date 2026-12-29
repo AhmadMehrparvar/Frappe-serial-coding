@@ -16,7 +16,9 @@ class UnsupportedFormula(ValueError):
 	"""A formula path cannot be proved by this diagnostic."""
 
 
-def inspect_formula_inclusion(company, template_name, fiscal_year, targets, options=None):
+def inspect_formula_inclusion(
+	company, template_name, fiscal_year, targets, options=None, *, include_semantic_mapping=True
+):
 	"""Trace account selections to explicitly supplied final references.
 
 	Each target has ``reference`` and ``native_total`` (asset, liability,
@@ -44,7 +46,9 @@ def inspect_formula_inclusion(company, template_name, fiscal_year, targets, opti
 		allowed = {"Asset": {"asset"}, "Liability": {"liability", "total"}, "Equity": {"equity", "total"}}
 		if not isinstance(target["native_total"], str) or target["native_total"] not in allowed[root]:
 			raise UnsupportedNativeResult("Invalid native comparison target")
-	selection = inspect_coverage(company, template_name, fiscal_year, options)
+	selection = inspect_coverage(
+		company, template_name, fiscal_year, options, include_semantic_mapping=include_semantic_mapping
+	)
 	template = frappe.get_doc("Financial Report Template", template_name)
 	template.check_permission("read")
 	for doctype, fieldname in (

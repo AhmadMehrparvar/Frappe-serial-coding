@@ -221,3 +221,7 @@ The S07 worker-only preview runs S02–S06 with explicit experimental template r
 ## S07 follow-up: isolated outputs and access
 
 The disposable preview now has an app-owned Frappe XLSX export and print page. Three-year numeric XLSX cells, browser print, and browser-generated PDF were checked. Frappe's configured Chrome PDF endpoint stalled on CDP DOM.enable and remains disabled. A temporary non-admin finance plus System Manager user passed, and an Account-restricted version was denied. Real EUR and the native Desk report print/export paths remain open. See `docs/s07-isolated-preview.md`.
+
+## S08 finance preview permissions
+
+The isolated S06 preview no longer reads the System Manager-only settings document to perform native account coverage. It explicitly marks semantic mapping as not evaluated. S04 and S05 keep their original default settings permission for callers that request that diagnostic. Disposable browser tests checked a finance user without System Manager and denied users with account or company restrictions. See `docs/s08-finance-preview-access.md`.

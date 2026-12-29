@@ -3,7 +3,7 @@
 import frappe
 from frappe import _
 
-from hamers_item_coding.eiva_cfo_reporting.s07_preview import run_preview
+from hamers_item_coding.eiva_cfo_reporting.s07_preview import require_preview_access, run_preview
 
 ROWS = (
 	(("دارایی‌ها / Assets", "asset"), ("حقوق مالکانه / Equity", "equity")),
@@ -74,6 +74,8 @@ def spreadsheet_data(data):
 					y["formula_inclusion"].get("integrated_status", "NOT VERIFIED"),
 					"Profit semantics",
 					y["native_profit_semantics"]["status"],
+					"Semantic mapping",
+					y.get("semantic_mapping_review", "NOT EVALUATED"),
 					"Preview",
 					y["overall_readiness"],
 				],
@@ -100,6 +102,7 @@ def spreadsheet_data(data):
 @frappe.whitelist(methods=["GET"])
 def download(fiscal_years: str, kind: str, finance_book: str = "", include_default_book_entries: int = 1):
 	"""Recalculate under the same permissions before downloading a preview output."""
+	require_preview_access()
 	if kind != "xlsx":
 		frappe.throw(_("PDF is unavailable. Use the browser print preview."))
 	frappe.permissions.can_export("GL Entry", raise_exception=True)

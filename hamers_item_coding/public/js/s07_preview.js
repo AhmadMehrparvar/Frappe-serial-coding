@@ -22,7 +22,7 @@
         data.years.forEach(y => {
             output.append(node("p", `${y.fiscal_year}: ${y.start_date} – ${y.as_of_date} | ${y.native.currency} | ${text("دفتر مالی", "Finance book")}: ${data.finance_book || text("پیش‌فرض", "Default")}`));
             const f = y.formula_inclusion;
-            output.append(node("p", `${text("پوشش انتخاب حساب", "Account selection")}: ${y.selection_coverage.status} | ${text("فرمول S05", "Formula S05")}: ${f.status} | ${text("فرمول یکپارچه", "Integrated formula")}: ${f.integrated_status || "NOT VERIFIED"} | ${text("معنای سود بومی", "Native profit semantics")}: ${y.native_profit_semantics.status} | ${text("آمادگی نمونه", "Preview readiness")}: ${y.overall_readiness}`));
+            output.append(node("p", `${text("پوشش انتخاب حساب", "Account selection")}: ${y.selection_coverage.status} | ${text("فرمول S05", "Formula S05")}: ${f.status} | ${text("فرمول یکپارچه", "Integrated formula")}: ${f.integrated_status || "NOT VERIFIED"} | ${text("معنای سود بومی", "Native profit semantics")}: ${y.native_profit_semantics.status} | ${text("نگاشت سطح حساب", "Semantic mapping")}: ${y.semantic_mapping_review} | ${text("آمادگی نمونه", "Preview readiness")}: ${y.overall_readiness}`));
             if (y.diagnostics.length) output.append(node("p", y.diagnostics.join("; "), "s07-warning"));
         });
         output.append(node("p", text("سود انباشته به‌طور مستقل شناسایی نشده است.", "Retained earnings: not separately identified.")));

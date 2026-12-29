@@ -12,7 +12,7 @@ from hamers_item_coding.eiva_cfo_reporting.s02_native_profit import (
 	UnsupportedNativeResult,
 	require_disposable_site,
 )
-from hamers_item_coding.eiva_cfo_reporting.semantic_levels import account_path
+from hamers_item_coding.eiva_cfo_reporting.semantic_levels import AccountNode, account_path
 
 SAFE_ACCOUNT_FIELDS = {
 	"name",
@@ -28,7 +28,7 @@ SAFE_ACCOUNT_FIELDS = {
 }
 
 
-def inspect_coverage(company, template_name, fiscal_year, options=None):
+def inspect_coverage(company, template_name, fiscal_year, options=None, *, include_semantic_mapping=True):
 	"""Inspect Balance Sheet account rows. This function is not whitelisted."""
 	from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
 		DataCollector,
@@ -60,7 +60,8 @@ def inspect_coverage(company, template_name, fiscal_year, options=None):
 		raise UnsupportedNativeResult("Invalid default finance-book setting")
 	require_reporting("Eiva Semantic Balance Sheet", {"company": company})
 	frappe.has_permission("Company", "read", company, throw=True)
-	frappe.has_permission("Eiva CFO Reporting Settings", "read", throw=True)
+	if include_semantic_mapping:
+		frappe.has_permission("Eiva CFO Reporting Settings", "read", throw=True)
 	frappe.has_permission("Financial Report Template", "read", template_name, throw=True)
 	frappe.has_permission("Fiscal Year", "select", fiscal_year, throw=True)
 	if book:
@@ -122,7 +123,19 @@ def inspect_coverage(company, template_name, fiscal_year, options=None):
 	if len(periods or []) != 1:
 		raise UnsupportedNativeResult("Expected one native fiscal-year period")
 	f.period_start_date = periods[0].year_start_date
-	accounts, _, currency = _company_accounts(company)
+	if include_semantic_mapping:
+		accounts, _, currency = _company_accounts(company)
+	else:
+		# Coverage of native Account Data does not use Eiva semantic levels.
+		# Keep ancestry checks, without reading the settings document.
+		records = frappe.get_list(
+			"Account",
+			filters={"company": company},
+			fields=["name", "parent_account", "is_group"],
+			page_length=0,
+		)
+		accounts = {r.name: AccountNode(r.parent_account, bool(r.is_group)) for r in records}
+		currency = frappe.get_cached_value("Company", company, "default_currency")
 	closing = _native_balances(company, f, periods)
 	posting = frappe.get_list(
 		"Account",
@@ -195,7 +208,13 @@ def inspect_coverage(company, template_name, fiscal_year, options=None):
 			path = account_path(accounts, account.name)
 			levels = [accounts[name].level for name in path if accounts[name].level is not None]
 			semantic = (
-				"missing" if not levels else "ambiguous" if len(set(levels)) != len(levels) else "mapped"
+				"not_evaluated"
+				if not include_semantic_mapping
+				else "missing"
+				if not levels
+				else "ambiguous"
+				if len(set(levels)) != len(levels)
+				else "mapped"
 			)
 		except (KeyError, ValueError):
 			semantic = "ambiguous"

@@ -10,7 +10,7 @@ th,td{border:1px solid #999;padding:5px;text-align:right} .number{direction:ltr;
 {% for y in result.years %}<p>{{ y.fiscal_year|e }}: {{ y.start_date|e }} – {{ y.as_of_date|e }} | {{ y.native.currency|e }} |
 Selection: {{ y.selection_coverage.status|e }} | Formula S05: {{ y.formula_inclusion.status|e }} |
 Integrated: {{ y.formula_inclusion.get('integrated_status', 'NOT VERIFIED')|e }} |
-Profit: {{ y.native_profit_semantics.status|e }} | Preview: {{ y.overall_readiness|e }}</p>{% endfor %}
+Profit: {{ y.native_profit_semantics.status|e }} | Semantic mapping: {{ y.get('semantic_mapping_review', 'NOT EVALUATED')|e }} | Preview: {{ y.overall_readiness|e }}</p>{% endfor %}
 <table><thead><tr>{% for cell in header %}<th>{{ cell|e }}</th>{% endfor %}</tr></thead><tbody>
 {% for row in rows %}<tr>{% for cell in row %}<td class="{% if cell is number %}number{% endif %}">{{ cell|e if cell is not none else '' }}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table>

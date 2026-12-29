@@ -45,7 +45,9 @@ def execute_prototype(company, template_name, fiscal_years, references, options=
 	}
 	out = []
 	for native in baselines:
-		s05 = inspect_formula_inclusion(company, template_name, native["fiscal_year"], targets, options)
+		s05 = inspect_formula_inclusion(
+			company, template_name, native["fiscal_year"], targets, options, include_semantic_mapping=False
+		)
 		if s05["native_baseline"] != native:
 			raise UnsupportedNativeResult("Independent native results changed or failed validation")
 		if _template_snapshot(frappe.get_doc("Financial Report Template", template_name)) != snapshot:
@@ -92,6 +94,7 @@ def _render_year(template_name, native, refs, options, s05, snapshot):
 		"overall_readiness": "NOT VERIFIED",
 		"overall_readiness_scope": "isolated_numeric_and_structure_only",
 		"production_readiness": "NOT VERIFIED",
+		"semantic_mapping_review": "NOT EVALUATED",
 		"presentation_verification": {
 			"currency_metadata": "NOT VERIFIED",
 			"rtl_rendering": "NOT TESTED",
