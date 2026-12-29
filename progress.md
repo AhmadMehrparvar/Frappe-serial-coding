@@ -217,3 +217,7 @@ The isolated S06 output now points each native segmented Currency column to its 
 ## S07 isolated browser preview
 
 The S07 worker-only preview runs S02–S06 with explicit experimental template references. The Persian and English browser checks passed for the existing IRR fixture and three independent years. Guest and an existing non-finance user were denied. The report-enabled setting was turned on only for the disposable worker. S07 remains PARTIAL: actual EUR, native Excel, report print and PDF, non-admin finance and row-restricted users, and negative financial scenarios in the browser remain open. See `docs/s07-isolated-preview.md`.
+
+## S07 follow-up: isolated outputs and access
+
+The disposable preview now has an app-owned Frappe XLSX export and print page. Three-year numeric XLSX cells, browser print, and browser-generated PDF were checked. Frappe's configured Chrome PDF endpoint stalled on CDP DOM.enable and remains disabled. A temporary non-admin finance plus System Manager user passed, and an Account-restricted version was denied. Real EUR and the native Desk report print/export paths remain open. See `docs/s07-isolated-preview.md`.

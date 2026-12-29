@@ -1,0 +1,18 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>
+body{font-family:sans-serif;font-size:10px} table{width:100%;border-collapse:collapse;direction:rtl}
+th,td{border:1px solid #999;padding:5px;text-align:right} .number{direction:ltr;white-space:nowrap} .warning{font-weight:bold;color:#a00}
+@page{size:A4 landscape;margin:12mm} @media print{.no-print{display:none}}
+</style></head><body>
+<button class="no-print" type="button" onclick="window.print()">چاپ / Print</button>
+<h2 class="warning">پیش‌نمایش آزمایشی و تأییدنشده / UNAPPROVED TEST PREVIEW</h2>
+<p>{{ result.company|e }} | Finance Book: {{ (result.finance_book or 'Default')|e }}</p>
+<p>GTA / GTL / NP / UP: experimental, not CFO-approved. Retained earnings: not separately identified.</p>
+{% for y in result.years %}<p>{{ y.fiscal_year|e }}: {{ y.start_date|e }} – {{ y.as_of_date|e }} | {{ y.native.currency|e }} |
+Selection: {{ y.selection_coverage.status|e }} | Formula S05: {{ y.formula_inclusion.status|e }} |
+Integrated: {{ y.formula_inclusion.get('integrated_status', 'NOT VERIFIED')|e }} |
+Profit: {{ y.native_profit_semantics.status|e }} | Preview: {{ y.overall_readiness|e }}</p>{% endfor %}
+<table><thead><tr>{% for cell in header %}<th>{{ cell|e }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in rows %}<tr>{% for cell in row %}<td class="{% if cell is number %}number{% endif %}">{{ cell|e if cell is not none else '' }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table>
+{% for y in result.years %}<p>اختلاف / Difference {{ y.fiscal_year|e }}: {{ y.prototype.reconciliation_difference|e }} {{ y.native.currency|e }}</p>{% endfor %}
+</body></html>

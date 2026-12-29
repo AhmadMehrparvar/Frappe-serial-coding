@@ -1176,3 +1176,7 @@ The S06 bridge hard-checks the marked worker site and port, checks template snap
 ## S07 isolated preview handoff
 
 The guarded `/s07-preview` website page calls `s07_preview.preview` and S06 only on the marked worker at `hamers.localhost`, port 13317. Its separate template is `S07 UNAPPROVED Preview`. The S00 worker setting `Eiva CFO Reporting Settings.enabled` was changed from 0 to 1 so the existing report-enabled guard passes. No permission or accounting records were changed for setup. Local browser screenshots are in `/workspace/s07-evidence/`. This is a Bootstrap website preview, not a native query report and not production ready. See `docs/s07-isolated-preview.md` for test scope, server command, financial values, and open checks.
+
+## S07 output and access follow-up
+
+`s07_output.py` builds XLSX using Frappe from independently rerun S06 data. `/s07-print-preview` uses the same protected scope and checks GL Entry print permission. The browser print PDF is not the configured Frappe PDF path. The latter stalled for 120 seconds in CDP DOM.enable; the server PDF button is disabled. The permitted non-admin test required both Accounts Manager and System Manager. A temporary Account user permission was rejected and both synthetic records were rolled back. The -200/75 browser screenshot replays a response from an actual rollback-only calculation; it is not an end-to-end browser scenario. Actual EUR is outside the S00-only guards. See `docs/s07-isolated-preview.md`.

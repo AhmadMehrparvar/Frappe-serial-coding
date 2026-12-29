@@ -37,6 +37,11 @@ def require_preview_access():
 @frappe.whitelist(methods=["GET"])
 def preview(fiscal_years: str, finance_book: str = "", include_default_book_entries: int = 1):
 	"""Return validated annual S06 results, without enabling a public report."""
+	return run_preview(fiscal_years, finance_book, include_default_book_entries)
+
+
+def run_preview(fiscal_years, finance_book, include_default_book_entries, extra_fields=()):
+	"""Validate the request and run the same protected calculation for every output."""
 	require_preview_access()
 	unknown = set(frappe.form_dict or {}) - {
 		"cmd",
@@ -44,6 +49,7 @@ def preview(fiscal_years: str, finance_book: str = "", include_default_book_entr
 		"finance_book",
 		"include_default_book_entries",
 		"_",
+		*extra_fields,
 	}
 	if unknown:
 		frappe.throw(_("این فیلترها در پیش‌نمایش پشتیبانی نمی‌شوند / Unsupported filters"))

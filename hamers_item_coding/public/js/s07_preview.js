@@ -60,6 +60,22 @@
         data.years.forEach(y => output.append(node("p", `${text("اختلاف", "Difference")} ${y.fiscal_year}: ${amount(y, "reconciliation_difference")}`)));
     }
     document.getElementById("language").addEventListener("click", () => { language = language === "fa" ? "en" : "fa"; if (previous) render(previous); });
+    function openOutput(kind) {
+        const first = years.indexOf(document.getElementById("year1").value);
+        const last = years.indexOf(document.getElementById("year2").value);
+        if (first < 0 || last < first) { status.textContent = text("بازه سال مالی نامعتبر است", "Invalid fiscal-year range"); return; }
+        const params = new URLSearchParams({ fiscal_years: JSON.stringify(years.slice(first, last + 1)),
+            finance_book: document.getElementById("book").value,
+            include_default_book_entries: document.getElementById("default-book").checked ? "1" : "0" });
+        let path = "/s07-print-preview";
+        if (kind !== "print") {
+            path = "/api/method/hamers_item_coding.eiva_cfo_reporting.s07_output.download";
+            params.set("kind", kind);
+        }
+        window.open(`${path}?${params.toString()}`, "_blank", "noopener");
+    }
+    ["xlsx"].forEach(kind => document.getElementById(kind).addEventListener("click", () => openOutput(kind)));
+    document.getElementById("print-preview").addEventListener("click", () => openOutput("print"));
     document.getElementById("run").addEventListener("click", () => {
         const first = years.indexOf(document.getElementById("year1").value);
         const last = years.indexOf(document.getElementById("year2").value);
