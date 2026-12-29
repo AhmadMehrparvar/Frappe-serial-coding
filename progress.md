@@ -193,3 +193,7 @@ A worker-only comparator runs the S02 parser once for each complete consecutive 
 ## S03: omitted liability total
 
 The isolated native adapter now verifies a missing Liability section through same-scope native calculations and unrounded values before supplying a zero total to the S02 parser. A three-year S00 comparison, zero-net liability activity and nonzero liability were tested in English and Persian on the marked worker. The no-account case is simulated. Retained earnings remains unidentified. See `docs/s03-native-liability-validation.md` for the native rule, evidence and limits.
+
+## S04 account coverage prototype
+
+The marked-worker validator records missing, overlapping and ambiguous posting-account selection using native Account Data filters. It separates calculated rows, native Balance Sheet signed amounts and semantic mapping diagnostics. Synthetic tests covered 37 accounts, omission 7 IRR, overlap 25,000 IRR, contra -10 IRR, zero-net turnover and company isolation. S02/S03 and finance regressions passed. The validator does not certify calculated formulas or public reports. See `docs/s04-account-coverage.md`.
