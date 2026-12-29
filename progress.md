@@ -197,3 +197,9 @@ The isolated native adapter now verifies a missing Liability section through sam
 ## S04 account coverage prototype
 
 The marked-worker validator records missing, overlapping and ambiguous posting-account selection using native Account Data filters. It separates calculated rows, native Balance Sheet signed amounts and semantic mapping diagnostics. Synthetic tests covered 37 accounts, omission 7 IRR, overlap 25,000 IRR, contra -10 IRR, zero-net turnover and company isolation. S02/S03 and finance regressions passed. The validator does not certify calculated formulas or public reports. See `docs/s04-account-coverage.md`.
+
+## S05 formula-path prototype
+
+A worker-only diagnostic traces native Account Data references through supported additive formulas to caller-selected totals. It keeps S04 selection status separate, checks native source values and independently calculated totals, and fails closed on unsupported paths and special profit sources. Tests covered repeated, cancelled and nested references, signs, closing years and permission denial. Target approval, special profit proof and public integration remain open. See `docs/s05-formula-inclusion.md`.
+
+Native `FinancialReportEngine` processing of the closed 2027 PoC returned GTA and GTL of 51,275 IRR but a PROFIT row of 75 IRR. The independent native Balance Sheet reported current and unclosed profit as zero. Matching grand totals did not validate the profit path. The prototype now also checks native dependency order and refuses disabled or hidden final targets.
