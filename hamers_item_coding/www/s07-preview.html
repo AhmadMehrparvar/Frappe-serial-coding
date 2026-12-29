@@ -1,0 +1,23 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div id="s07" class="container" dir="rtl">
+  <h2>پیش‌نمایش آزمایشی و تأییدنشده ترازنامه / Unapproved test preview</h2>
+  <p>شرکت آزمایشی S00 Synthetic IRR — نگاشت‌های GTA، GTL و سود آزمایشی هستند و تأیید مدیر مالی ندارند. / Synthetic company; GTA, GTL and profit references are experimental and not CFO-approved.</p>
+  <p>مرکز هزینه، پروژه، ابعاد حسابداری، ارز ارائه، فیلتر سند و بازه دفتر در این نمونه پشتیبانی نمی‌شوند. / Cost center, project, accounting dimensions, presentation currency, voucher and ledger filters are unsupported.</p>
+  <div class="row">
+    <label class="col-sm-3">سال اول / First year <select id="year1" class="form-control"><option value="_Test Fiscal Year 2025">2025</option><option value="2026">2026</option><option value="_Test Fiscal Year 2027" selected>2027</option></select></label>
+    <label class="col-sm-3">سال آخر / Last year <select id="year2" class="form-control"><option value="_Test Fiscal Year 2025">2025</option><option value="2026">2026</option><option value="_Test Fiscal Year 2027" selected>2027</option></select></label>
+    <label class="col-sm-3">دفتر مالی / Finance Book <input id="book" class="form-control" autocomplete="off"></label>
+    <label class="col-sm-3"><br><input id="default-book" type="checkbox" checked> ثبت‌های دفتر پیش‌فرض / Default book</label>
+  </div>
+  <p><button id="run" class="btn btn-primary">نمایش / Refresh</button> <button id="language" class="btn btn-default">English / فارسی</button></p>
+  <p id="status" role="status"></p><div id="results"></div>
+</div>
+<style>
+#s07 .s07-scroll { overflow-x:auto } #s07 table { min-width:850px; width:100%; table-layout:fixed }
+#s07 th, #s07 td { border:1px solid #d1d8dd; padding:7px; text-align:start; overflow-wrap:anywhere }
+#s07 .s07-total { font-weight:bold; background:#eef4f7 } #s07 .s07-warning { color:#9b2c2c; font-weight:bold }
+#s07 .s07-money { direction:ltr; text-align:end; white-space:nowrap }
+</style>
+<script src="/assets/hamers_item_coding/js/s07_preview.js"></script>
+{% endblock %}

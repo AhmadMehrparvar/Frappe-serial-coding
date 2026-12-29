@@ -1172,3 +1172,7 @@ The S06 bridge hard-checks the marked worker site and port, checks template snap
 ## S07 partial handoff
 
 `s07_currency_metadata.py` corrects segmented Currency column `options` in the isolated S06 result. It is not a UI and does not establish actual IRR/EUR screen formatting. S07 still needs the isolated preview route, an authorized synthetic template and review UI, status presentation, comparative layout, permission tests, browser screenshots, independent Excel/print/PDF checks, and release planning. Do not deploy or call this complete. See S06 restrictions in `docs/s06-two-sided-prototype.md`.
+
+## S07 isolated preview handoff
+
+The guarded `/s07-preview` website page calls `s07_preview.preview` and S06 only on the marked worker at `hamers.localhost`, port 13317. Its separate template is `S07 UNAPPROVED Preview`. The S00 worker setting `Eiva CFO Reporting Settings.enabled` was changed from 0 to 1 so the existing report-enabled guard passes. No permission or accounting records were changed for setup. Local browser screenshots are in `/workspace/s07-evidence/`. This is a Bootstrap website preview, not a native query report and not production ready. See `docs/s07-isolated-preview.md` for test scope, server command, financial values, and open checks.
