@@ -189,3 +189,7 @@ A non-whitelisted prototype parses ERPNext 16.62.0 Balance Sheet output on the m
 ## S03 independent fiscal-year comparison
 
 A worker-only comparator runs the S02 parser once for each complete consecutive fiscal year. It validates fiscal-year records, company assignment, overlaps, permissions, and supported filters. On the S00 fixture, separate 2026 and 2027 reports returned profit 75 and loss -200 in English and Persian. Tests also covered closed zero, unclosed prior profit, two finance books and a book-specific entry, repeat runs, and rollback. A third year is blocked because the native 2025 report omits a root total required by S02. Individual retained earnings remains unidentified. This is not a public report or production feature. See session-handoff.md.
+
+## S03: omitted liability total
+
+The isolated native adapter now verifies a missing Liability section through same-scope native calculations and unrounded values before supplying a zero total to the S02 parser. A three-year S00 comparison, zero-net liability activity and nonzero liability were tested in English and Persian on the marked worker. The no-account case is simulated. Retained earnings remains unidentified. See `docs/s03-native-liability-validation.md` for the native rule, evidence and limits.

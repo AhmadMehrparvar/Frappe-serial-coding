@@ -199,4 +199,13 @@ def execute_isolated(filters):
 	if filters.get("finance_book"):
 		frappe.has_permission("Finance Book", "select", filters["finance_book"], throw=True)
 	# Native errors propagate: never convert an exception into a numerical zero.
-	return parse_native_result(balance_sheet.execute(frappe._dict(filters.copy())))
+	native_filters = frappe._dict(filters.copy())
+	result = balance_sheet.execute(native_filters)
+	try:
+		return parse_native_result(result)
+	except UnsupportedNativeResult as exc:
+		if str(exc) != "Missing required native totals":
+			raise
+		from hamers_item_coding.eiva_cfo_reporting.s03_zero_liability import restore_verified_liability_total
+
+		return parse_native_result(restore_verified_liability_total(result, native_filters))
