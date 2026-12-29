@@ -199,6 +199,10 @@ class TwoSidedIntegrationTests(unittest.TestCase):
 			self.assertTrue(
 				any(c.get("fieldname", "").startswith("seg_1_") for c in row["presentation"]["columns"])
 			)
+			for column in row["presentation"]["columns"]:
+				if column.get("fieldtype") == "Currency":
+					prefix = "_".join(column["fieldname"].split("_")[:2])
+					self.assertEqual(column.get("options"), f"{prefix}_currency")
 			self.assertTrue(any(r.get("seg_1_account") == "NP" for r in row["presentation"]["rows"]))
 			period_column = next(
 				c["fieldname"]

@@ -17,6 +17,7 @@ from hamers_item_coding.eiva_cfo_reporting.s05_formula_coverage import (
 	_trace_target,
 	inspect_formula_inclusion,
 )
+from hamers_item_coding.eiva_cfo_reporting.s07_currency_metadata import fix_segment_currency_columns
 
 ROLES = {"asset", "liability", "equity", "current_profit", "unclosed_profit", "asset_total", "credit_total"}
 
@@ -150,7 +151,7 @@ def _render_year(template_name, native, refs, options, s05, snapshot):
 	values = {role: _one_value(by_ref[ref].values) for role, ref in refs.items()}
 	organizer = SegmentOrganizer(context.processed_rows)
 	placement = _placement(organizer, refs)
-	columns = context.raw_data.get("columns", [])
+	columns = fix_segment_currency_columns(context.raw_data.get("columns", []))
 	if not all(
 		any(c.get("fieldname", "").startswith(prefix) for c in columns) for prefix in ("seg_0_", "seg_1_")
 	):

@@ -209,3 +209,7 @@ Native `FinancialReportEngine` processing of the closed 2027 PoC returned GTA an
 A worker-only native template bridge injects independently validated current and unclosed profit into explicit zero placeholders, checks S04/S05 separately, traces both profit paths, reconciles each row to native and returns native segmented output. Synthetic three-year, closing, -200/75, contra, omission, overlap and duplicate cases were tested. PASS applies only to isolated numeric and segment structure; public reporting, approved targets, retained earnings, currency metadata, screen RTL and print/export remain unverified. See `docs/s06-two-sided-prototype.md`.
 
 The S06 bridge also refuses to render a numeric table when its native presentation collector differs from the earlier validated account balances. It only runs on the marked `hamers.localhost` worker with database port 13317. See the S06 evidence document for the financial checks and limitations.
+
+## S07 partial: segment currency metadata
+
+The isolated S06 output now points each native segmented Currency column to its own segment currency field. The metadata adapter copies columns, rejects missing segment fields and leaves amounts unchanged. The preview route, browser checks, EUR display, comparative interface, permissions, Excel, native print and PDF remain unimplemented or untested. This is not S07 completion.
