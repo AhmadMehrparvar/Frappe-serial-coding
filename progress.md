@@ -229,3 +229,7 @@ The isolated S06 preview no longer reads the System Manager-only settings docume
 ## S09: isolated report integration
 
 The existing Eiva Semantic Balance Sheet now offers a guarded two-sided comparison mode on the disposable worker. It keeps the legacy semantic mode and rejects unsupported filters. Financial checks and browser evidence are in `docs/s09-integrated-balance-sheet.md`. Current/non-current categories, semantic-level evaluation in the new mode, EUR and server PDF remain open. This is not a production release.
+
+## Stabilization 1 handoff
+
+Recorded browser, native comparison, permission, Excel and print-preview evidence for the three existing Eiva reports in `docs/stabilization-1-existing-reports.md`. The observed report PDF route fails because `wkhtmltopdf` is unavailable. The quick verification could not run Ruff because the executable is missing. The interrupted combined finance test run had no final summary and is not counted as passing. Existing gaps remain open, including full filter coverage, direct browser drill-down clicks, semantic account mappings and production approval.
