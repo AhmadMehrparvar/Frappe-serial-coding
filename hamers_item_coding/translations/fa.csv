@@ -186,3 +186,14 @@ Add Reviewed Levels,افزودن سطوح بررسی‌شده
 "Review and select the rows to add. Blank levels require manual selection. Existing mappings will be preserved. Save the settings to approve your changes.","ردیف‌های موردنظر را بررسی و انتخاب کنید. سطوح خالی به انتخاب دستی نیاز دارند. نگاشت‌های موجود حفظ می‌شوند. برای تأیید تغییرات تنظیمات را ذخیره کنید."
 Select at least one account row.,دست‌کم یک ردیف حساب انتخاب کنید.
 Select an account level for each selected row.,برای هر ردیف انتخاب‌شده سطح حساب را مشخص کنید.
+Balance Sheet View,نمای ترازنامه
+Semantic view,نمای سطوح حساب
+Two-sided test preview,پیش‌نمایش آزمایشی دوطرفه
+First fiscal year,سال مالی اول
+Second fiscal year,سال مالی دوم
+Third fiscal year,سال مالی سوم
+Assets,دارایی‌ها
+Equity and Liabilities,حقوق مالکانه و بدهی‌ها
+Unapproved synthetic preview: semantic and analytical filters are unavailable.,پیش‌نمایش آزمایشی تأییدنشده: فیلترهای معنایی و تحلیلی در دسترس نیستند.
+Select the first fiscal year to run the test preview.,برای اجرای پیش‌نمایش آزمایشی سال مالی اول را انتخاب کنید.
+Select the second fiscal year before the third.,پیش از سال سوم سال مالی دوم را انتخاب کنید.

@@ -1184,3 +1184,7 @@ The guarded `/s07-preview` website page calls `s07_preview.preview` and S06 only
 ## S08 finance preview access
 
 S06 invokes S05/S04 with semantic mapping disabled. S04 uses permission-checked Account records for company ancestry in that mode, while native coverage and formula checks remain active. `require_reporting` still checks the enabled flag, report and full ledger. The preview and output show semantic mapping as NOT EVALUATED. S04/S05 callers retain their old default behavior. Browser tests used and removed four temporary users without System Manager. The server PDF remains disabled. See `docs/s08-finance-preview-access.md`.
+
+## S09 isolated report integration
+
+The existing query-report route exposes `balance_sheet_view=two_sided` only through S09's strict S00 disposable guard. `s09_balance_sheet.py` builds native report-grid rows from S06 results, exposes status rows, and rejects unsupported filters. Existing semantic view remains the default. The report JavaScript clears and restores legacy filters while switching modes. Native XLSX cells are numeric after a guarded Decimal conversion. The numeric conversion rejects values beyond 15 significant digits or values that do not round-trip. Current/non-current and semantic-level mapping are NOT EVALUATED in the two-sided mode. Server PDF remains blocked by missing wkhtmltopdf. See `docs/s09-integrated-balance-sheet.md`.

@@ -167,6 +167,22 @@ class TwoSidedIntegrationTests(unittest.TestCase):
 		def run(years, options=None):
 			return execute_prototype(company, name, years, refs, options)["years"]
 
+		def s09(years, options=None):
+			from hamers_item_coding.eiva_cfo_reporting.balance_sheet import execute
+
+			filters = {
+				"balance_sheet_view": "two_sided",
+				"company": company,
+				"include_default_book_entries": 1,
+			}
+			filters.update({f"comparison_year_{i}": value for i, value in enumerate(years, 1)})
+			filters.update(options or {})
+			with (
+				patch("hamers_item_coding.eiva_cfo_reporting.s09_balance_sheet.require_preview_access"),
+				patch("hamers_item_coding.eiva_cfo_reporting.s09_balance_sheet.TEMPLATE", name),
+			):
+				return execute(filters)
+
 		def expected(row, numbers, ready="PASS"):
 			keys = ("asset", "liability", "equity", "current_profit", "unclosed_profit", "credit_total")
 			self.assertEqual(tuple(row["prototype"][key] for key in keys), numbers)
@@ -255,6 +271,10 @@ class TwoSidedIntegrationTests(unittest.TestCase):
 			template.insert()
 			years = ["_Test Fiscal Year 2025", "2026", "_Test Fiscal Year 2027"]
 			closed = run(years)
+			_, integrated, message, *_ = s09(years)
+			self.assertEqual([integrated[-1][f"asset_{i}"] for i in range(3)], [1000, 51075, 51275])
+			self.assertEqual([integrated[-1][f"credit_{i}"] for i in range(3)], [1000, 51075, 51275])
+			self.assertIn("UNAPPROVED", message)
 			for row, values in zip(
 				closed,
 				[
@@ -310,6 +330,15 @@ class TwoSidedIntegrationTests(unittest.TestCase):
 			journal("Administrative Expenses - S00", "Cash - S00", 200)
 			loss = run(["_Test Fiscal Year 2027"])[0]
 			expected(loss, (51075, 25000, 26200, -200, 75, 51075))
+			_, integrated_loss, _, *_ = s09(["_Test Fiscal Year 2027"])
+			current = next(row for row in integrated_loss if "Current profit" in row.get("credit_label", ""))
+			unclosed = next(
+				row for row in integrated_loss if "Unclosed profit" in row.get("credit_label", "")
+			)
+			self.assertEqual((current["credit_0"], unclosed["credit_0"]), (-200, 75))
+			self.assertEqual(
+				(integrated_loss[-1]["asset_0"], integrated_loss[-1]["credit_0"]), (51075, 51075)
+			)
 			journal("Depreciation - S00", "Accumulated Depreciation - S00", 10, "Depreciation Entry")
 			contra = run(["_Test Fiscal Year 2027"])[0]
 			expected(contra, (51065, 25000, 26200, -210, 75, 51065))
@@ -325,6 +354,7 @@ class TwoSidedIntegrationTests(unittest.TestCase):
 			template.save()
 			omission = run(["_Test Fiscal Year 2027"])[0]
 			self.assertEqual(omission["overall_readiness"], "NOT VERIFIED")
+			self.assertIn("NOT VERIFIED", s09(["_Test Fiscal Year 2027"])[2])
 			self.assertEqual(omission["selection_coverage"]["status"], "PASS")
 			self.assertEqual(
 				(omission["prototype"]["asset_total"], omission["native"]["asset"]), (51065, 51072)
@@ -345,6 +375,7 @@ class TwoSidedIntegrationTests(unittest.TestCase):
 			template.save()
 			overlap = run(["_Test Fiscal Year 2027"])[0]
 			self.assertEqual(overlap["overall_readiness"], "NOT VERIFIED")
+			self.assertIn("NOT VERIFIED", s09(["_Test Fiscal Year 2027"])[2])
 			self.assertEqual(overlap["selection_coverage"]["counts"].get("overlap"), 1)
 			self.assertEqual(
 				(
@@ -394,6 +425,8 @@ class TwoSidedIntegrationTests(unittest.TestCase):
 			unsupported = run(["_Test Fiscal Year 2027"])[0]
 			self.assertEqual(unsupported["overall_readiness"], "NOT VERIFIED")
 			self.assertIsNone(unsupported["presentation"])
+			with self.assertRaises(frappe.ValidationError):
+				s09(["_Test Fiscal Year 2027"])
 			template.reload()
 			next(r for r in template.rows if r.reference_code == "GTL").calculation_formula = "L+E+NP+UP"
 			template.save()
@@ -410,6 +443,15 @@ class TwoSidedIntegrationTests(unittest.TestCase):
 			)[0]
 			expected(book_a, (51067, 25000, 26207, -215, 75, 51067))
 			expected(book_b, (51072, 25000, 26207, -210, 75, 51072))
+			for book, native in (("S06 Test Book A", book_a), ("S06 Test Book B", book_b)):
+				_, integrated_book, _, *_ = s09(["_Test Fiscal Year 2027"], {"finance_book": book})
+				self.assertEqual(integrated_book[-1]["asset_0"], native["native"]["asset"])
+				self.assertEqual(integrated_book[-1]["credit_0"], native["native"]["total"])
+			book_only = {"finance_book": "S06 Test Book A", "include_default_book_entries": 0}
+			book_only_native = run(["_Test Fiscal Year 2027"], book_only)[0]
+			_, integrated_only, _, *_ = s09(["_Test Fiscal Year 2027"], book_only)
+			self.assertEqual(integrated_only[-1]["asset_0"], book_only_native["native"]["asset"])
+			self.assertEqual(integrated_only[-1]["credit_0"], book_only_native["native"]["total"])
 			with patch(
 				"hamers_item_coding.eiva_cfo_reporting.s06_two_sided.compare_fiscal_years",
 				side_effect=RuntimeError("native failed"),

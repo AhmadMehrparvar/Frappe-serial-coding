@@ -1,15 +1,90 @@
+const eivaS09LegacyFields = ["fiscal_year", "from_date", "to_date", "account_level", "account_scope", "voucher_type", "voucher_subtype", "voucher_category", "voucher_from", "voucher_to", "cost_center", "project", "dimension_field", "dimension_value"];
+const eivaS09YearFields = ["comparison_year_1", "comparison_year_2", "comparison_year_3"];
+
+function eivaS09WaitForYear(report, message = __("Select the first fiscal year to run the test preview.")) {
+    if (report.last_ajax) report.last_ajax.abort();
+    report.data = [];
+    report.hide_loading_screen();
+    report.toggle_report(false);
+    report.toggle_print_buttons(false);
+    report.toggle_message(true, message);
+}
+
+function eivaS09InstallRefreshGate(report) {
+    if (report._s09_refresh_installed) return;
+    const refresh = frappe.views.QueryReport.prototype.refresh;
+    report.refresh = frappe.utils.throttle((...args) => {
+        if (report.report_name === "Eiva Semantic Balance Sheet" && report.get_filter_value("balance_sheet_view", false) === "two_sided") {
+            const first = report.get_filter_value("comparison_year_1", false);
+            const second = report.get_filter_value("comparison_year_2", false);
+            const third = report.get_filter_value("comparison_year_3", false);
+            if (!first || (third && !second)) {
+                eivaS09WaitForYear(report, !first ? __("Select the first fiscal year to run the test preview.") : __("Select the second fiscal year before the third."));
+                return Promise.resolve();
+            }
+        }
+        return refresh.apply(report, args);
+    }, 300);
+    report._s09_refresh_installed = true;
+}
+
+async function eivaS09SetView(report, initial = false) {
+    const twoSided = report.get_filter_value("balance_sheet_view") === "two_sided";
+    report._no_refresh = true;
+    try {
+        if (twoSided && !report._s09_active) {
+            report._s09_saved = {};
+            for (const name of eivaS09LegacyFields) {
+                const field = report.get_filter(name, false);
+                if (!field) continue;
+                report._s09_saved[name] = {value: field.get_value(), required: field.df.reqd};
+                field.df.reqd = 0;
+                await field.set_value("");
+            }
+        } else if (!twoSided && report._s09_active) {
+            for (const name of eivaS09YearFields) await report.get_filter(name).set_value("");
+            for (const [name, saved] of Object.entries(report._s09_saved || {})) {
+                const field = report.get_filter(name);
+                field.df.reqd = saved.required;
+                await field.set_value(saved.value || "");
+            }
+        }
+        for (const name of eivaS09LegacyFields) report.toggle_filter_display(name, twoSided);
+        for (const name of eivaS09YearFields) report.toggle_filter_display(name, !twoSided);
+        report._s09_active = twoSided;
+        if (window.eiva?.finance?.enhance_collapse) window.eiva.finance.enhance_collapse(report);
+    } finally { report._no_refresh = false; }
+    if (!initial) {
+        if (twoSided) frappe.show_alert({message: __("Unapproved synthetic preview: semantic and analytical filters are unavailable."), indicator: "orange"}, 8);
+        report.previous_filters = null;
+        if (twoSided && !report.get_filter_value("comparison_year_1")) {
+            eivaS09WaitForYear(report);
+            return;
+        }
+        report.refresh(true);
+    }
+}
+
 frappe.query_reports["Eiva Semantic Balance Sheet"] = {
     collapsible_filters: true,
     separate_check_filters: true,
     onload(report) {
+        eivaS09InstallRefreshGate(report);
+        report._s09_active = false;
+        report._s09_saved = null;
+        const viewReady = eivaS09SetView(report, true);
         frappe.require("/assets/hamers_item_coding/js/eiva_report_controls.js", () => eiva.finance.setup_report_controls(report, __("Advanced Filters"), __("Export Excel")));
         $(report.page.wrapper).off("click.eiva-evidence").on("click.eiva-evidence", "[data-eiva-evidence]", function (event) {
             event.preventDefault();
             const account = this.dataset.eivaEvidence;
             frappe.require("/assets/hamers_item_coding/js/eiva_evidence.js", () => eiva.finance.evidence(report, account));
         });
+        return viewReady;
     },
     formatter(value, row, column, data, default_formatter) {
+        if (column.fieldname === "asset_label" || column.fieldname === "credit_label") {
+            return frappe.utils.escape_html(value ?? "");
+        }
         if (column.fieldname === "account_name" && data?.evidence_account) {
             const account = frappe.utils.escape_html(data.evidence_account);
             return `<a href="#" data-eiva-evidence="${account}">${frappe.utils.escape_html(value)}</a>`;
@@ -17,6 +92,13 @@ frappe.query_reports["Eiva Semantic Balance Sheet"] = {
         return default_formatter(value, row, column, data);
     },
     filters: [
+        { fieldname: "balance_sheet_view", label: __("Balance Sheet View"), fieldtype: "Select", options: [
+            { label: __("Semantic view"), value: "" },
+            { label: __("Two-sided test preview"), value: "two_sided" },
+        ], on_change: report => eivaS09SetView(report) },
+        { fieldname: "comparison_year_1", label: __("First fiscal year"), fieldtype: "Link", options: "Fiscal Year" },
+        { fieldname: "comparison_year_2", label: __("Second fiscal year"), fieldtype: "Link", options: "Fiscal Year" },
+        { fieldname: "comparison_year_3", label: __("Third fiscal year"), fieldtype: "Link", options: "Fiscal Year" },
         { fieldname: "company", label: __("Company"), fieldtype: "Link", options: "Company", reqd: 1,
             default: frappe.defaults.get_user_default("Company") },
         { fieldname: "fiscal_year", label: __("Fiscal Year"), fieldtype: "Link", options: "Fiscal Year", reqd: 1,

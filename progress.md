@@ -225,3 +225,7 @@ The disposable preview now has an app-owned Frappe XLSX export and print page. T
 ## S08 finance preview permissions
 
 The isolated S06 preview no longer reads the System Manager-only settings document to perform native account coverage. It explicitly marks semantic mapping as not evaluated. S04 and S05 keep their original default settings permission for callers that request that diagnostic. Disposable browser tests checked a finance user without System Manager and denied users with account or company restrictions. See `docs/s08-finance-preview-access.md`.
+
+## S09: isolated report integration
+
+The existing Eiva Semantic Balance Sheet now offers a guarded two-sided comparison mode on the disposable worker. It keeps the legacy semantic mode and rejects unsupported filters. Financial checks and browser evidence are in `docs/s09-integrated-balance-sheet.md`. Current/non-current categories, semantic-level evaluation in the new mode, EUR and server PDF remain open. This is not a production release.
