@@ -105,6 +105,10 @@ def has_unreviewed_call(app, file, tree):
 	rollbacks = {
 		(
 			"eiva_cfo_reporting/test_company_balance_sheet.py",
+			"test_company_closing_baseline_against_native",
+		): "eiva_company_closing_baseline",
+		(
+			"eiva_cfo_reporting/test_company_balance_sheet.py",
 			"test_configured_balance_and_fail_closed_paths",
 		): "eiva_company_profile",
 		(

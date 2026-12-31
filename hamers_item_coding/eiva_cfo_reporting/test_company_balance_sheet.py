@@ -5,6 +5,7 @@ import os
 import unittest
 
 import frappe
+from frappe import _
 
 from hamers_item_coding.eiva_cfo_reporting.balance_sheet import execute
 from hamers_item_coding.eiva_cfo_reporting.s02_native_profit import require_disposable_site
@@ -33,6 +34,7 @@ FILTERS = {
 	"comparison_year_3": "_Test Fiscal Year 2027",
 	"include_default_book_entries": 1,
 }
+CLOSING_VOUCHER = "ACC-PCV-2026-00002"
 
 
 def make_profile():
@@ -102,6 +104,82 @@ def make_profile():
 
 @unittest.skipUnless(os.environ.get("EIVA_COMPANY_TEST") == "1", "requires disposable worker opt-in")
 class CompanyBalanceSheetTests(unittest.TestCase):
+	def test_company_closing_baseline_against_native(self):
+		require_disposable_site()
+		self.assertEqual(frappe.local.site, "hamers.localhost")
+		self.assertEqual(str(frappe.conf.db_port), "13317")
+		user, language = frappe.session.user, frappe.local.lang
+		frappe.set_user("Administrator")
+		frappe.local.lang = "en"
+		frappe.db.savepoint("eiva_company_closing_baseline")
+		try:
+			voucher = frappe.get_doc("Period Closing Voucher", CLOSING_VOUCHER)
+			self.assertEqual((voucher.company, voucher.docstatus), (COMPANY, 1))
+			make_profile()
+			years = ("2026", "_Test Fiscal Year 2027")
+			self._assert_closing_baseline(years, [(51075, 25000, 26075, 0, 0), (51275, 25000, 26275, 0, 0)])
+			center = frappe.db.get_value("Company", COMPANY, "cost_center")
+			frappe.get_doc(
+				{
+					"doctype": "Journal Entry",
+					"voucher_type": "Journal Entry",
+					"company": COMPANY,
+					"posting_date": "2027-10-04",
+					"accounts": [
+						{
+							"account": "Administrative Expenses - S00",
+							"debit_in_account_currency": 200,
+							"cost_center": center,
+						},
+						{"account": "Cash - S00", "credit_in_account_currency": 200, "cost_center": center},
+					],
+				}
+			).insert().submit()
+			self._assert_closing_baseline(
+				years, [(51075, 25000, 26075, 0, 0), (51075, 25000, 26275, -200, 0)]
+			)
+			voucher.cancel()
+			self.assertEqual(voucher.docstatus, 2)
+			self._assert_closing_baseline(
+				years, [(51075, 25000, 26000, 75, 0), (51075, 25000, 26200, -200, 75)]
+			)
+		finally:
+			frappe.db.rollback(save_point="eiva_company_closing_baseline")
+			frappe.set_user(user)
+			frappe.local.lang = language
+		self.assertEqual(frappe.db.get_value("Period Closing Voucher", CLOSING_VOUCHER, "docstatus"), 1)
+		self.assertFalse(frappe.db.exists(PROFILE, COMPANY))
+
+	def _assert_closing_baseline(self, years, expected):
+		filters = {
+			**FILTERS,
+			"comparison_year_1": years[0],
+			"comparison_year_2": years[1],
+			"comparison_year_3": "",
+		}
+		report = execute(filters)[1]
+		for index, (year, amounts) in enumerate(zip(years, expected, strict=True)):
+			with self.subTest(year=year, expected=amounts):
+				asset, liabilities, equity, current_profit, unclosed_profit = amounts
+				expected_values = (*amounts, asset)
+				self.assertEqual(_native_closing_values(year), expected_values)
+				credit = {
+					row["credit_label"]: row[f"credit_{index}"] for row in report if row["credit_label"]
+				}
+				self.assertEqual(report[-1][f"asset_{index}"], asset)
+				self.assertEqual(
+					[
+						credit[_("Total liabilities")],
+						credit[_("Equity")],
+						credit[_("Current-year profit or loss")],
+						credit[_("Unclosed prior-year profit or loss")],
+						credit[_("Total equity and liabilities")],
+					],
+					[liabilities, equity, current_profit, unclosed_profit, asset],
+				)
+				self.assertEqual(liabilities + equity + current_profit + unclosed_profit, asset)
+				self.assertEqual(report[-2][f"asset_{index}"], 0)
+
 	def test_configured_balance_and_fail_closed_paths(self):
 		require_disposable_site()
 		user = frappe.session.user
@@ -131,3 +209,47 @@ class CompanyBalanceSheetTests(unittest.TestCase):
 		finally:
 			frappe.db.rollback(save_point="eiva_company_profile")
 			frappe.set_user(user)
+
+
+def _native_closing_values(year):
+	from erpnext.accounts.report.balance_sheet.balance_sheet import execute as native_execute
+
+	dates = frappe.db.get_value("Fiscal Year", year, ["year_start_date", "year_end_date"], as_dict=True)
+	columns, rows, *_ = native_execute(
+		frappe._dict(
+			company=COMPANY,
+			from_fiscal_year=year,
+			to_fiscal_year=year,
+			period_start_date=str(dates.year_start_date),
+			period_end_date=str(dates.year_end_date),
+			filter_based_on="Date Range",
+			periodicity="Yearly",
+			accumulated_values=1,
+			selected_view="Report",
+			include_default_book_entries=1,
+		)
+	)
+	(period,) = [
+		c["fieldname"] for c in columns if c["fieldtype"] == "Currency" and c["fieldname"] != "total"
+	]
+
+	def amount(label, *, allow_absent=False):
+		matches = [row[period] for row in rows if row.get("account") == f"'{label}'"]
+		if allow_absent and not matches:
+			return 0
+		(value,) = matches
+		return value
+
+	# The native report places its provisional row immediately before the
+	# credit total. A valid zero-profit row can omit the account label.
+	current = rows[-2]
+	if current.get("account") not in (None, "'Provisional Profit / Loss (Credit)'"):
+		raise AssertionError("Unexpected native provisional row")
+	return (
+		amount("Total Asset (Debit)"),
+		amount("Total Liability (Credit)"),
+		amount("Total Equity (Credit)"),
+		current[period],
+		amount("Unclosed Fiscal Years Profit / Loss (Credit)", allow_absent=True),
+		amount("Total (Credit)"),
+	)

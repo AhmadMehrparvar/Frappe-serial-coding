@@ -241,3 +241,7 @@ Combined the demo with current `main` on `codex/eiva-cfo-main-upgrade`. The cand
 ## Company two-sided Balance Sheet
 
 Added a reviewed profile per company with explicit current and non-current sections. The configured view requires complete coverage and native reconciliation. Cloud patched wkhtmltopdf produced verified native report PDFs. See docs/eiva-company-balance-sheet.md for evidence and the open HamersPlasma acceptance.
+
+## Configured Balance Sheet closing baseline
+
+Added a rollback-only comparison of the configured company report and raw native ERPNext output. It checks two years with a submitted and cancelled closing voucher, with and without a current-year loss. The report totals stay the same when 75 IRR moves between equity and unclosed prior-year profit. See docs/eiva-company-balance-sheet.md for the result table.

@@ -59,3 +59,33 @@ included the synthetic period turnover of 50,165 IRR.
 HamersPlasma still needs a reviewed company template and acceptance on a
 site copy with its actual data. The Cloud PDF test does not install the
 dependency on another Bench.
+
+## Closing baseline for retained earnings
+
+The configured report and raw native ERPNext output matched the following
+synthetic balances. The test uses the default Finance Book scope and runs
+each year independently. Figures are IRR. Total is the same on both sides.
+
+| Closing state | Year | Liabilities | Equity | Current profit or loss | Unclosed prior profit | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Submitted 2026 closing voucher | 2026 | 25,000 | 26,075 | 0 | 0 | 51,075 |
+| Submitted 2026 closing voucher | 2027 | 25,000 | 26,275 | 0 | 0 | 51,275 |
+| Submitted 2026 closing voucher and 2027 loss | 2026 | 25,000 | 26,075 | 0 | 0 | 51,075 |
+| Submitted 2026 closing voucher and 2027 loss | 2027 | 25,000 | 26,275 | -200 | 0 | 51,075 |
+| Cancelled 2026 closing voucher and 2027 loss | 2026 | 25,000 | 26,000 | 75 | 0 | 51,075 |
+| Cancelled 2026 closing voucher and 2027 loss | 2027 | 25,000 | 26,200 | -200 | 75 | 51,075 |
+
+For 2027 with the same loss, the 75 moves between equity and unclosed
+prior profit. It never appears in both. An independent retained earnings
+line must leave these statement totals unchanged.
+
+The opt-in test is in `hamers_item_coding.eiva_cfo_reporting.test_company_balance_sheet`.
+Run it with Bench Python, initialized on the marked disposable worker,
+and `EIVA_COMPANY_TEST=1`. The test uses an existing submitted synthetic
+closing voucher, a temporary loss journal and a rollback savepoint. It
+confirms that the closing voucher is still submitted after rollback.
+This baseline does not establish a retained earnings account for HamersPlasma.
+
+All 62 finance tests and 13 Harness tests passed. The row fingerprints
+for companies, accounts, GL entries, items, item groups and code allocations
+matched before and after the finance suite.
