@@ -25,6 +25,14 @@ UNCLOSED = "Unclosed Fiscal Years Profit / Loss (Credit)"
 
 def execute(filters=None):
     filters = filters or {}
+    if filters.get("balance_sheet_view") == "two_sided":
+        from hamers_item_coding.eiva_cfo_reporting.s09_balance_sheet import execute_two_sided
+
+        return execute_two_sided(filters)
+    if filters.get("balance_sheet_view"):
+        frappe.throw(_("Invalid Balance Sheet view."))
+    if "balance_sheet_view" in filters:
+        filters = {key: value for key, value in filters.items() if key != "balance_sheet_view"}
     require_reporting(REPORT, filters)
     shared = analytical_filters(filters)
     native, level = _validate_filters({k: v for k, v in filters.items() if k not in shared.keys})

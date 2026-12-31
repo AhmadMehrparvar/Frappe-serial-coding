@@ -5,6 +5,9 @@ frappe.query_reports["Eiva Account Ledgers"] = {
     name_field: "account_name",
     initial_depth: 2,
     async onload(report) {
+        const levels = report.get_filter("account_levels");
+        await levels.set_options();
+        levels.update_status();
         if (!report.get_filter_value("account_levels")?.length) {
             await report.get_filter("account_levels").set_value(["general"]);
         }
@@ -22,11 +25,11 @@ frappe.query_reports["Eiva Account Ledgers"] = {
             default: erpnext.utils.get_fiscal_year(frappe.datetime.get_today(), true)[2] },
         { fieldname: "account_levels", label: __("Account Levels"), fieldtype: "MultiSelectList", reqd: 1,
             default: ["general"], get_data: (txt) => [
-                { label: __("General Account"), value: "general" },
-                { label: __("Subsidiary Account"), value: "subsidiary" },
-                { label: __("Fixed Detail 1"), value: "fixed_detail_1" },
-                { label: __("Fixed Detail 2"), value: "fixed_detail_2" },
-                { label: __("Floating Detail"), value: "floating" },
+                { label: __("General Account"), value: "general", description: "" },
+                { label: __("Subsidiary Account"), value: "subsidiary", description: "" },
+                { label: __("Fixed Detail 1"), value: "fixed_detail_1", description: "" },
+                { label: __("Fixed Detail 2"), value: "fixed_detail_2", description: "" },
+                { label: __("Floating Detail"), value: "floating", description: "" },
             ].filter(({ label, value }) => !txt || label.includes(txt) || value.includes(txt)) },
         { fieldname: "account_scope", label: __("Account Scope"), fieldtype: "Link", options: "Account",
             get_query: () => ({ filters: { company: frappe.query_report.get_filter_value("company") } }) },
