@@ -42,7 +42,7 @@ eiva.finance.setup_report_controls = (report, advancedLabel, excelLabel) => {
     if (titles[report.report_name]) report.page.set_title(titles[report.report_name]);
     eiva.finance.enhance_collapse(report);
     report.page.add_inner_button(__("Clear filters"), async () => {
-        const primary = new Set(["company", "fiscal_year", "from_date", "to_date", "account_level", "account_levels", "trial_balance_format"]);
+        const primary = new Set(["company", "fiscal_year", "from_date", "to_date", "account_level", "account_levels", "trial_balance_format", "balance_sheet_view", "comparison_year_1", "comparison_year_2", "comparison_year_3"]);
         const filters = report.filters.filter((filter) => !primary.has(filter.df.fieldname));
         report._no_refresh = true;
         try {
@@ -71,7 +71,8 @@ eiva.finance.enhance_collapse = (report) => {
         button.parent().css({display: "", "align-items": "", gap: ""});
         button.detach();
         report.filters.forEach((filter) => $(filter.wrapper).removeClass("hidden"));
-        const inputs = report.filters.filter((filter) => filter.df.fieldtype !== "Check");
+        const inputs = report.filters.filter((filter) => filter.df.fieldtype !== "Check" && !$(filter.wrapper).hasClass("hide-control"));
+        if (!inputs.length) return;
         const firstTop = inputs[0].wrapper.getBoundingClientRect().top;
         let count = 0;
         for (const filter of inputs) {
@@ -79,7 +80,7 @@ eiva.finance.enhance_collapse = (report) => {
             count++;
         }
         if (count) {
-            report.filter_row_length = count;
+            report.filter_row_length = report.filters.indexOf(inputs[count - 1]) + 1;
             const wrapper = $(inputs[count - 1].wrapper);
             wrapper.append(button).css({display: "flex", "align-items": "center", gap: "5px"});
             report.handle_filter_styles(wrapper);

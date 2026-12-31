@@ -1,0 +1,132 @@
+{
+ "doctype": "DocType",
+ "name": "Eiva CFO Balance Sheet Profile",
+ "module": "Eiva CFO Reporting",
+ "engine": "InnoDB",
+ "autoname": "field:company",
+ "field_order": [
+  "company",
+  "enabled",
+  "report_template",
+  "template_digest",
+  "asset",
+  "liability",
+  "equity",
+  "noncurrent_asset",
+  "current_asset",
+  "noncurrent_liability",
+  "current_liability",
+  "current_profit",
+  "unclosed_profit",
+  "asset_total",
+  "credit_total"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1,
+   "search_index": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "enabled",
+   "label": "Enable company two-sided Balance Sheet",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "report_template",
+   "label": "Financial Report Template",
+   "fieldtype": "Link",
+   "options": "Financial Report Template",
+   "reqd": 1
+  },
+  {
+   "fieldname": "template_digest",
+   "label": "Reviewed template revision",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "asset",
+   "label": "Assets subtotal reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "liability",
+   "label": "Liabilities subtotal reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "equity",
+   "label": "Equity reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "noncurrent_asset",
+   "label": "Non-current assets reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "current_asset",
+   "label": "Current assets reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "noncurrent_liability",
+   "label": "Non-current liabilities reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "current_liability",
+   "label": "Current liabilities reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "current_profit",
+   "label": "Current-year profit reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "unclosed_profit",
+   "label": "Unclosed prior-year profit reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "asset_total",
+   "label": "Assets grand total reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "credit_total",
+   "label": "Equity and liabilities grand total reference",
+   "fieldtype": "Data",
+   "reqd": 1
+  }
+ ],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ]
+}

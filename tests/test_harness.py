@@ -189,6 +189,20 @@ class HarnessTests(unittest.TestCase):
 		with self.assertRaisesRegex(ValueError, "Security-sensitive"):
 			security(app)
 		test_file.unlink()
+		finance_dir = app / "eiva_cfo_reporting"
+		finance_dir.mkdir()
+		finance_test = finance_dir / "test_s08_permissions.py"
+		finance_test.write_text(
+			"def test_finance_and_restriction_boundaries():\n"
+			"    frappe.db.savepoint('s08_roles')\n"
+			"    frappe.db.rollback(save_point='s08_roles')\n"
+		)
+		security(app)
+		with finance_test.open("a") as output:
+			output.write("    frappe.db.rollback()\n")
+		with self.assertRaisesRegex(ValueError, "Security-sensitive"):
+			security(app)
+		finance_test.unlink()
 		(app / "production.py").write_text("frappe.db.rollback(save_point='failed_item_insert')\n")
 		with self.assertRaisesRegex(ValueError, "Security-sensitive"):
 			security(app)

@@ -173,3 +173,71 @@ See [Hamers development](docs/hamers-development.md) for runtime commands, versi
 ## Native financial report filters
 
 The three financial reports use Frappe's collapsible filters and separate checkbox area. Added a reset action, hidden-filter count, and report-scoped RTL and resize handling. Fast checks, 15 finance unit tests, 13 harness tests, synthetic combined filters, Persian Desk at desktop and mobile widths, and spreadsheet exports passed. Print HTML and Chromium PDF rendered. Frappe PDF returned HTTP 500 because wkhtmltopdf is absent; physical printing and production data were not tested.
+
+## Account-level proposals
+
+Added a settings dialog for company-scoped, reviewable account-level proposals. Only four explicit HamersPlasma rules are proposed after matching account title and parent number; other accounts remain unclassified. The dialog adds only selected rows to the unsaved settings form and preserves existing mappings. Two focused unit tests and a read-only Desk exercise passed; 179 accounts returned four suggestions. Save and reload on the isolated site passed, including excluding the saved mapping on the next proposal. Persian browser rendering remains unverified.
+
+## Account-level proposal repeat and display checks
+
+On the isolated worker, adding a new mapping while one already existed, reopening before and after save, editing and deleting a mapping, and rejecting a duplicate all passed. A simulated out-of-order company response confirmed stale suggestions are discarded and the add action is disabled while loading. The Frappe MultiSelectList undefined description issue was corrected; English and Persian default labels were observed. Fast verification and 17 focused financial tests passed. The worker's test settings and user language were restored.
+
+## S02 isolated native profit parser
+
+A non-whitelisted prototype parses ERPNext 16.62.0 Balance Sheet output on the marked S00 worker only. It rejects unknown structures, unsupported filters, cross-year comparisons, and unreconciled totals. Native accumulated multi-year profit combines years, so it cannot be called individual-year profit. Real English and Persian worker tests covered closed zero, current profit 75, unclosed profit 75, and loss -200. Tests used rollback. Seven parser tests, 17 finance tests, and fast checks passed. The prototype is not production-ready. Individual retained-earnings account identification, cross-year profit, more period and permission cases, native PDF, and template account coverage remain open. See session-handoff.md.
+
+## S03 independent fiscal-year comparison
+
+A worker-only comparator runs the S02 parser once for each complete consecutive fiscal year. It validates fiscal-year records, company assignment, overlaps, permissions, and supported filters. On the S00 fixture, separate 2026 and 2027 reports returned profit 75 and loss -200 in English and Persian. Tests also covered closed zero, unclosed prior profit, two finance books and a book-specific entry, repeat runs, and rollback. A third year is blocked because the native 2025 report omits a root total required by S02. Individual retained earnings remains unidentified. This is not a public report or production feature. See session-handoff.md.
+
+## S03: omitted liability total
+
+The isolated native adapter now verifies a missing Liability section through same-scope native calculations and unrounded values before supplying a zero total to the S02 parser. A three-year S00 comparison, zero-net liability activity and nonzero liability were tested in English and Persian on the marked worker. The no-account case is simulated. Retained earnings remains unidentified. See `docs/s03-native-liability-validation.md` for the native rule, evidence and limits.
+
+## S04 account coverage prototype
+
+The marked-worker validator records missing, overlapping and ambiguous posting-account selection using native Account Data filters. It separates calculated rows, native Balance Sheet signed amounts and semantic mapping diagnostics. Synthetic tests covered 37 accounts, omission 7 IRR, overlap 25,000 IRR, contra -10 IRR, zero-net turnover and company isolation. S02/S03 and finance regressions passed. The validator does not certify calculated formulas or public reports. See `docs/s04-account-coverage.md`.
+
+## S05 formula-path prototype
+
+A worker-only diagnostic traces native Account Data references through supported additive formulas to caller-selected totals. It keeps S04 selection status separate, checks native source values and independently calculated totals, and fails closed on unsupported paths and special profit sources. Tests covered repeated, cancelled and nested references, signs, closing years and permission denial. Target approval, special profit proof and public integration remain open. See `docs/s05-formula-inclusion.md`.
+
+Native `FinancialReportEngine` processing of the closed 2027 PoC returned GTA and GTL of 51,275 IRR but a PROFIT row of 75 IRR. The independent native Balance Sheet reported current and unclosed profit as zero. Matching grand totals did not validate the profit path. The prototype now also checks native dependency order and refuses disabled or hidden final targets.
+
+## S06 isolated native two-sided bridge
+
+A worker-only native template bridge injects independently validated current and unclosed profit into explicit zero placeholders, checks S04/S05 separately, traces both profit paths, reconciles each row to native and returns native segmented output. Synthetic three-year, closing, -200/75, contra, omission, overlap and duplicate cases were tested. PASS applies only to isolated numeric and segment structure; public reporting, approved targets, retained earnings, currency metadata, screen RTL and print/export remain unverified. See `docs/s06-two-sided-prototype.md`.
+
+The S06 bridge also refuses to render a numeric table when its native presentation collector differs from the earlier validated account balances. It only runs on the marked `hamers.localhost` worker with database port 13317. See the S06 evidence document for the financial checks and limitations.
+
+## S07 partial: segment currency metadata
+
+The isolated S06 output now points each native segmented Currency column to its own segment currency field. The metadata adapter copies columns, rejects missing segment fields and leaves amounts unchanged. The preview route, browser checks, EUR display, comparative interface, permissions, Excel, native print and PDF remain unimplemented or untested. This is not S07 completion.
+
+## S07 isolated browser preview
+
+The S07 worker-only preview runs S02–S06 with explicit experimental template references. The Persian and English browser checks passed for the existing IRR fixture and three independent years. Guest and an existing non-finance user were denied. The report-enabled setting was turned on only for the disposable worker. S07 remains PARTIAL: actual EUR, native Excel, report print and PDF, non-admin finance and row-restricted users, and negative financial scenarios in the browser remain open. See `docs/s07-isolated-preview.md`.
+
+## S07 follow-up: isolated outputs and access
+
+The disposable preview now has an app-owned Frappe XLSX export and print page. Three-year numeric XLSX cells, browser print, and browser-generated PDF were checked. Frappe's configured Chrome PDF endpoint stalled on CDP DOM.enable and remains disabled. A temporary non-admin finance plus System Manager user passed, and an Account-restricted version was denied. Real EUR and the native Desk report print/export paths remain open. See `docs/s07-isolated-preview.md`.
+
+## S08 finance preview permissions
+
+The isolated S06 preview no longer reads the System Manager-only settings document to perform native account coverage. It explicitly marks semantic mapping as not evaluated. S04 and S05 keep their original default settings permission for callers that request that diagnostic. Disposable browser tests checked a finance user without System Manager and denied users with account or company restrictions. See `docs/s08-finance-preview-access.md`.
+
+## S09: isolated report integration
+
+The existing Eiva Semantic Balance Sheet now offers a guarded two-sided comparison mode on the disposable worker. It keeps the legacy semantic mode and rejects unsupported filters. Financial checks and browser evidence are in `docs/s09-integrated-balance-sheet.md`. Current/non-current categories, semantic-level evaluation in the new mode, EUR and server PDF remain open. This is not a production release.
+
+## Stabilization 1 handoff
+
+Recorded browser, native comparison, permission, Excel and print-preview evidence for the three existing Eiva reports in `docs/stabilization-1-existing-reports.md`. The observed report PDF route fails because `wkhtmltopdf` is unavailable. The quick verification could not run Ruff because the executable is missing. The interrupted combined finance test run had no final summary and is not counted as passing. Existing gaps remain open, including full filter coverage, direct browser drill-down clicks, semantic account mappings and production approval.
+
+## Upgrade from main
+
+Combined the demo with current `main` on `codex/eiva-cfo-main-upgrade`. The candidate preserves the native filter layout and the guarded two-sided view. On the marked worker, both code revisions migrated and the candidate built successfully. Six table fingerprints matched across migration and regression tests. The 13 host, 57 Item Coding and 60 finance tests passed. See `docs/eiva-main-upgrade.md` for the site scope and rollback.
+
+## Company two-sided Balance Sheet
+
+Added a reviewed profile per company with explicit current and non-current sections. The configured view requires complete coverage and native reconciliation. Cloud patched wkhtmltopdf produced verified native report PDFs. See docs/eiva-company-balance-sheet.md for evidence and the open HamersPlasma acceptance.
