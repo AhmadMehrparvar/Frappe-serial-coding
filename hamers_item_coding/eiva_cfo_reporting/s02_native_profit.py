@@ -151,11 +151,17 @@ def require_disposable_site():
 
 def execute_isolated(filters):
 	"""Run the non-whitelisted experiment on the marked S00 worker only."""
+	require_disposable_site()
+	if not isinstance(filters, dict) or filters.get("company") != "S00 Synthetic IRR":
+		raise UnsupportedNativeResult("Only the isolated S00 fixture is supported")
+	return _execute_native(filters)
+
+
+def _execute_native(filters):
 	from erpnext.accounts.report.balance_sheet import balance_sheet
 
 	from hamers_item_coding.eiva_cfo_reporting.desktop_trial_balance import require_reporting
 
-	require_disposable_site()
 	allowed = {
 		"company",
 		"from_fiscal_year",
@@ -171,8 +177,6 @@ def execute_isolated(filters):
 	}
 	if not isinstance(filters, dict) or set(filters) - allowed:
 		raise UnsupportedNativeResult("Unsupported report filters")
-	if filters.get("company") != "S00 Synthetic IRR":
-		raise UnsupportedNativeResult("Only the isolated S00 fixture is supported")
 	if (
 		filters.get("filter_based_on") != "Date Range"
 		or filters.get("periodicity") not in ("Yearly", "Quarterly")

@@ -30,17 +30,23 @@ SAFE_ACCOUNT_FIELDS = {
 
 def inspect_coverage(company, template_name, fiscal_year, options=None, *, include_semantic_mapping=True):
 	"""Inspect Balance Sheet account rows. This function is not whitelisted."""
+	require_disposable_site()
+	if company not in {"S00 Synthetic IRR", "_Test Company"}:
+		raise UnsupportedNativeResult("Only isolated synthetic companies are supported")
+	return _inspect_company_coverage(
+		company, template_name, fiscal_year, options, include_semantic_mapping=include_semantic_mapping
+	)
+
+
+def _inspect_company_coverage(company, template_name, fiscal_year, options=None, *, include_semantic_mapping):
 	from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
 		DataCollector,
 		FilterExpressionParser,
 	)
 	from erpnext.accounts.report.financial_statements import build_period_list
 
-	require_disposable_site()
 	if frappe.__version__ != "16.65.0" or erpnext.__version__ != "16.62.0":
 		raise UnsupportedNativeResult("Unsupported native coverage version")
-	if company not in {"S00 Synthetic IRR", "_Test Company"}:
-		raise UnsupportedNativeResult("Only isolated synthetic companies are supported")
 	if (
 		not isinstance(template_name, str)
 		or not template_name

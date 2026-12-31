@@ -7,6 +7,7 @@ import frappe
 from hamers_item_coding.eiva_cfo_reporting.desktop_trial_balance import require_reporting
 from hamers_item_coding.eiva_cfo_reporting.s02_native_profit import (
 	UnsupportedNativeResult,
+	_execute_native,
 	execute_isolated,
 	require_disposable_site,
 )
@@ -17,6 +18,10 @@ def compare_fiscal_years(company, fiscal_years, options=None):
 	require_disposable_site()
 	if company != "S00 Synthetic IRR":
 		raise UnsupportedNativeResult("Only the isolated S00 fixture is supported")
+	return _compare_company_years(company, fiscal_years, options, run_native=execute_isolated)
+
+
+def _compare_company_years(company, fiscal_years, options=None, *, run_native=_execute_native):
 	if not isinstance(fiscal_years, (list, tuple)) or not fiscal_years:
 		raise UnsupportedNativeResult("Select fiscal years")
 	if any(not isinstance(y, str) or not y for y in fiscal_years) or len(set(fiscal_years)) != len(
@@ -80,7 +85,7 @@ def compare_fiscal_years(company, fiscal_years, options=None):
 			"finance_book": options.get("finance_book"),
 			"include_default_book_entries": options.get("include_default_book_entries", 1),
 		}
-		parsed = execute_isolated(filters)
+		parsed = run_native(filters)
 		if len(parsed["periods"]) != 1:
 			raise UnsupportedNativeResult(f"Expected one annual native period: {year.name}")
 		key = parsed["periods"][0]

@@ -196,3 +196,30 @@ Equity and Liabilities,حقوق مالکانه و بدهی‌ها
 Unapproved synthetic preview: semantic and analytical filters are unavailable.,پیش‌نمایش آزمایشی تأییدنشده: فیلترهای معنایی و تحلیلی در دسترس نیستند.
 Select the first fiscal year to run the test preview.,برای اجرای پیش‌نمایش آزمایشی سال مالی اول را انتخاب کنید.
 Select the second fiscal year before the third.,پیش از سال سوم سال مالی دوم را انتخاب کنید.
+Company two-sided Balance Sheet,ترازنامه دوطرفه شرکت
+Eiva CFO Balance Sheet Profile,پروفایل ترازنامه شرکت
+Enable company two-sided Balance Sheet,فعال‌سازی ترازنامه دوطرفه شرکت
+Configured company view,نمای تنظیم‌شده شرکت
+Reconciled with native ERPNext,تطبیق‌شده با گزارش بومی ERPNext
+Enable a reviewed two-sided Balance Sheet profile for this company first.,ابتدا پروفایل بررسی‌شده ترازنامه دوطرفه را برای این شرکت فعال کنید.
+The Balance Sheet profile changed. Run the report again.,پروفایل ترازنامه تغییر کرده است. گزارش را دوباره اجرا کنید.
+Choose an enabled Balance Sheet template.,یک قالب فعال از نوع ترازنامه انتخاب کنید.
+Enter distinct references for every Balance Sheet row.,برای هر ردیف ترازنامه یک مرجع یکتا وارد کنید.
+The template has duplicate references.,قالب دارای مراجع تکراری است.
+Select the first fiscal year to run the two-sided view.,برای اجرای نمای دوطرفه سال مالی اول را انتخاب کنید.
+Non-current assets,دارایی‌های غیرجاری
+Current assets,دارایی‌های جاری
+Non-current liabilities,بدهی‌های غیرجاری
+Current liabilities,بدهی‌های جاری
+Total assets,جمع دارایی‌ها
+Total liabilities,جمع بدهی‌ها
+Total equity and liabilities,جمع حقوق مالکانه و بدهی‌ها
+Current-year profit or loss,سود یا زیان سال جاری
+Unclosed prior-year profit or loss,سود یا زیان بسته‌نشده سال‌های قبل
+Account sections follow the reviewed company template. Semantic account levels and retained earnings are not separately evaluated.,بخش‌های حساب طبق قالب بررسی‌شده شرکت هستند. سطوح حساب و سود انباشته به‌صورت جداگانه ارزیابی نشده‌اند.
+Semantic levels,سطوح حساب
+Not evaluated,ارزیابی‌نشده
+{0}: {1} to {2} ({3}),{0} از {1} تا {2} ({3})
+"Account coverage, formula inclusion and profit reconciliation passed.","پوشش حساب‌ها، فرمول جمع‌ها و تطبیق سود تأیید شدند."
+Assets subtotal,جمع فرعی دارایی‌ها
+Difference,اختلاف

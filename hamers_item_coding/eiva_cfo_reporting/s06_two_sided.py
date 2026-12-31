@@ -1,7 +1,7 @@
 """Disposable S06 native-template profit bridge; not whitelisted or public."""
 
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 
 import frappe
@@ -11,15 +11,25 @@ from hamers_item_coding.eiva_cfo_reporting.s02_native_profit import (
 	UnsupportedNativeResult,
 	require_disposable_site,
 )
-from hamers_item_coding.eiva_cfo_reporting.s03_fiscal_comparison import compare_fiscal_years
+from hamers_item_coding.eiva_cfo_reporting.s03_fiscal_comparison import (
+	_compare_company_years,
+	compare_fiscal_years,
+)
 from hamers_item_coding.eiva_cfo_reporting.s05_formula_coverage import (
 	UnsupportedFormula,
+	_inspect_company_formula,
 	_trace_target,
 	inspect_formula_inclusion,
 )
 from hamers_item_coding.eiva_cfo_reporting.s07_currency_metadata import fix_segment_currency_columns
 
 ROLES = {"asset", "liability", "equity", "current_profit", "unclosed_profit", "asset_total", "credit_total"}
+SECTIONS = {
+	"noncurrent_asset": "Asset",
+	"current_asset": "Asset",
+	"noncurrent_liability": "Liability",
+	"current_liability": "Liability",
+}
 
 
 def execute_prototype(company, template_name, fiscal_years, references, options=None):
@@ -27,17 +37,28 @@ def execute_prototype(company, template_name, fiscal_years, references, options=
 	require_disposable_site()
 	if frappe.local.site != "hamers.localhost" or str(frappe.conf.db_port) != "13317":
 		raise UnsupportedNativeResult("Prototype requires the confirmed isolated worker site")
-	if not isinstance(references, dict) or set(references) != ROLES:
+	return _execute_template(company, template_name, fiscal_years, references, options)
+
+
+def _execute_template(company, template_name, fiscal_years, references, options, *, expected_snapshot=None):
+	configured = expected_snapshot is not None
+	if not isinstance(references, dict) or set(references) != (
+		ROLES | SECTIONS.keys() if configured else ROLES
+	):
 		raise UnsupportedNativeResult("Explicit prototype row references are required")
 	if any(not isinstance(value, str) or not value for value in references.values()) or len(
 		set(references.values())
-	) != len(ROLES):
+	) != len(references):
 		raise UnsupportedNativeResult("Prototype references must be distinct nonempty strings")
-	baselines = compare_fiscal_years(company, fiscal_years, options)
+	compare = _compare_company_years if configured else compare_fiscal_years
+	inspect = _inspect_company_formula if configured else inspect_formula_inclusion
+	baselines = compare(company, fiscal_years, options)
 	frappe.has_permission("Financial Report Template", "read", template_name, throw=True)
 	template = frappe.get_doc("Financial Report Template", template_name)
 	template.check_permission("read")
 	snapshot = _template_snapshot(template)
+	if configured and _template_digest(template) != expected_snapshot:
+		raise UnsupportedNativeResult("The configured template changed. Review and approve it again.")
 	targets = {
 		"Asset": {"reference": references["asset_total"], "native_total": "asset"},
 		"Liability": {"reference": references["credit_total"], "native_total": "total"},
@@ -45,18 +66,23 @@ def execute_prototype(company, template_name, fiscal_years, references, options=
 	}
 	out = []
 	for native in baselines:
-		s05 = inspect_formula_inclusion(
+		s05 = inspect(
 			company, template_name, native["fiscal_year"], targets, options, include_semantic_mapping=False
 		)
 		if s05["native_baseline"] != native:
 			raise UnsupportedNativeResult("Independent native results changed or failed validation")
 		if _template_snapshot(frappe.get_doc("Financial Report Template", template_name)) != snapshot:
 			raise UnsupportedNativeResult("Template changed during prototype validation")
-		out.append(_render_year(template_name, native, references, options or {}, s05, snapshot))
+		year = _render_year(template_name, native, references, options or {}, s05, snapshot)
+		if configured and year["overall_readiness"] != "PASS":
+			raise UnsupportedNativeResult(
+				"Company Balance Sheet failed account coverage, formula, or native reconciliation checks"
+			)
+		out.append(year)
 	return {
 		"company": company,
 		"template": template_name,
-		"target_policy": "experimental_not_cfo_approved",
+		"target_policy": "configured_company" if configured else "experimental_not_cfo_approved",
 		"years": out,
 	}
 
@@ -141,9 +167,10 @@ def _render_year(template_name, native, refs, options, s05, snapshot):
 	if _template_snapshot(context.template) != snapshot:
 		raise UnsupportedNativeResult("Template changed during native presentation")
 	engine.collect_financial_data(context)
-	sources_match = _source_consistency(
-		s05["accounts"], context.raw_data["account_details"], context.period_list
-	)
+	details = context.raw_data["account_details"]
+	sources_match = _source_consistency(s05["accounts"], details, context.period_list)
+	if "current_asset" in refs:
+		sources_match = sources_match and _source_membership_matches(s05["accounts"], details)
 	if not sources_match:
 		result["source_consistency"] = "NOT VERIFIED"
 		result["diagnostics"].append("Native source accounts changed or do not reconcile")
@@ -169,6 +196,7 @@ def _render_year(template_name, native, refs, options, s05, snapshot):
 		"credit_total": values["credit_total"],
 		"reconciliation_difference": values["asset_total"] - values["credit_total"],
 	}
+	prototype.update({role: values[role] for role in SECTIONS if role in refs})
 	result["prototype"] = prototype
 	result["presentation"] = {"columns": columns, "rows": context.raw_data.get("formatted_data", [])}
 	checks = {
@@ -222,6 +250,7 @@ def _render_year(template_name, native, refs, options, s05, snapshot):
 		and all(checks.values())
 		and profit_ok
 		and _allowed_sources(proof, refs)
+		and _section_roots_match(s05["accounts"], refs)
 	)
 	result["formula_inclusion"]["integrated_status"] = "PASS" if formula_ok else "NOT VERIFIED"
 	if not all(checks.values()):
@@ -249,10 +278,17 @@ def _validate_contract(template, rows, refs):
 		row = rows.get(ref)
 		if not row:
 			raise UnsupportedNativeResult(f"Missing prototype role {role}")
-		if role in {"asset", "liability", "equity"} and (
-			row.data_source != "Account Data" or row.balance_type != "Closing Balance"
+		grouped = role in {"asset", "liability"} and "current_asset" in refs
+		if grouped:
+			_validate_section_subtotal(role, ref, rows, refs)
+		if (
+			(role in {"asset", "liability", "equity"} or role in SECTIONS)
+			and not grouped
+			and (row.data_source != "Account Data" or row.balance_type != "Closing Balance")
 		):
 			raise UnsupportedNativeResult(f"Invalid account source role {role}")
+		if role in SECTIONS and (row.hidden_calculation or row.hide_when_empty):
+			raise UnsupportedNativeResult(f"Hidden classification row {role}")
 		if role in {"current_profit", "unclosed_profit"} and (
 			row.data_source != "Calculated Amount"
 			or not isinstance(row.calculation_formula, str)
@@ -269,6 +305,40 @@ def _validate_contract(template, rows, refs):
 			if not row.reference_code:
 				raise UnsupportedNativeResult("Calculated row requires a reference")
 			_trace_target(row.reference_code, rows)
+
+
+def _validate_section_subtotal(role, ref, rows, refs):
+	if rows[ref].data_source != "Calculated Amount":
+		raise UnsupportedNativeResult(f"Expected a calculated subtotal for {role}")
+	paths = _trace_target(ref, rows)
+	for path in paths:
+		source = rows[path["source"]]
+		expected = -1 if source.reverse_sign else 1
+		if path["coefficient"] != expected:
+			raise UnsupportedNativeResult(f"Unexpected subtotal sign for {role}")
+	if Counter(path["source"] for path in paths) != Counter(
+		[refs[f"noncurrent_{role}"], refs[f"current_{role}"]]
+	):
+		raise UnsupportedNativeResult(f"Invalid classification subtotal for {role}")
+
+
+def _section_roots_match(accounts, refs):
+	roots = {refs[role]: root for role, root in SECTIONS.items() if role in refs}
+	if roots:
+		roots[refs["equity"]] = "Equity"
+	return all(
+		account["root_type"] == roots.get(row["reference"], account["root_type"])
+		for account in accounts
+		for row in account["rows"]
+	)
+
+
+def _source_membership_matches(accounts, details):
+	expected = defaultdict(set)
+	for account in accounts:
+		for row in account["rows"]:
+			expected[row["reference"]].add(account["account"])
+	return {ref: set(rows) for ref, rows in details.items() if rows} == dict(expected)
 
 
 def _profit_paths(rows, refs):
@@ -305,12 +375,23 @@ def _profit_paths(rows, refs):
 
 
 def _allowed_sources(proof, refs):
-	return set(proof["asset_sources"]) == {refs["asset"]} and set(proof["credit_sources"]) == {
-		refs["liability"],
+	assets = {refs["noncurrent_asset"], refs["current_asset"]} if "current_asset" in refs else {refs["asset"]}
+	liabilities = (
+		{refs["noncurrent_liability"], refs["current_liability"]}
+		if "current_liability" in refs
+		else {refs["liability"]}
+	)
+	return set(proof["asset_sources"]) == assets and set(proof["credit_sources"]) == liabilities | {
 		refs["equity"],
 		refs["current_profit"],
 		refs["unclosed_profit"],
 	}
+
+
+def _template_digest(template):
+	from hashlib import sha256
+
+	return sha256(frappe.as_json(_template_snapshot(template)).encode()).hexdigest()
 
 
 def _template_snapshot(template):
@@ -383,6 +464,16 @@ def _placement(organizer, refs):
 		for role in ("liability", "equity", "current_profit", "unclosed_profit", "credit_total")
 	):
 		return False
+	if "current_asset" in refs:
+		for side, group in (
+			(0, ("noncurrent_asset", "current_asset", "asset")),
+			(1, ("equity", "noncurrent_liability", "current_liability", "liability")),
+		):
+			if any(where[role][0] != side for role in group):
+				return False
+			order = [where[role][3] for role in group]
+			if order != sorted(order):
+				return False
 	if where["asset_total"][1:3] != where["credit_total"][1:3]:
 		return False
 	if any(not isinstance(where[role][3], int) for role in refs):

@@ -1196,3 +1196,7 @@ The app source remained unchanged after S09 commit `9d02eb5`. New review evidenc
 ## Upgrade from main
 
 Use `codex/eiva-cfo-main-upgrade` for reviews of upgrades from `main`. Both the prior demo and `main` are ancestors. The app ID, hooks and patch list are unchanged. The initial Item Coding test run caught a blank row already present in the Persian CSV on `main`. After its removal, all 57 tests passed. The combined disposable finance run passed 60 tests. Use the [upgrade handoff](docs/eiva-main-upgrade.md) for the test scope and install steps. Real-company acceptance and the server PDF dependency remain open.
+
+## Company two-sided Balance Sheet
+
+Migrate the new profile DocType before opening the configured company view. A System Manager reviews the template and explicit references. The report requires the selected company's full ledger and template access. The disposable tests verified numeric reconciliation, fail-closed configuration and native PDF in English and Persian. See docs/eiva-company-balance-sheet.md for profile setup, filter limits and the Cloud dependency. HamersPlasma did not exist in the disposable site.

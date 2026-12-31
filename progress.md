@@ -237,3 +237,7 @@ Recorded browser, native comparison, permission, Excel and print-preview evidenc
 ## Upgrade from main
 
 Combined the demo with current `main` on `codex/eiva-cfo-main-upgrade`. The candidate preserves the native filter layout and the guarded two-sided view. On the marked worker, both code revisions migrated and the candidate built successfully. Six table fingerprints matched across migration and regression tests. The 13 host, 57 Item Coding and 60 finance tests passed. See `docs/eiva-main-upgrade.md` for the site scope and rollback.
+
+## Company two-sided Balance Sheet
+
+Added a reviewed profile per company with explicit current and non-current sections. The configured view requires complete coverage and native reconciliation. Cloud patched wkhtmltopdf produced verified native report PDFs. See docs/eiva-company-balance-sheet.md for evidence and the open HamersPlasma acceptance.

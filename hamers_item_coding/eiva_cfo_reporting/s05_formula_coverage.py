@@ -9,7 +9,10 @@ import frappe
 from frappe.utils import rounded
 
 from hamers_item_coding.eiva_cfo_reporting.s02_native_profit import UnsupportedNativeResult
-from hamers_item_coding.eiva_cfo_reporting.s04_account_coverage import inspect_coverage
+from hamers_item_coding.eiva_cfo_reporting.s04_account_coverage import (
+	_inspect_company_coverage,
+	inspect_coverage,
+)
 
 
 class UnsupportedFormula(ValueError):
@@ -24,6 +27,31 @@ def inspect_formula_inclusion(
 	Each target has ``reference`` and ``native_total`` (asset, liability,
 	equity or total). Target meaning requires financial approval.
 	"""
+	from hamers_item_coding.eiva_cfo_reporting.s03_fiscal_comparison import compare_fiscal_years
+
+	return _inspect_company_formula(
+		company,
+		template_name,
+		fiscal_year,
+		targets,
+		options,
+		include_semantic_mapping=include_semantic_mapping,
+		inspect=inspect_coverage,
+		compare=compare_fiscal_years,
+	)
+
+
+def _inspect_company_formula(
+	company,
+	template_name,
+	fiscal_year,
+	targets,
+	options,
+	*,
+	include_semantic_mapping=False,
+	inspect=_inspect_company_coverage,
+	compare=None,
+):
 	from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
 		DataCollector,
 		DependencyResolver,
@@ -34,7 +62,7 @@ def inspect_formula_inclusion(
 	)
 	from erpnext.accounts.report.financial_statements import get_period_list
 
-	from hamers_item_coding.eiva_cfo_reporting.s03_fiscal_comparison import compare_fiscal_years
+	from hamers_item_coding.eiva_cfo_reporting.s03_fiscal_comparison import _compare_company_years
 
 	if not isinstance(targets, dict) or set(targets) != {"Asset", "Liability", "Equity"}:
 		raise UnsupportedNativeResult("Explicit targets for Asset, Liability and Equity are required")
@@ -46,7 +74,7 @@ def inspect_formula_inclusion(
 		allowed = {"Asset": {"asset"}, "Liability": {"liability", "total"}, "Equity": {"equity", "total"}}
 		if not isinstance(target["native_total"], str) or target["native_total"] not in allowed[root]:
 			raise UnsupportedNativeResult("Invalid native comparison target")
-	selection = inspect_coverage(
+	selection = inspect(
 		company, template_name, fiscal_year, options, include_semantic_mapping=include_semantic_mapping
 	)
 	template = frappe.get_doc("Financial Report Template", template_name)
@@ -111,7 +139,7 @@ def inspect_formula_inclusion(
 	account_details = collected["account_details"]
 	known_bs_refs = {row["reference"] for account in selection["accounts"] for row in account["rows"]}
 	try:
-		native = compare_fiscal_years(company, [fiscal_year], options)[0]
+		native = (compare or _compare_company_years)(company, [fiscal_year], options)[0]
 		native_error = None
 	except (UnsupportedNativeResult, frappe.ValidationError) as exc:
 		native = None
