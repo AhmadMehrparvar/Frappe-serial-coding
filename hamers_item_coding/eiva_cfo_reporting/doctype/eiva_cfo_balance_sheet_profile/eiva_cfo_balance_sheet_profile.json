@@ -19,7 +19,8 @@
   "current_profit",
   "unclosed_profit",
   "asset_total",
-  "credit_total"
+  "credit_total",
+  "retained_earnings_accounts"
  ],
  "fields": [
   {
@@ -117,6 +118,13 @@
    "label": "Equity and liabilities grand total reference",
    "fieldtype": "Data",
    "reqd": 1
+  },
+  {
+   "fieldname": "retained_earnings_accounts",
+   "label": "Reviewed Retained Earnings Accounts",
+   "fieldtype": "Table",
+   "options": "Eiva CFO Retained Earnings Account",
+   "description": "Select posting accounts included in equity. Their balance is disclosed separately without adding it to the statement totals."
   }
  ],
  "track_changes": 1,

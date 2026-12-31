@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 import frappe
 from frappe.utils import rounded
 
+from hamers_item_coding.eiva_cfo_reporting.retained_earnings import retained_earnings_balance
 from hamers_item_coding.eiva_cfo_reporting.s02_native_profit import (
 	UnsupportedNativeResult,
 	require_disposable_site,
@@ -40,7 +41,9 @@ def execute_prototype(company, template_name, fiscal_years, references, options=
 	return _execute_template(company, template_name, fiscal_years, references, options)
 
 
-def _execute_template(company, template_name, fiscal_years, references, options, *, expected_snapshot=None):
+def _execute_template(
+	company, template_name, fiscal_years, references, options, *, expected_snapshot=None, retained_accounts=()
+):
 	configured = expected_snapshot is not None
 	if not isinstance(references, dict) or set(references) != (
 		ROLES | SECTIONS.keys() if configured else ROLES
@@ -73,7 +76,9 @@ def _execute_template(company, template_name, fiscal_years, references, options,
 			raise UnsupportedNativeResult("Independent native results changed or failed validation")
 		if _template_snapshot(frappe.get_doc("Financial Report Template", template_name)) != snapshot:
 			raise UnsupportedNativeResult("Template changed during prototype validation")
-		year = _render_year(template_name, native, references, options or {}, s05, snapshot)
+		year = _render_year(
+			template_name, native, references, options or {}, s05, snapshot, retained_accounts
+		)
 		if configured and year["overall_readiness"] != "PASS":
 			raise UnsupportedNativeResult(
 				"Company Balance Sheet failed account coverage, formula, or native reconciliation checks"
@@ -87,7 +92,7 @@ def _execute_template(company, template_name, fiscal_years, references, options,
 	}
 
 
-def _render_year(template_name, native, refs, options, s05, snapshot):
+def _render_year(template_name, native, refs, options, s05, snapshot, retained_accounts):
 	from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
 		FinancialReportEngine,
 		SegmentOrganizer,
@@ -197,6 +202,13 @@ def _render_year(template_name, native, refs, options, s05, snapshot):
 		"reconciliation_difference": values["asset_total"] - values["credit_total"],
 	}
 	prototype.update({role: values[role] for role in SECTIONS if role in refs})
+	if "current_asset" in refs:
+		prototype["retained_earnings"] = None
+	if retained_accounts:
+		prototype["retained_earnings"] = retained_earnings_balance(
+			retained_accounts, s05["accounts"], refs["equity"], details, context.period_list[0].key
+		)
+		result["retained_earnings"] = {"status": "mapped"}
 	result["prototype"] = prototype
 	result["presentation"] = {"columns": columns, "rows": context.raw_data.get("formatted_data", [])}
 	checks = {

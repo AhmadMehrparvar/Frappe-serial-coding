@@ -1,0 +1,22 @@
+{
+ "doctype": "DocType",
+ "name": "Eiva CFO Retained Earnings Account",
+ "module": "Eiva CFO Reporting",
+ "engine": "InnoDB",
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "account"
+ ],
+ "fields": [
+  {
+   "fieldname": "account",
+   "label": "Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 
 from hamers_item_coding.eiva_cfo_reporting.desktop_trial_balance import require_reporting
+from hamers_item_coding.eiva_cfo_reporting.retained_earnings import ACCOUNT_FIELD, ACCOUNT_ROW
 from hamers_item_coding.eiva_cfo_reporting.s02_native_profit import UnsupportedNativeResult
 from hamers_item_coding.eiva_cfo_reporting.s06_two_sided import (
 	ROLES,
@@ -32,7 +33,7 @@ ALLOWED = {
 	"include_default_book_entries",
 }
 PROFILE = "Eiva CFO Balance Sheet Profile"
-PROFILE_FIELDS = ["enabled", "report_template", "template_digest", *sorted(ROLES | SECTIONS.keys())]
+PROFILE_FIELDS = ["name", "enabled", "report_template", "template_digest", *sorted(ROLES | SECTIONS.keys())]
 
 
 def execute_two_sided(filters):
@@ -177,7 +178,7 @@ def execute_two_sided(filters):
 	)
 	if configured:
 		message = _(
-			"Account sections follow the reviewed company template. Semantic account levels and retained earnings are not separately evaluated."
+			"Account sections follow the reviewed company template. Semantic account levels are not evaluated. Retained earnings, when mapped, are included in equity."
 		)
 	return (
 		columns,
@@ -195,20 +196,48 @@ def _company_result(company, years, options):
 	if not profile or not profile.enabled or not profile.template_digest:
 		frappe.throw(_("Enable a reviewed two-sided Balance Sheet profile for this company first."))
 	refs = {role: profile[role] for role in ROLES | SECTIONS.keys()}
+	accounts = _retained_accounts(profile.name)
 	try:
 		result = _execute_template(
-			company, profile.report_template, years, refs, options, expected_snapshot=profile.template_digest
+			company,
+			profile.report_template,
+			years,
+			refs,
+			options,
+			expected_snapshot=profile.template_digest,
+			retained_accounts=accounts,
 		)
 	except UnsupportedNativeResult as exc:
 		frappe.throw(frappe.utils.escape_html(str(exc)))
-	if frappe.db.get_value(PROFILE, {"company": company}, PROFILE_FIELDS, as_dict=True) != profile:
+	if (
+		frappe.db.get_value(PROFILE, {"company": company}, PROFILE_FIELDS, as_dict=True) != profile
+		or _retained_accounts(profile.name) != accounts
+	):
 		frappe.throw(_("The Balance Sheet profile changed. Run the report again."))
 	return result
 
 
+def _retained_accounts(profile_name):
+	# The report has already checked the selected company and full ledger scope.
+	return tuple(
+		frappe.get_all(
+			ACCOUNT_ROW,
+			filters={"parent": profile_name, "parenttype": PROFILE, "parentfield": ACCOUNT_FIELD},
+			pluck="account",
+			order_by="idx asc, name asc",
+		)
+	)
+
+
 def _company_rows(years):
+	retained_label = (
+		_("Retained earnings (included in equity)")
+		if years[0]["prototype"]["retained_earnings"] is not None
+		else _("Retained earnings (not separately identified)")
+	)
 	sections = [
 		((_("Non-current assets"), "noncurrent_asset"), (_("Equity"), "equity")),
+		(None, (retained_label, "retained_earnings")),
 		((_("Current assets"), "current_asset"), (_("Non-current liabilities"), "noncurrent_liability")),
 		((_("Assets subtotal"), "asset"), (_("Current liabilities"), "current_liability")),
 		(None, (_("Total liabilities"), "liability")),
