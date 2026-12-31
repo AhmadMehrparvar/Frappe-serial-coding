@@ -1204,3 +1204,7 @@ Migrate the new profile DocType before opening the configured company view. A Sy
 ## Configured Balance Sheet closing baseline
 
 Run test_company_closing_baseline_against_native on the marked disposable worker with EIVA_COMPANY_TEST=1. It checks the configured company view directly against native ERPNext with the same fiscal years and finance-book scope. It uses the existing 2026 synthetic closing voucher and a temporary 2027 loss, then rolls them back. Keep these amounts as the baseline for the retained earnings row. Real-company D06 acceptance remains open.
+
+## Retained earnings disclosure
+
+Migrate the profile's new Reviewed Retained Earnings Accounts table. An empty mapping produces a blank, explicitly unidentified disclosure. A reviewed list produces a signed subtotal inside equity. The synthetic closing tests compare each account with raw native ERPNext and check that equity and grand totals do not change from showing the row. No mapping has been approved for HamersPlasma. See docs/eiva-company-balance-sheet.md.

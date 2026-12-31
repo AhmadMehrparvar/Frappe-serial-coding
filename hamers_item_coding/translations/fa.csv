@@ -223,3 +223,14 @@ Not evaluated,ارزیابی‌نشده
 "Account coverage, formula inclusion and profit reconciliation passed.","پوشش حساب‌ها، فرمول جمع‌ها و تطبیق سود تأیید شدند."
 Assets subtotal,جمع فرعی دارایی‌ها
 Difference,اختلاف
+Eiva CFO Retained Earnings Account,حساب سود انباشته
+Reviewed Retained Earnings Accounts,حساب‌های بررسی‌شده سود انباشته
+"Select posting accounts included in equity. Their balance is disclosed separately without adding it to the statement totals.","حساب‌های ثبت‌پذیر حقوق مالکانه را انتخاب کنید. ماندهٔ آن‌ها جدا نمایش داده می‌شود و دوباره به جمع‌های ترازنامه اضافه نمی‌شود."
+Select each retained earnings account only once.,هر حساب سود انباشته را فقط یک بار انتخاب کنید.
+Select enabled posting accounts under Equity for this company.,حساب ثبت‌پذیر و فعال حقوق مالکانه همین شرکت را انتخاب کنید.
+The reviewed retained earnings accounts do not match this company's equity coverage.,حساب‌های بررسی‌شده سود انباشته با حساب‌های پوشش‌داده‌شده حقوق مالکانه این شرکت منطبق نیستند.
+A native retained earnings balance is missing.,ماندهٔ بومی یکی از حساب‌های سود انباشته در دسترس نیست.
+A native retained earnings balance is invalid.,ماندهٔ بومی یکی از حساب‌های سود انباشته نامعتبر است.
+Retained earnings (included in equity),سود انباشته (در جمع حقوق مالکانه)
+Retained earnings (not separately identified),سود انباشته (جداگانه شناسایی نشده)
+"Account sections follow the reviewed company template. Semantic account levels are not evaluated. Retained earnings, when mapped, are included in equity.","بخش‌های حساب طبق قالب بررسی‌شده شرکت هستند. سطوح حساب ارزیابی نشده‌اند. سود انباشته در صورت نگاشت، جزئی از جمع حقوق مالکانه است."

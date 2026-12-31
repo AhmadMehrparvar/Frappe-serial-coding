@@ -245,3 +245,7 @@ Added a reviewed profile per company with explicit current and non-current secti
 ## Configured Balance Sheet closing baseline
 
 Added a rollback-only comparison of the configured company report and raw native ERPNext output. It checks two years with a submitted and cancelled closing voucher, with and without a current-year loss. The report totals stay the same when 75 IRR moves between equity and unclosed prior-year profit. See docs/eiva-company-balance-sheet.md for the result table.
+
+## Retained earnings disclosure
+
+The company Balance Sheet profile now accepts explicit retained earnings equity accounts. The disclosure reads verified native account balances and does not change statement totals. The closing regression covers booked 75 IRR, zero after cancelling the synthetic closing voucher, and a -10 IRR debit balance. Native Persian Excel and PDF and permission checks passed. See docs/eiva-company-balance-sheet.md.

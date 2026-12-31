@@ -35,6 +35,8 @@ FILTERS = {
 	"include_default_book_entries": 1,
 }
 CLOSING_VOUCHER = "ACC-PCV-2026-00002"
+RETAINED_LABEL = "Retained earnings (included in equity)"
+UNMAPPED_LABEL = "Retained earnings (not separately identified)"
 
 
 def make_profile():
@@ -115,40 +117,51 @@ class CompanyBalanceSheetTests(unittest.TestCase):
 		try:
 			voucher = frappe.get_doc("Period Closing Voucher", CLOSING_VOUCHER)
 			self.assertEqual((voucher.company, voucher.docstatus), (COMPANY, 1))
-			make_profile()
+			_, profile = make_profile()
 			years = ("2026", "_Test Fiscal Year 2027")
 			self._assert_closing_baseline(years, [(51075, 25000, 26075, 0, 0), (51275, 25000, 26275, 0, 0)])
+			self.assertEqual(self._retained_earnings_row(UNMAPPED_LABEL), [None, None, None])
+			account = voucher.closing_account_head
+			profile.append("retained_earnings_accounts", {"account": account})
+			profile.append("retained_earnings_accounts", {"account": "Dividends Paid - S00"})
+			profile.save()
+			mapped = (account, "Dividends Paid - S00")
+			self.assertEqual(self._retained_earnings_row(RETAINED_LABEL, mapped), [0, 75, 75])
 			center = frappe.db.get_value("Company", COMPANY, "cost_center")
-			frappe.get_doc(
-				{
-					"doctype": "Journal Entry",
-					"voucher_type": "Journal Entry",
-					"company": COMPANY,
-					"posting_date": "2027-10-04",
-					"accounts": [
-						{
-							"account": "Administrative Expenses - S00",
-							"debit_in_account_currency": 200,
-							"cost_center": center,
-						},
-						{"account": "Cash - S00", "credit_in_account_currency": 200, "cost_center": center},
-					],
-				}
-			).insert().submit()
+			_post_debit("Administrative Expenses - S00", center, 200)
 			self._assert_closing_baseline(
 				years, [(51075, 25000, 26075, 0, 0), (51075, 25000, 26275, -200, 0)]
 			)
+			self.assertEqual(self._retained_earnings_row(RETAINED_LABEL, mapped), [0, 75, 75])
 			voucher.cancel()
 			self.assertEqual(voucher.docstatus, 2)
 			self._assert_closing_baseline(
 				years, [(51075, 25000, 26000, 75, 0), (51075, 25000, 26200, -200, 75)]
 			)
+			self.assertEqual(self._retained_earnings_row(RETAINED_LABEL, mapped), [0, 0, 0])
+			_post_debit(account, center, 10)
+			self._assert_closing_baseline(
+				years, [(51075, 25000, 26000, 75, 0), (51065, 25000, 26190, -200, 75)]
+			)
+			self.assertEqual(self._retained_earnings_row(RETAINED_LABEL, mapped), [0, 0, -10])
 		finally:
 			frappe.db.rollback(save_point="eiva_company_closing_baseline")
 			frappe.set_user(user)
 			frappe.local.lang = language
 		self.assertEqual(frappe.db.get_value("Period Closing Voucher", CLOSING_VOUCHER, "docstatus"), 1)
 		self.assertFalse(frappe.db.exists(PROFILE, COMPANY))
+
+	def _retained_earnings_row(self, label, accounts=()):
+		report = execute(FILTERS)[1]
+		(row,) = [row for row in report if row["credit_label"] == _(label)]
+		values = [row[f"credit_{i}"] for i in range(3)]
+		if accounts:
+			native = []
+			for i in (1, 2, 3):
+				period, rows = _native_rows(FILTERS[f"comparison_year_{i}"])
+				native.append(sum(r[period] for r in rows if r.get("account") in accounts))
+			self.assertEqual(values, native)
+		return values
 
 	def _assert_closing_baseline(self, years, expected):
 		filters = {
@@ -189,12 +202,34 @@ class CompanyBalanceSheetTests(unittest.TestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, "profile"):
 				execute(FILTERS)
 			template, profile = make_profile()
-			_, rows, *_ = execute(FILTERS)
+			rows = execute(FILTERS)[1]
 			for side in ("asset", "credit"):
 				self.assertEqual([rows[-1][f"{side}_{i}"] for i in range(3)], [1000, 51075, 51275])
 			self.assertEqual(rows[-2]["asset_1"], 0)
-			self.assertEqual([rows[-8]["asset_1"], rows[-7]["asset_1"]], [25000, 26075])
-			self.assertEqual([rows[-7]["credit_1"], rows[-6]["credit_1"]], [10000, 15000])
+			assets = {row["asset_label"]: row["asset_1"] for row in rows}
+			credit = {row["credit_label"]: row["credit_1"] for row in rows}
+			self.assertEqual([assets[_("Non-current assets")], assets[_("Current assets")]], [25000, 26075])
+			self.assertEqual(
+				[credit[_("Non-current liabilities")], credit[_("Current liabilities")]], [10000, 15000]
+			)
+			equity_group = frappe.db.get_value(
+				"Account", {"company": COMPANY, "root_type": "Equity", "is_group": 1}
+			)
+			other_equity = frappe.db.get_value(
+				"Account", {"company": ["!=", COMPANY], "root_type": "Equity", "is_group": 0, "disabled": 0}
+			)
+			for invalid_account in ("Cash - S00", equity_group, other_equity):
+				with self.subTest(invalid_account=invalid_account):
+					self.assertTrue(invalid_account)
+					profile.append("retained_earnings_accounts", {"account": invalid_account})
+					with self.assertRaisesRegex(frappe.ValidationError, "posting accounts under Equity"):
+						profile.save()
+					profile.reload()
+			for _i in range(2):
+				profile.append("retained_earnings_accounts", {"account": "Dividends Paid - S00"})
+			with self.assertRaises(frappe.ValidationError):
+				profile.save()
+			profile.reload()
 			with self.assertRaises(frappe.ValidationError):
 				execute({**FILTERS, "cost_center": "unsupported"})
 			template.rows[0].display_name = "Changed after review"
@@ -211,27 +246,23 @@ class CompanyBalanceSheetTests(unittest.TestCase):
 			frappe.set_user(user)
 
 
-def _native_closing_values(year):
-	from erpnext.accounts.report.balance_sheet.balance_sheet import execute as native_execute
+def _post_debit(account, center, amount):
+	frappe.get_doc(
+		{
+			"doctype": "Journal Entry",
+			"voucher_type": "Journal Entry",
+			"company": COMPANY,
+			"posting_date": "2027-10-04",
+			"accounts": [
+				{"account": account, "debit_in_account_currency": amount, "cost_center": center},
+				{"account": "Cash - S00", "credit_in_account_currency": amount, "cost_center": center},
+			],
+		}
+	).insert().submit()
 
-	dates = frappe.db.get_value("Fiscal Year", year, ["year_start_date", "year_end_date"], as_dict=True)
-	columns, rows, *_ = native_execute(
-		frappe._dict(
-			company=COMPANY,
-			from_fiscal_year=year,
-			to_fiscal_year=year,
-			period_start_date=str(dates.year_start_date),
-			period_end_date=str(dates.year_end_date),
-			filter_based_on="Date Range",
-			periodicity="Yearly",
-			accumulated_values=1,
-			selected_view="Report",
-			include_default_book_entries=1,
-		)
-	)
-	(period,) = [
-		c["fieldname"] for c in columns if c["fieldtype"] == "Currency" and c["fieldname"] != "total"
-	]
+
+def _native_closing_values(year):
+	period, rows = _native_rows(year)
 
 	def amount(label, *, allow_absent=False):
 		matches = [row[period] for row in rows if row.get("account") == f"'{label}'"]
@@ -253,3 +284,28 @@ def _native_closing_values(year):
 		amount("Unclosed Fiscal Years Profit / Loss (Credit)", allow_absent=True),
 		amount("Total (Credit)"),
 	)
+
+
+def _native_rows(year):
+	from erpnext.accounts.report.balance_sheet.balance_sheet import execute as native_execute
+
+	dates = frappe.db.get_value("Fiscal Year", year, ["year_start_date", "year_end_date"], as_dict=True)
+	columns, rows, *_ = native_execute(
+		frappe._dict(
+			company=COMPANY,
+			from_fiscal_year=year,
+			to_fiscal_year=year,
+			period_start_date=str(dates.year_start_date),
+			period_end_date=str(dates.year_end_date),
+			filter_based_on="Date Range",
+			periodicity="Yearly",
+			accumulated_values=1,
+			selected_view="Report",
+			include_default_book_entries=1,
+		)
+	)
+	(period,) = [
+		c["fieldname"] for c in columns if c["fieldtype"] == "Currency" and c["fieldname"] != "total"
+	]
+
+	return period, rows
